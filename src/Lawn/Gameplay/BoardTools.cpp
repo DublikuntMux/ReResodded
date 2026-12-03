@@ -32,6 +32,7 @@
 #include "Save/SaveContext.hpp"
 #include "SexyAppFramework/Graphics.hpp"
 #include "SexyAppFramework/Image.hpp"
+#include "SexyAppFramework/KeyCodes.hpp"
 #include "SexyAppFramework/Rect.hpp"
 #include "SexyAppFramework/SexyAppBase.hpp"
 #include "SexyAppFramework/WidgetManager.hpp"
@@ -134,6 +135,68 @@ bool IsToolCursor(CursorType theCursorType) {
     return true;
   default:
     return false;
+  }
+}
+
+std::optional<int> GetSlotIndexFromKey(KeyCode theKey) {
+  switch (theKey) {
+  case KeyCode::KEYCODE_DIGIT_1:
+  case KeyCode::KEYCODE_NUMPAD1:
+    return 0;
+  case KeyCode::KEYCODE_DIGIT_2:
+  case KeyCode::KEYCODE_NUMPAD2:
+    return 1;
+  case KeyCode::KEYCODE_DIGIT_3:
+  case KeyCode::KEYCODE_NUMPAD3:
+    return 2;
+  case KeyCode::KEYCODE_DIGIT_4:
+  case KeyCode::KEYCODE_NUMPAD4:
+    return 3;
+  case KeyCode::KEYCODE_DIGIT_5:
+  case KeyCode::KEYCODE_NUMPAD5:
+    return 4;
+  case KeyCode::KEYCODE_DIGIT_6:
+  case KeyCode::KEYCODE_NUMPAD6:
+    return 5;
+  case KeyCode::KEYCODE_DIGIT_7:
+  case KeyCode::KEYCODE_NUMPAD7:
+    return 6;
+  case KeyCode::KEYCODE_DIGIT_8:
+  case KeyCode::KEYCODE_NUMPAD8:
+    return 7;
+  case KeyCode::KEYCODE_DIGIT_9:
+  case KeyCode::KEYCODE_NUMPAD9:
+    return 8;
+  case KeyCode::KEYCODE_DIGIT_0:
+  case KeyCode::KEYCODE_NUMPAD0:
+    return 9;
+  default:
+    return std::nullopt;
+  }
+}
+
+CursorType GetCursorTypeForZenTool(GameObjectType theTool) {
+  switch (theTool) {
+  case GameObjectType::OBJECT_TYPE_WATERING_CAN:
+    return CursorType::CURSOR_TYPE_WATERING_CAN;
+  case GameObjectType::OBJECT_TYPE_FERTILIZER:
+    return CursorType::CURSOR_TYPE_FERTILIZER;
+  case GameObjectType::OBJECT_TYPE_BUG_SPRAY:
+    return CursorType::CURSOR_TYPE_BUG_SPRAY;
+  case GameObjectType::OBJECT_TYPE_PHONOGRAPH:
+    return CursorType::CURSOR_TYPE_PHONOGRAPH;
+  case GameObjectType::OBJECT_TYPE_CHOCOLATE:
+    return CursorType::CURSOR_TYPE_CHOCOLATE;
+  case GameObjectType::OBJECT_TYPE_GLOVE:
+    return CursorType::CURSOR_TYPE_GLOVE;
+  case GameObjectType::OBJECT_TYPE_MONEY_SIGN:
+    return CursorType::CURSOR_TYPE_MONEY_SIGN;
+  case GameObjectType::OBJECT_TYPE_WHEELBARROW:
+    return CursorType::CURSOR_TYPE_WHEELBARROW;
+  case GameObjectType::OBJECT_TYPE_TREE_FOOD:
+    return CursorType::CURSOR_TYPE_TREE_FOOD;
+  default:
+    return CursorType::CURSOR_TYPE_NORMAL;
   }
 }
 } // namespace
@@ -1273,6 +1336,153 @@ void BoardTools::HandleCursorClick(int x, int y, int theClickCount, const HitRes
   }
 
   UpdateCursor();
+}
+
+bool BoardTools::CanUseQuickKeyBinds() const {
+  if (mBoard.mPaused || mBoard.mTimeStopCounter > 0 || mBoard.mCompletion.mBoardFadeOutCounter >= 0 ||
+      mBoard.mApp->GetDialogCount() > 0 || mBoard.IsScaryPotterDaveTalking() ||
+      mBoard.mApp->mCrazyDaveState != CrazyDaveState::CRAZY_DAVE_OFF) {
+    return false;
+  }
+
+  return !mBoard.mApp->mWidgetManager->mKeyDown[static_cast<int>(KeyCode::KEYCODE_CONTROL)];
+}
+
+GameObjectType BoardTools::GetZenToolAtSlot(int theSlotIndex) const {
+  if (theSlotIndex < 0) {
+    return GameObjectType::OBJECT_TYPE_NONE;
+  }
+
+  int aCurrentSlot = 0;
+  for (int i = static_cast<int>(GameObjectType::OBJECT_TYPE_WATERING_CAN);
+       i <= static_cast<int>(GameObjectType::OBJECT_TYPE_TREE_FOOD); i++) {
+    auto const aTool = static_cast<GameObjectType>(i);
+    if (!CanUseGameObject(aTool)) {
+      continue;
+    }
+    if (aCurrentSlot == theSlotIndex) {
+      return aTool;
+    }
+    aCurrentSlot++;
+  }
+  return GameObjectType::OBJECT_TYPE_NONE;
+}
+
+void BoardTools::ToggleShovel() {
+  if (mBoard.mApp->HasTrait(GameModeTraits::GARDEN) || !mShowShovel) {
+    return;
+  }
+
+  if (mBoard.mApp->mGameScene != GameScenes::SCENE_PLAYING && !mBoard.mCutScene->IsInShovelTutorial()) {
+    return;
+  }
+
+  if (mCursorObject->mCursorType == CursorType::CURSOR_TYPE_SHOVEL) {
+    ClearCursor();
+    mBoard.mApp->PlayFoley(FoleyType::FOLEY_DROP);
+    UpdateCursor();
+    return;
+  }
+
+  if (mCursorObject->mCursorType != CursorType::CURSOR_TYPE_NORMAL) {
+    RefreshSeedPacketFromCursor();
+  }
+  PickUpTool(GameObjectType::OBJECT_TYPE_SHOVEL);
+  UpdateCursor();
+}
+
+void BoardTools::SelectSeedSlot(int theSlotIndex) {
+  if (mBoard.mApp->IsSlotMachineLevel() || mBoard.mSeedBank == nullptr) {
+    return;
+  }
+
+  SeedBank &aSeedBank = *mBoard.mSeedBank;
+  if (aSeedBank.mY + aSeedBank.mHeight <= 0) {
+    return;
+  }
+
+  int const aNumPackets = ClampInt(aSeedBank.mNumPackets, 0, SEEDBANK_MAX);
+  if (theSlotIndex < 0 || theSlotIndex >= aNumPackets) {
+    return;
+  }
+
+  SeedPacket &aPacket = aSeedBank.mSeedPackets[theSlotIndex];
+  if (aPacket.mPacketType == SeedType() || aPacket.mSlotMachineCountDown > 0) {
+    return;
+  }
+  if (mBoard.HasConveyorBeltSeedBank() && aPacket.mX + aPacket.mOffsetX >= aSeedBank.mWidth - 5) {
+    return;
+  }
+
+  if (mCursorObject->mCursorType == CursorType::CURSOR_TYPE_PLANT_FROM_BANK &&
+      mCursorObject->mSeedBankIndex == theSlotIndex) {
+    DropPlantFromCursor();
+    UpdateCursor();
+    return;
+  }
+
+  if (mCursorObject->mCursorType != CursorType::CURSOR_TYPE_NORMAL &&
+      mCursorObject->mCursorType != CursorType::CURSOR_TYPE_HAMMER) {
+    RefreshSeedPacketFromCursor();
+  }
+
+  aPacket.MouseDown(0, 0, 1);
+  UpdateCursor();
+}
+
+void BoardTools::SelectZenToolSlot(int theSlotIndex) {
+  GameObjectType const aTool = GetZenToolAtSlot(theSlotIndex);
+  if (aTool == GameObjectType::OBJECT_TYPE_NONE) {
+    return;
+  }
+
+  if (aTool == GameObjectType::OBJECT_TYPE_TREE_FOOD && !mBoard.mChallenge->mTreeOfWisdom.CanFeed()) {
+    return;
+  }
+
+  if (mBoard.mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN) {
+    if (mBoard.mChallenge->mChallengeState == ChallengeState::STATECHALLENGE_ZEN_FADING) {
+      mBoard.mChallenge->mChallengeState = ChallengeState::STATECHALLENGE_NORMAL;
+    }
+    mBoard.mChallenge->mChallengeStateCounter = 3000;
+  }
+
+  CursorType const aTargetCursor = GetCursorTypeForZenTool(aTool);
+  if (mCursorObject->mCursorType == aTargetCursor) {
+    ClearCursor();
+    mBoard.mApp->PlayFoley(FoleyType::FOLEY_DROP);
+    UpdateCursor();
+    return;
+  }
+
+  if (mCursorObject->mCursorType != CursorType::CURSOR_TYPE_NORMAL) {
+    ClearCursor();
+  }
+  PickUpTool(aTool);
+  UpdateCursor();
+}
+
+void BoardTools::HandleKeyDown(KeyCode theKey) {
+  if (!CanUseQuickKeyBinds()) {
+    return;
+  }
+
+  if (theKey == KeyCode::KEYCODE_S) {
+    ToggleShovel();
+    return;
+  }
+
+  if (mBoard.mApp->mGameScene != GameScenes::SCENE_PLAYING) {
+    return;
+  }
+
+  if (const std::optional<int> aSlotIndex = GetSlotIndexFromKey(theKey)) {
+    if (mBoard.mApp->HasTrait(GameModeTraits::GARDEN)) {
+      SelectZenToolSlot(*aSlotIndex);
+    } else {
+      SelectSeedSlot(*aSlotIndex);
+    }
+  }
 }
 
 void BoardTools::Sync(SaveContext &theContext) {

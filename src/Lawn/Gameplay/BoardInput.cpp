@@ -141,6 +141,9 @@ void Board::KeyDown(KeyCode theKey) {
 
   if (mApp->mGameScene == GameScenes::SCENE_LEVEL_INTRO && !mApp->HasTrait(GameModeTraits::GARDEN)) {
     mCutScene->KeyDown(theKey);
+    if (mCutScene->IsInShovelTutorial()) {
+      mTools.HandleKeyDown(theKey);
+    }
   } else if (theKey == KeyCode::KEYCODE_RETURN || theKey == KeyCode::KEYCODE_SPACE) {
     if (IsScaryPotterDaveTalking() && mApp->mCrazyDaveMessageIndex != -1) {
       mChallenge->mScaryPotter.AdvanceCrazyDaveDialog();
@@ -156,6 +159,8 @@ void Board::KeyDown(KeyCode theKey) {
     } else if (CanInteractWithBoardButtons() && mApp->mGameScene != GameScenes::SCENE_ZOMBIES_WON) {
       mApp->DoNewOptions(false);
     }
+  } else {
+    mTools.HandleKeyDown(theKey);
   }
 }
 

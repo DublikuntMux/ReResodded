@@ -5,6 +5,7 @@
 
 #include "Common/ConstEnums.hpp"
 #include "Objects/PlantType.hpp"
+#include "SexyAppFramework/KeyCodes.hpp"
 #include "SexyAppFramework/Rect.hpp"
 
 class Board;
@@ -42,6 +43,8 @@ public:
   void MouseDownWithPlant(int x, int y, int theClickCount);
   /// @brief Handle a mouse down press with a tool
   void HandleCursorClick(int x, int y, int theClickCount, const HitResult &theHitResult);
+  /// @brief Handle quick slot and tool selection key binds
+  void HandleKeyDown(Sexy::KeyCode theKey);
   void MouseDownWithTool(int x, int y, int theClickCount, CursorType theCursorType);
   /// @brief Draw the Shovel
   /// @param g Graphics object
@@ -109,4 +112,9 @@ private:
   void MouseDownOnObject(int x, int y, int theClickCount, const HitResult &theHitResult);
   int GetZenToolCharges(StoreItem theStoreItem) const;
   void DrawZenTool(Sexy::Graphics *g, GameObjectType theTool, int theX, int theY, int theOffsetY) const;
+  bool CanUseQuickKeyBinds() const;
+  GameObjectType GetZenToolAtSlot(int theSlotIndex) const;
+  void ToggleShovel();
+  void SelectSeedSlot(int theSlotIndex);
+  void SelectZenToolSlot(int theSlotIndex);
 };
