@@ -269,7 +269,7 @@ void TrashStatsDialog::Draw(Graphics *g) {
   if (mMode == TrashStatsMode::ZOMBIES_KILLED) {
     DrawStoneStrip(g, aSummary);
     std::string const aTotalText =
-        TodReplaceString(TodStringTranslate("[STATS_TOTAL_KILLED]"), "{COUNT}", FormatCount(aPlayer->mZombiesKilled));
+        TodReplaceString(TodStringTranslate("[STATS_TOTAL_KILLED]"), "{COUNT}", FormatCount(aPlayer->GetTotalZombiesKilled()));
     int const aAscent = FONT_DWARVENTODCRAFT18BRIGHTGREENINSET->GetAscent();
     int const aTextY = aSummary.mY + (aSummary.mHeight - aAscent / 6 - 1 + aAscent) / 2 - 2;
     TodDrawString(g, aTotalText, aSummary.mX + aSummary.mWidth / 2, aTextY, FONT_DWARVENTODCRAFT18BRIGHTGREENINSET,
@@ -277,7 +277,7 @@ void TrashStatsDialog::Draw(Graphics *g) {
   } else {
     g->DrawImageBox(aSummary, IMAGE_SEEDCHOOSER_BUTTON2);
     bool const aPlantedTab = mPlantTab == PlantStatsTab::PLANTED;
-    int const aTotal = aPlantedTab ? aPlayer->GetTotalPlantsPlanted() : aPlayer->mPlantsLost;
+    int const aTotal = aPlantedTab ? aPlayer->GetTotalPlantsPlanted() : aPlayer->GetTotalPlantsLost();
     std::string const aTotalText = TodReplaceString(
         TodStringTranslate(aPlantedTab ? "[STATS_TOTAL_PLANTED]" : "[STATS_TOTAL_LOST]"), "{COUNT}", FormatCount(aTotal));
     int const aAscent = FONT_DWARVENTODCRAFT15->GetAscent();

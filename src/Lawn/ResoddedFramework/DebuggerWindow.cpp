@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <ctime>
 #include <format>
@@ -1009,6 +1010,34 @@ bool DrawHouseCounter(const char *theLabel, int &theCount) {
   return aChanged;
 }
 
+template <std::size_t N>
+bool DrawTotalHouseCounter(const char *theLabel, std::array<int, N> &theCounts, int theDefaultIndex, int theCurrentTotal) {
+  int aTotal = theCurrentTotal;
+  if (!DrawHouseCounter(theLabel, aTotal)) {
+    return false;
+  }
+  if (aTotal == 0) {
+    theCounts.fill(0);
+    return true;
+  }
+  if (aTotal > theCurrentTotal) {
+    auto const aDefault = static_cast<std::size_t>(theDefaultIndex);
+    int64_t const aNext = static_cast<int64_t>(theCounts[aDefault]) + static_cast<int64_t>(aTotal - theCurrentTotal);
+    theCounts[aDefault] = static_cast<int>(std::min<int64_t>(aNext, std::numeric_limits<int>::max()));
+    return true;
+  }
+  int aToRemove = theCurrentTotal - aTotal;
+  for (int &aCount : theCounts) {
+    int const aTake = std::min(aCount, aToRemove);
+    aCount -= aTake;
+    aToRemove -= aTake;
+    if (aToRemove == 0) {
+      break;
+    }
+  }
+  return true;
+}
+
 int &ProfileRecord(PlayerInfo &theProfile, GameMode theMode) {
   return theProfile.mChallengeRecords[static_cast<int>(theMode) - static_cast<int>(GameMode::GAMEMODE_SURVIVAL_NORMAL_STAGE_1)];
 }
@@ -1016,8 +1045,10 @@ int &ProfileRecord(PlayerInfo &theProfile, GameMode theMode) {
 
 bool DebuggerWindow::DrawProfileInfo(PlayerInfo &theProfile, bool &theProgressChanged) const {
   ImGui::SeparatorText("House Statistics");
-  bool aChanged = DrawHouseCounter("Zombies Killed", theProfile.mZombiesKilled);
-  aChanged |= DrawHouseCounter("Plants Lost", theProfile.mPlantsLost);
+  bool aChanged = DrawTotalHouseCounter("Zombies Killed", theProfile.mZombiesKilledByType,
+                                        ZombieType::Of<Zombies::Normal>().GetIndex(), theProfile.GetTotalZombiesKilled());
+  aChanged |= DrawTotalHouseCounter("Plants Lost", theProfile.mPlantsLostByType,
+                                    SeedType::Of<Plants::Peashooter>().GetIndex(), theProfile.GetTotalPlantsLost());
 
   constexpr int SECONDS_PER_MINUTE = 60;
   constexpr int MAX_PLAYTIME_MINUTES = std::numeric_limits<int>::max() / SECONDS_PER_MINUTE - 1;

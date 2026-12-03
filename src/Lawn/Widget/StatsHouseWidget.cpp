@@ -191,14 +191,16 @@ void StatsHouseWidget::SyncStats() {
     aHouse.Update();
   }
 
-  mZombieTrashBin.SetCount(aPlayer->mZombiesKilled);
-  mPlantTrashBin.SetCount(aPlayer->mPlantsLost);
+  int const aZombiesKilled = aPlayer->GetTotalZombiesKilled();
+  int const aPlantsLost = aPlayer->GetTotalPlantsLost();
+  mZombieTrashBin.SetCount(aZombiesKilled);
+  mPlantTrashBin.SetCount(aPlantsLost);
   PositionBin(mZombieTrashBin, aHouse, "zombie_trash", 12, 214);
   PositionBin(mPlantTrashBin, aHouse, "plant_trash", 531, BACK_PEDESTAL.mX - 12);
 
   mTitle = TodReplaceString(TodStringTranslate("[PLAYERS_HOUSE]"), "{PLAYER}", StringToUpper(aPlayer->mName));
-  mZombieCount = FormatCount(aPlayer->mZombiesKilled);
-  mPlantCount = FormatCount(aPlayer->mPlantsLost);
+  mZombieCount = FormatCount(aZombiesKilled);
+  mPlantCount = FormatCount(aPlantsLost);
 
   int const aMinutes = aPlayer->mPlayTimeActivePlayer / SECONDS_PER_MINUTE;
   auto const aPlaytime = TodReplaceNumberString(TodStringTranslate("[STATS_PLAYTIME_VALUE]"), "{HOURS}", aMinutes / MINUTES_PER_HOUR);

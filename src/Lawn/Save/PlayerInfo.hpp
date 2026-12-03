@@ -47,23 +47,25 @@ public:
 
 class Zombatar {
 public:
-  int mSkinColor;
-  int mClothes;
-  int mClothesColor;
-  int mTidbits;
-  int mTidbitsColor;
-  int mAccessories;
-  int mAccessoriesColor;
-  int mFacialHair;
-  int mFacialHairColor;
-  int mHair;
-  int mHairColor;
-  int mEyewear;
-  int mEyewearColor;
-  int mHat;
-  int mHatColor;
-  int mBackdrop;
-  int mBackdropColor;
+  static constexpr int DEFAULT_COLOR = 17;
+
+  int mSkinColor = 0;
+  int mClothes = -1;
+  int mClothesColor = DEFAULT_COLOR;
+  int mTidbits = -1;
+  int mTidbitsColor = DEFAULT_COLOR;
+  int mAccessories = -1;
+  int mAccessoriesColor = DEFAULT_COLOR;
+  int mFacialHair = -1;
+  int mFacialHairColor = DEFAULT_COLOR;
+  int mHair = -1;
+  int mHairColor = DEFAULT_COLOR;
+  int mEyewear = -1;
+  int mEyewearColor = DEFAULT_COLOR;
+  int mHat = -1;
+  int mHatColor = DEFAULT_COLOR;
+  int mBackdrop = 0;
+  int mBackdropColor = DEFAULT_COLOR;
 
   void Sync(SaveContext &theContext);
 };
@@ -73,14 +75,12 @@ public:
   std::string mName;
   unsigned long mUseSeq = 0;
   unsigned long mId = 0;
-  int mLevel = 0;
+  int mLevel = 1;
   int mCoins = 0;
   int mFinishedAdventure = 0;
   Sexy::EnumArray<int, GameMode::NUM_GAME_MODES> mChallengeRecords{};
   Sexy::EnumArray<int, StoreItem::NUM_STORE_ITEM_MAX> mPurchases{};
   int mPlayTimeActivePlayer = 0;
-  int mZombiesKilled = 0;
-  int mPlantsLost = 0;
   std::array<int, ZombieType::GetCount()> mZombiesKilledByType{};
   std::array<int, NUM_PLANT_TYPES> mPlantsPlantedByType{};
   std::array<int, NUM_PLANT_TYPES> mPlantsLostByType{};
@@ -105,7 +105,7 @@ public:
   bool mHasSeenUpsell = false;
   bool mAcceptedZombatarTOS = false;
   int mNumPottedPlants = 0;
-  int mZombatarIndex = 0;
+  int mZombatarIndex = -1;
   int mNumZombatars = 0;
   std::array<PottedPlant, MAX_POTTED_PLANTS> mPottedPlant{};
   Sexy::EnumArray<bool, AchievementID::NUM_ACHIEVEMENT_TYPES> mEarnedAchievements{};
@@ -134,5 +134,7 @@ public:
   int GetZombieKills(ZombieType theZombieType) const;
   int GetPlantPlanted(SeedType theSeedType) const;
   int GetPlantLost(SeedType theSeedType) const;
+  int GetTotalZombiesKilled() const;
   int GetTotalPlantsPlanted() const;
+  int GetTotalPlantsLost() const;
 };

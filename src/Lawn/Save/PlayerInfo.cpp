@@ -1,6 +1,8 @@
 #include "Save/PlayerInfo.hpp"
 
 #include <algorithm>
+#include <array>
+#include <charconv>
 #include <cstddef>
 #include <cstdint>
 #include <ctime>
@@ -9,7 +11,13 @@
 #include <fstream>
 #include <limits>
 #include <numeric>
+#include <span>
+#include <string>
+#include <string_view>
+#include <system_error>
 #include <utility>
+
+#include <nlohmann/json.hpp>
 
 #include "Common/ConstEnums.hpp"
 #include "Common/LawnCommon.hpp"
@@ -26,15 +34,173 @@
 
 using namespace Sexy;
 
-PlayerInfo::PlayerInfo() {
-  Reset();
+namespace {
+constexpr int DEFAULT_LEVEL = 1;
+
+struct ProfileFlag {
+  std::string_view mName;
+  bool PlayerInfo::*mMember;
+};
+
+constexpr auto PROFILE_FLAGS = std::to_array<ProfileFlag>({
+    {"used_cheat_keys", &PlayerInfo::mHasUsedCheatKeys},
+    {"woken_stinky", &PlayerInfo::mHasWokenStinky},
+    {"unlocked_minigames", &PlayerInfo::mHasUnlockedMinigames},
+    {"unlocked_puzzle", &PlayerInfo::mHasUnlockedPuzzleMode},
+    {"unlocked_survival", &PlayerInfo::mHasUnlockedSurvivalMode},
+    {"new_minigame", &PlayerInfo::mHasNewMiniGame},
+    {"new_scarypotter", &PlayerInfo::mHasNewScaryPotter},
+    {"new_izombie", &PlayerInfo::mHasNewIZombie},
+    {"new_survival", &PlayerInfo::mHasNewSurvival},
+    {"needs_message_on_gameselector", &PlayerInfo::mNeedsMessageOnGameSelector},
+    {"needs_magic_taco_reward", &PlayerInfo::mNeedsMagicTacoReward},
+    {"seen_stinky", &PlayerInfo::mHasSeenStinky},
+    {"seen_upsell", &PlayerInfo::mHasSeenUpsell},
+    {"accepted_zombatar_tos", &PlayerInfo::mAcceptedZombatarTOS},
+});
+
+struct ZombatarPart {
+  std::string_view mItemKey;
+  std::string_view mColorKey;
+  int Zombatar::*mItem;
+  int Zombatar::*mColor;
+};
+
+constexpr auto ZOMBATAR_PARTS = std::to_array<ZombatarPart>({
+    {"clothes", "clothes_color", &Zombatar::mClothes, &Zombatar::mClothesColor},
+    {"tidbits", "tidbits_color", &Zombatar::mTidbits, &Zombatar::mTidbitsColor},
+    {"accessories", "accessories_color", &Zombatar::mAccessories, &Zombatar::mAccessoriesColor},
+    {"facial_hair", "facial_hair_color", &Zombatar::mFacialHair, &Zombatar::mFacialHairColor},
+    {"hair", "hair_color", &Zombatar::mHair, &Zombatar::mHairColor},
+    {"eyewear", "eyewear_color", &Zombatar::mEyewear, &Zombatar::mEyewearColor},
+    {"hat", "hat_color", &Zombatar::mHat, &Zombatar::mHatColor},
+});
+
+int SumCounts(std::span<const int> theCounts) {
+  int64_t const aTotal = std::accumulate(theCounts.begin(), theCounts.end(), int64_t{0});
+  return static_cast<int>(std::clamp<int64_t>(aTotal, 0, std::numeric_limits<int>::max()));
 }
 
-namespace {
-void ReadPottedPlant(const nlohmann::json &j, PottedPlant &p);
-void WritePottedPlant(nlohmann::json &j, const PottedPlant &p);
-void ReadZombatar(const nlohmann::json &j, Zombatar &z);
-void WriteZombatar(nlohmann::json &j, const Zombatar &z);
+void IncrementSaturating(int &theCount) {
+  if (theCount < std::numeric_limits<int>::max()) {
+    ++theCount;
+  }
+}
+
+template <typename T>
+bool TryReadInteger(const nlohmann::json &theNode, T &theValue) {
+  if (theNode.is_number_unsigned()) {
+    const auto aNumber = theNode.get<nlohmann::json::number_unsigned_t>();
+    if (std::in_range<T>(aNumber)) {
+      theValue = static_cast<T>(aNumber);
+      return true;
+    }
+  } else if (theNode.is_number_integer()) {
+    const auto aNumber = theNode.get<nlohmann::json::number_integer_t>();
+    if (std::in_range<T>(aNumber)) {
+      theValue = static_cast<T>(aNumber);
+      return true;
+    }
+  }
+  return false;
+}
+
+template <typename T>
+void ReadOptionalInt(const nlohmann::json &theObject, std::string_view theKey, T &theValue) {
+  auto const anItr = theObject.find(theKey);
+  if (anItr != theObject.end()) {
+    TryReadInteger(*anItr, theValue);
+  }
+}
+
+template <typename EnumType>
+void ReadOptionalEnum(const nlohmann::json &theObject, std::string_view theKey, EnumType &theValue) {
+  int aRaw = static_cast<int>(theValue);
+  ReadOptionalInt(theObject, theKey, aRaw);
+  theValue = static_cast<EnumType>(aRaw);
+}
+
+template <typename T>
+void WriteIfNotDefault(nlohmann::json &theObject, std::string_view theKey, T theValue, T theDefault = T{}) {
+  if (theValue != theDefault) {
+    theObject[theKey] = theValue;
+  }
+}
+
+bool TryParseIndexKey(std::string_view theKey, std::size_t theLimit, std::size_t &theIndex) {
+  if (theKey.empty()) {
+    return false;
+  }
+  std::size_t aParsed = 0;
+  auto const [aPtr, anError] = std::from_chars(theKey.data(), theKey.data() + theKey.size(), aParsed);
+  if (anError != std::errc{} || aPtr != theKey.data() + theKey.size() || aParsed >= theLimit) {
+    return false;
+  }
+  theIndex = aParsed;
+  return true;
+}
+
+template <std::size_t N>
+void WriteSparseIntMap(nlohmann::json &theParent, std::string_view theKey, const std::array<int, N> &theArray,
+                       std::size_t theSkipIndex = N) {
+  nlohmann::json aMap = nlohmann::json::object();
+  for (std::size_t i = 0; i < N; ++i) {
+    if (i != theSkipIndex && theArray[i] != 0) {
+      aMap[std::to_string(i)] = theArray[i];
+    }
+  }
+  if (!aMap.empty()) {
+    theParent[theKey] = std::move(aMap);
+  }
+}
+
+template <std::size_t N>
+void ReadSparseIntMap(const nlohmann::json &theParent, std::string_view theKey, std::array<int, N> &theArray,
+                      std::size_t theSkipIndex = N) {
+  auto const anItr = theParent.find(theKey);
+  if (anItr == theParent.end() || !anItr->is_object()) {
+    return;
+  }
+  for (auto const &[aKey, aNode] : anItr->items()) {
+    std::size_t anIndex = 0;
+    int aValue = 0;
+    if (TryParseIndexKey(aKey, N, anIndex) && anIndex != theSkipIndex && TryReadInteger(aNode, aValue)) {
+      theArray[anIndex] = aValue;
+    }
+  }
+}
+
+template <typename ObjectTypeT, std::size_t N>
+void WriteTypeCounts(nlohmann::json &theParent, std::string_view theKey, const std::array<int, N> &theCounts) {
+  nlohmann::json aMap = nlohmann::json::object();
+  for (std::size_t i = 0; i < N; ++i) {
+    if (theCounts[i] > 0) {
+      std::string_view const aName = ObjectTypeT::FromIndex(static_cast<int>(i)).GetName();
+      if (!aName.empty()) {
+        aMap[aName] = theCounts[i];
+      }
+    }
+  }
+  if (!aMap.empty()) {
+    theParent[theKey] = std::move(aMap);
+  }
+}
+
+template <typename ObjectTypeT, std::size_t N>
+void ReadTypeCounts(const nlohmann::json &theParent, std::string_view theKey, std::array<int, N> &theCounts) {
+  auto const anItr = theParent.find(theKey);
+  if (anItr == theParent.end() || !anItr->is_object()) {
+    return;
+  }
+  for (auto const &[aName, aNode] : anItr->items()) {
+    ObjectTypeT const aType = ObjectTypeT::FromName(aName);
+    int const anIndex = aType.GetIndex();
+    int aCount = 0;
+    if (anIndex >= 0 && static_cast<std::size_t>(anIndex) < N && TryReadInteger(aNode, aCount)) {
+      theCounts[static_cast<std::size_t>(anIndex)] = std::max(0, aCount);
+    }
+  }
+}
 
 void SanitizePottedPlant(PottedPlant &thePottedPlant) {
   if (!IsPlantType(thePottedPlant.mSeedType)) {
@@ -61,7 +227,263 @@ void SanitizePottedPlant(PottedPlant &thePottedPlant) {
   thePottedPlant.mX = ClampInt(thePottedPlant.mX, 0, ZEN_MAX_GRIDSIZE_X - 1);
   thePottedPlant.mY = ClampInt(thePottedPlant.mY, 0, ZEN_MAX_GRIDSIZE_Y - 1);
 }
+
+void WritePottedPlant(nlohmann::json &j, const PottedPlant &p) {
+  j = nlohmann::json::object();
+  j["seed"] = p.mSeedType.GetName();
+  WriteIfNotDefault(j, "garden", static_cast<int>(p.mWhichZenGarden), 0);
+  WriteIfNotDefault(j, "x", p.mX, 0);
+  WriteIfNotDefault(j, "y", p.mY, 0);
+  WriteIfNotDefault(j, "facing", static_cast<int>(p.mFacing), 0);
+  WriteIfNotDefault(j, "last_watered", p.mLastWateredTime, int64_t{0});
+  WriteIfNotDefault(j, "variation", static_cast<int>(p.mDrawVariation), 0);
+  WriteIfNotDefault(j, "age", static_cast<int>(p.mPlantAge), 0);
+  WriteIfNotDefault(j, "times_fed", p.mTimesFed, 0);
+  WriteIfNotDefault(j, "feedings_per_grow", p.mFeedingsPerGrow, 0);
+  WriteIfNotDefault(j, "need", static_cast<int>(p.mPlantNeed), 0);
+  WriteIfNotDefault(j, "last_need_fulfilled", p.mLastNeedFulfilledTime, int64_t{0});
+  WriteIfNotDefault(j, "last_fertilized", p.mLastFertilizedTime, int64_t{0});
+  WriteIfNotDefault(j, "last_chocolate", p.mLastChocolateTime, int64_t{0});
+}
+
+void ReadPottedPlant(const nlohmann::json &j, PottedPlant &p) {
+  p = PottedPlant{};
+  if (!j.is_object()) {
+    return;
+  }
+
+  if (auto const aSeed = j.find("seed"); aSeed != j.end() && aSeed->is_string()) {
+    p.mSeedType = SeedType::FromName(aSeed->get<std::string>());
+  }
+
+  ReadOptionalEnum(j, "garden", p.mWhichZenGarden);
+  ReadOptionalInt(j, "x", p.mX);
+  ReadOptionalInt(j, "y", p.mY);
+  ReadOptionalEnum(j, "facing", p.mFacing);
+  ReadOptionalInt(j, "last_watered", p.mLastWateredTime);
+  ReadOptionalEnum(j, "variation", p.mDrawVariation);
+  ReadOptionalEnum(j, "age", p.mPlantAge);
+  ReadOptionalInt(j, "times_fed", p.mTimesFed);
+  ReadOptionalInt(j, "feedings_per_grow", p.mFeedingsPerGrow);
+  ReadOptionalEnum(j, "need", p.mPlantNeed);
+  ReadOptionalInt(j, "last_need_fulfilled", p.mLastNeedFulfilledTime);
+  ReadOptionalInt(j, "last_fertilized", p.mLastFertilizedTime);
+  ReadOptionalInt(j, "last_chocolate", p.mLastChocolateTime);
+}
+
+void WriteZombatar(nlohmann::json &j, const Zombatar &z) {
+  j = nlohmann::json::object();
+  WriteIfNotDefault(j, "skin_color", z.mSkinColor, 0);
+  for (auto const &aPart : ZOMBATAR_PARTS) {
+    int const anItem = z.*aPart.mItem;
+    if (anItem != -1) {
+      j[aPart.mItemKey] = anItem;
+      WriteIfNotDefault(j, aPart.mColorKey, z.*aPart.mColor, Zombatar::DEFAULT_COLOR);
+    }
+  }
+  WriteIfNotDefault(j, "backdrop", z.mBackdrop, 0);
+  WriteIfNotDefault(j, "backdrop_color", z.mBackdropColor, Zombatar::DEFAULT_COLOR);
+}
+
+void ReadZombatar(const nlohmann::json &j, Zombatar &z) {
+  z = Zombatar{};
+  if (!j.is_object()) {
+    return;
+  }
+
+  ReadOptionalInt(j, "skin_color", z.mSkinColor);
+  for (auto const &aPart : ZOMBATAR_PARTS) {
+    ReadOptionalInt(j, aPart.mItemKey, z.*aPart.mItem);
+    ReadOptionalInt(j, aPart.mColorKey, z.*aPart.mColor);
+  }
+  ReadOptionalInt(j, "backdrop", z.mBackdrop);
+  ReadOptionalInt(j, "backdrop_color", z.mBackdropColor);
+}
+
+void WriteProfile(nlohmann::json &j, const PlayerInfo &thePlayer) {
+  j = nlohmann::json::object();
+
+  WriteIfNotDefault(j, "level", thePlayer.mLevel, DEFAULT_LEVEL);
+  WriteIfNotDefault(j, "coins", thePlayer.mCoins, 0);
+  WriteIfNotDefault(j, "finished_adventure", thePlayer.mFinishedAdventure, 0);
+  WriteIfNotDefault(j, "playtime_active", thePlayer.mPlayTimeActivePlayer, 0);
+  WriteIfNotDefault(j, "playtime_inactive", thePlayer.mPlayTimeInactivePlayer, 0);
+  WriteIfNotDefault(j, "didnt_purchase_packet_upgrade", thePlayer.mDidntPurchasePacketUpgrade, 0);
+
+  nlohmann::json aFlags = nlohmann::json::array();
+  for (auto const &aFlag : PROFILE_FLAGS) {
+    if (thePlayer.*aFlag.mMember) {
+      aFlags.push_back(aFlag.mName);
+    }
+  }
+  if (!aFlags.empty()) {
+    j["flags"] = std::move(aFlags);
+  }
+
+  nlohmann::json aStinky = nlohmann::json::object();
+  WriteIfNotDefault(aStinky, "wake_time", thePlayer.mLastStinkyWakeTime, std::time_t{0});
+  WriteIfNotDefault(aStinky, "chocolate_time", thePlayer.mLastStinkyChocolateTime, std::time_t{0});
+  WriteIfNotDefault(aStinky, "x", thePlayer.mStinkyPosX, 0);
+  WriteIfNotDefault(aStinky, "y", thePlayer.mStinkyPosY, 0);
+  if (!aStinky.empty()) {
+    j["stinky"] = std::move(aStinky);
+  }
+
+  WriteSparseIntMap(j, "challenge_records", thePlayer.mChallengeRecords);
+  WriteSparseIntMap(j, "purchases", thePlayer.mPurchases, static_cast<std::size_t>(StoreItem::STORE_ITEM_STINKY_THE_SNAIL));
+
+  nlohmann::json anEarned = nlohmann::json::array();
+  nlohmann::json anUnshown = nlohmann::json::array();
+  for (std::size_t i = 0; i < thePlayer.mEarnedAchievements.size(); ++i) {
+    if (thePlayer.mEarnedAchievements[i]) {
+      anEarned.push_back(static_cast<int>(i));
+      if (!thePlayer.mShownAchievements[i]) {
+        anUnshown.push_back(static_cast<int>(i));
+      }
+    }
+  }
+  if (!anEarned.empty()) {
+    j["achievements"] = std::move(anEarned);
+  }
+  if (!anUnshown.empty()) {
+    j["unshown_achievements"] = std::move(anUnshown);
+  }
+
+  WriteTypeCounts<ZombieType>(j, "zombies_killed", thePlayer.mZombiesKilledByType);
+  WriteTypeCounts<SeedType>(j, "plants_planted", thePlayer.mPlantsPlantedByType);
+  WriteTypeCounts<SeedType>(j, "plants_lost", thePlayer.mPlantsLostByType);
+
+  int const aNumPottedPlants = ClampInt(thePlayer.mNumPottedPlants, 0, MAX_POTTED_PLANTS);
+  if (aNumPottedPlants > 0) {
+    nlohmann::json aPlants = nlohmann::json::array();
+    for (int i = 0; i < aNumPottedPlants; ++i) {
+      WritePottedPlant(aPlants.emplace_back(), thePlayer.mPottedPlant[static_cast<std::size_t>(i)]);
+    }
+    j["potted_plants"] = std::move(aPlants);
+  }
+
+  int const aNumZombatars = ClampInt(thePlayer.mNumZombatars, 0, MAX_NUM_ZOMBATARS);
+  if (aNumZombatars > 0) {
+    int const aZombatarIndex = ClampInt(thePlayer.mZombatarIndex, -1, aNumZombatars - 1);
+    if (aZombatarIndex >= 0) {
+      j["zombatar_index"] = aZombatarIndex;
+    }
+    nlohmann::json aZombatars = nlohmann::json::array();
+    for (int i = 0; i < aNumZombatars; ++i) {
+      WriteZombatar(aZombatars.emplace_back(), thePlayer.mZombatars[static_cast<std::size_t>(i)]);
+    }
+    j["zombatars"] = std::move(aZombatars);
+  }
+}
+
+void ReadProfile(const nlohmann::json &j, PlayerInfo &thePlayer) {
+  ReadOptionalInt(j, "level", thePlayer.mLevel);
+  ReadOptionalInt(j, "coins", thePlayer.mCoins);
+  ReadOptionalInt(j, "finished_adventure", thePlayer.mFinishedAdventure);
+  ReadOptionalInt(j, "playtime_active", thePlayer.mPlayTimeActivePlayer);
+  ReadOptionalInt(j, "playtime_inactive", thePlayer.mPlayTimeInactivePlayer);
+  ReadOptionalInt(j, "didnt_purchase_packet_upgrade", thePlayer.mDidntPurchasePacketUpgrade);
+
+  if (auto const aFlags = j.find("flags"); aFlags != j.end() && aFlags->is_array()) {
+    for (auto const &aFlagNode : *aFlags) {
+      if (!aFlagNode.is_string()) {
+        continue;
+      }
+      std::string const aName = aFlagNode.get<std::string>();
+      const auto *const aFound = std::ranges::find(PROFILE_FLAGS, aName, &ProfileFlag::mName);
+      if (aFound != PROFILE_FLAGS.end()) {
+        thePlayer.*aFound->mMember = true;
+      }
+    }
+  }
+
+  if (auto const aStinky = j.find("stinky"); aStinky != j.end() && aStinky->is_object()) {
+    ReadOptionalInt(*aStinky, "wake_time", thePlayer.mLastStinkyWakeTime);
+    ReadOptionalInt(*aStinky, "chocolate_time", thePlayer.mLastStinkyChocolateTime);
+    ReadOptionalInt(*aStinky, "x", thePlayer.mStinkyPosX);
+    ReadOptionalInt(*aStinky, "y", thePlayer.mStinkyPosY);
+  }
+
+  ReadSparseIntMap(j, "challenge_records", thePlayer.mChallengeRecords);
+  ReadSparseIntMap(j, "purchases", thePlayer.mPurchases, static_cast<std::size_t>(StoreItem::STORE_ITEM_STINKY_THE_SNAIL));
+
+  if (auto const anEarned = j.find("achievements"); anEarned != j.end() && anEarned->is_array()) {
+    for (auto const &anIdNode : *anEarned) {
+      int anId = -1;
+      if (TryReadInteger(anIdNode, anId) && anId >= 0 &&
+          static_cast<std::size_t>(anId) < thePlayer.mEarnedAchievements.size()) {
+        thePlayer.mEarnedAchievements[static_cast<std::size_t>(anId)] = true;
+        thePlayer.mShownAchievements[static_cast<std::size_t>(anId)] = true;
+      }
+    }
+  }
+  if (auto const anUnshown = j.find("unshown_achievements"); anUnshown != j.end() && anUnshown->is_array()) {
+    for (auto const &anIdNode : *anUnshown) {
+      int anId = -1;
+      if (TryReadInteger(anIdNode, anId) && anId >= 0 &&
+          static_cast<std::size_t>(anId) < thePlayer.mShownAchievements.size() &&
+          thePlayer.mEarnedAchievements[static_cast<std::size_t>(anId)]) {
+        thePlayer.mShownAchievements[static_cast<std::size_t>(anId)] = false;
+      }
+    }
+  }
+
+  ReadTypeCounts<ZombieType>(j, "zombies_killed", thePlayer.mZombiesKilledByType);
+  ReadTypeCounts<SeedType>(j, "plants_planted", thePlayer.mPlantsPlantedByType);
+  ReadTypeCounts<SeedType>(j, "plants_lost", thePlayer.mPlantsLostByType);
+
+  if (auto const aPlants = j.find("potted_plants"); aPlants != j.end() && aPlants->is_array()) {
+    std::size_t const aCount = std::min(aPlants->size(), thePlayer.mPottedPlant.size());
+    thePlayer.mNumPottedPlants = static_cast<int>(aCount);
+    for (std::size_t i = 0; i < aCount; ++i) {
+      ReadPottedPlant((*aPlants)[i], thePlayer.mPottedPlant[i]);
+    }
+  }
+
+  ReadOptionalInt(j, "zombatar_index", thePlayer.mZombatarIndex);
+  if (auto const aZombatars = j.find("zombatars"); aZombatars != j.end() && aZombatars->is_array()) {
+    std::size_t const aCount = std::min(aZombatars->size(), thePlayer.mZombatars.size());
+    thePlayer.mNumZombatars = static_cast<int>(aCount);
+    for (std::size_t i = 0; i < aCount; ++i) {
+      ReadZombatar((*aZombatars)[i], thePlayer.mZombatars[i]);
+    }
+  }
+}
+
+void SanitizePlayerInfo(PlayerInfo &thePlayer) {
+  thePlayer.mLevel = std::max(DEFAULT_LEVEL, thePlayer.mLevel);
+  thePlayer.mCoins = ClampInt(thePlayer.mCoins, 0, 99999);
+  thePlayer.mFinishedAdventure = std::max(0, thePlayer.mFinishedAdventure);
+  thePlayer.mPlayTimeActivePlayer = std::max(0, thePlayer.mPlayTimeActivePlayer);
+  thePlayer.mPlayTimeInactivePlayer = std::max(0, thePlayer.mPlayTimeInactivePlayer);
+  thePlayer.mDidntPurchasePacketUpgrade = std::max(0, thePlayer.mDidntPurchasePacketUpgrade);
+  thePlayer.mPurchases[StoreItem::STORE_ITEM_STINKY_THE_SNAIL] = 0;
+
+  for (int &aRecord : thePlayer.mChallengeRecords) {
+    aRecord = std::max(0, aRecord);
+  }
+  for (int &aCount : thePlayer.mZombiesKilledByType) {
+    aCount = std::max(0, aCount);
+  }
+  for (int &aCount : thePlayer.mPlantsPlantedByType) {
+    aCount = std::max(0, aCount);
+  }
+  for (int &aCount : thePlayer.mPlantsLostByType) {
+    aCount = std::max(0, aCount);
+  }
+
+  thePlayer.mNumPottedPlants = ClampInt(thePlayer.mNumPottedPlants, 0, MAX_POTTED_PLANTS);
+  thePlayer.mNumZombatars = ClampInt(thePlayer.mNumZombatars, 0, MAX_NUM_ZOMBATARS);
+  thePlayer.mZombatarIndex = ClampInt(thePlayer.mZombatarIndex, -1, thePlayer.mNumZombatars - 1);
+  for (int i = 0; i < thePlayer.mNumPottedPlants; ++i) {
+    SanitizePottedPlant(thePlayer.mPottedPlant[static_cast<std::size_t>(i)]);
+  }
+}
 } // namespace
+
+PlayerInfo::PlayerInfo() {
+  Reset();
+}
 
 void PlayerInfo::SyncSummary(ProfileSyncer &theSync) {
   theSync.SyncString("name", mName);
@@ -70,91 +492,27 @@ void PlayerInfo::SyncSummary(ProfileSyncer &theSync) {
 }
 
 void PlayerInfo::SyncDetails(ProfileSyncer &theSync) {
-  if (theSync.mReading) {
-    Reset();
-  }
-
-  theSync.SyncInt("level", mLevel);
-  theSync.SyncInt("coins", mCoins);
-  theSync.SyncInt("has_finished_adventure", mFinishedAdventure);
-
-  theSync.SyncFixedArray("challenge_records", mChallengeRecords);
-  // The Stinky slot has always stored an epoch timestamp rather than a count.
-  Sexy::EnumArray<std::time_t, StoreItem::NUM_STORE_ITEM_MAX> aPurchases{};
   if (!theSync.mReading) {
-    std::ranges::copy(mPurchases, aPurchases.begin());
-    aPurchases[StoreItem::STORE_ITEM_STINKY_THE_SNAIL] = mLastStinkyWakeTime;
-  }
-  theSync.SyncFixedArray("purchases", aPurchases);
-  if (theSync.mReading) {
-    mLastStinkyWakeTime = aPurchases[StoreItem::STORE_ITEM_STINKY_THE_SNAIL];
-    aPurchases[StoreItem::STORE_ITEM_STINKY_THE_SNAIL] = 0;
-    for (std::size_t i = 0; i < aPurchases.size(); ++i) {
-      if (std::in_range<int>(aPurchases[i])) {
-        mPurchases[i] = static_cast<int>(aPurchases[i]);
-      }
-    }
+    TOD_ASSERT(mNumPottedPlants <= MAX_POTTED_PLANTS);
+    TOD_ASSERT(mNumZombatars <= MAX_NUM_ZOMBATARS);
+    WriteProfile(theSync.mJSON, *this);
+    return;
   }
 
-  theSync.SyncInt("playtime_active", mPlayTimeActivePlayer);
-  theSync.SyncInt("zombies_killed", mZombiesKilled);
-  theSync.SyncInt("plants_lost", mPlantsLost);
-  theSync.SyncFixedArray("zombies_killed_by_type", mZombiesKilledByType);
-  theSync.SyncFixedArray("plants_planted_by_type", mPlantsPlantedByType);
-  theSync.SyncFixedArray("plants_lost_by_type", mPlantsLostByType);
-  mZombiesKilled = std::max(0, mZombiesKilled);
-  mPlantsLost = std::max(0, mPlantsLost);
-  for (int &aCount : mZombiesKilledByType) {
-    aCount = std::max(0, aCount);
+  Reset();
+  if (!theSync.mJSON.is_object()) {
+    return;
   }
-  for (int &aCount : mPlantsPlantedByType) {
-    aCount = std::max(0, aCount);
-  }
-  for (int &aCount : mPlantsLostByType) {
-    aCount = std::max(0, aCount);
-  }
-  theSync.SyncInt("playtime_inactive", mPlayTimeInactivePlayer);
-  theSync.SyncBool("used_cheat_keys", mHasUsedCheatKeys);
-  theSync.SyncBool("woken_stinky", mHasWokenStinky);
-  theSync.SyncInt("didnt_purchase_seed_packet_upgrade", mDidntPurchasePacketUpgrade);
-  theSync.SyncTime("last_stinky_chocolate_time", mLastStinkyChocolateTime);
-  theSync.SyncInt("stinky_pos_x", mStinkyPosX);
-  theSync.SyncInt("stinky_pos_y", mStinkyPosY);
-  theSync.SyncBool("has_unlocked_minigames", mHasUnlockedMinigames);
-  theSync.SyncBool("has_unlocked_puzzle", mHasUnlockedPuzzleMode);
-  theSync.SyncBool("has_new_minigame", mHasNewMiniGame);
-  theSync.SyncBool("has_new_scarypotter", mHasNewScaryPotter);
-  theSync.SyncBool("has_new_izombie", mHasNewIZombie);
-  theSync.SyncBool("has_new_survival", mHasNewSurvival);
-  theSync.SyncBool("unlocked_survival", mHasUnlockedSurvivalMode);
-  theSync.SyncBool("needs_message_on_gameselector", mNeedsMessageOnGameSelector);
-  theSync.SyncBool("needs_magic_taco_reward", mNeedsMagicTacoReward);
-  theSync.SyncBool("seen_stinky", mHasSeenStinky);
-  theSync.SyncBool("seen_upsell", mHasSeenUpsell);
-  theSync.SyncBool("accepted_zombatar_tos", mAcceptedZombatarTOS);
-  theSync.SyncInt("zombatar_index", mZombatarIndex);
 
-  theSync.SyncArray("potted_plants", mPottedPlant, mNumPottedPlants, ReadPottedPlant, WritePottedPlant);
-  theSync.SyncFixedArray("achievements_shown", mShownAchievements);
-  theSync.SyncFixedArray("achievements_earned", mEarnedAchievements);
-  theSync.SyncArray("zombatars", mZombatars, mNumZombatars, ReadZombatar, WriteZombatar);
-
+  ReadProfile(theSync.mJSON, *this);
   TOD_ASSERT(mNumPottedPlants <= MAX_POTTED_PLANTS);
   TOD_ASSERT(mNumZombatars <= MAX_NUM_ZOMBATARS);
-
-  if (theSync.mReading) {
-    mNumPottedPlants = ClampInt(mNumPottedPlants, 0, MAX_POTTED_PLANTS);
-    mNumZombatars = ClampInt(mNumZombatars, 0, MAX_NUM_ZOMBATARS);
-    mZombatarIndex = ClampInt(mZombatarIndex, -1, mNumZombatars - 1);
-    for (int i = 0; i < mNumPottedPlants; i++) {
-      SanitizePottedPlant(mPottedPlant[i]);
-    }
-  }
+  SanitizePlayerInfo(*this);
 }
 
 void PlayerInfo::LoadDetails() {
   try {
-    std::string aFileName = GetAppDataFolder() + std::format("profiles/user{}.json", mId);
+    std::string const aFileName = GetAppDataFolder() + std::format("profiles/user{}.json", mId);
     if (std::filesystem::exists(aFileName)) {
       ProfileSyncer aSync(aFileName);
       if (aSync.mCanRead) {
@@ -179,7 +537,7 @@ void PlayerInfo::SaveDetails() {
   SyncDetails(aSync);
   std::ofstream aOutFile(aFileName);
   if (aOutFile) {
-    aOutFile << aSync.mJSON.dump(4);
+    aOutFile << aSync.mJSON.dump(2);
   }
 }
 
@@ -196,14 +554,12 @@ void PlayerInfo::DeleteUserFiles() {
 }
 
 void PlayerInfo::Reset() {
-  mLevel = 1;
+  mLevel = DEFAULT_LEVEL;
   mCoins = 0;
   mFinishedAdventure = 0;
   mChallengeRecords = {};
   mPurchases = {};
   mPlayTimeActivePlayer = 0;
-  mZombiesKilled = 0;
-  mPlantsLost = 0;
   mZombiesKilledByType = {};
   mPlantsPlantedByType = {};
   mPlantsLostByType = {};
@@ -256,62 +612,56 @@ void PlayerInfo::ResetChallengeRecord(GameMode theGameMode) {
 }
 
 void PlayerInfo::RecordZombieKill(ZombieType theZombieType) {
-  if (mZombiesKilled < std::numeric_limits<int>::max()) {
-    ++mZombiesKilled;
-  }
   int const anIndex = theZombieType.GetIndex();
-  if (anIndex >= 0 && static_cast<size_t>(anIndex) < mZombiesKilledByType.size() &&
-      mZombiesKilledByType[anIndex] < std::numeric_limits<int>::max()) {
-    ++mZombiesKilledByType[anIndex];
+  if (anIndex >= 0 && static_cast<std::size_t>(anIndex) < mZombiesKilledByType.size()) {
+    IncrementSaturating(mZombiesKilledByType[static_cast<std::size_t>(anIndex)]);
   }
 }
 
 void PlayerInfo::RecordPlantPlanted(SeedType theSeedType) {
   if (IsPlantType(theSeedType)) {
-    int const anIndex = theSeedType.GetIndex();
-    if (mPlantsPlantedByType[anIndex] < std::numeric_limits<int>::max()) {
-      ++mPlantsPlantedByType[anIndex];
-    }
+    IncrementSaturating(mPlantsPlantedByType[static_cast<std::size_t>(theSeedType.GetIndex())]);
   }
 }
 
 void PlayerInfo::RecordPlantLost(SeedType theSeedType) {
-  if (mPlantsLost < std::numeric_limits<int>::max()) {
-    ++mPlantsLost;
-  }
   if (IsPlantType(theSeedType)) {
-    int const anIndex = theSeedType.GetIndex();
-    if (mPlantsLostByType[anIndex] < std::numeric_limits<int>::max()) {
-      ++mPlantsLostByType[anIndex];
-    }
+    IncrementSaturating(mPlantsLostByType[static_cast<std::size_t>(theSeedType.GetIndex())]);
   }
 }
 
 int PlayerInfo::GetZombieKills(ZombieType theZombieType) const {
   int const anIndex = theZombieType.GetIndex();
-  if (anIndex < 0 || static_cast<size_t>(anIndex) >= mZombiesKilledByType.size()) {
+  if (anIndex < 0 || static_cast<std::size_t>(anIndex) >= mZombiesKilledByType.size()) {
     return 0;
   }
-  return mZombiesKilledByType[anIndex];
+  return mZombiesKilledByType[static_cast<std::size_t>(anIndex)];
 }
 
 int PlayerInfo::GetPlantPlanted(SeedType theSeedType) const {
   if (!IsPlantType(theSeedType)) {
     return 0;
   }
-  return mPlantsPlantedByType[theSeedType.GetIndex()];
+  return mPlantsPlantedByType[static_cast<std::size_t>(theSeedType.GetIndex())];
 }
 
 int PlayerInfo::GetPlantLost(SeedType theSeedType) const {
   if (!IsPlantType(theSeedType)) {
     return 0;
   }
-  return mPlantsLostByType[theSeedType.GetIndex()];
+  return mPlantsLostByType[static_cast<std::size_t>(theSeedType.GetIndex())];
+}
+
+int PlayerInfo::GetTotalZombiesKilled() const {
+  return SumCounts(mZombiesKilledByType);
 }
 
 int PlayerInfo::GetTotalPlantsPlanted() const {
-  int64_t const aTotal = std::accumulate(mPlantsPlantedByType.begin(), mPlantsPlantedByType.end(), int64_t{0});
-  return static_cast<int>(std::min<int64_t>(aTotal, std::numeric_limits<int>::max()));
+  return SumCounts(mPlantsPlantedByType);
+}
+
+int PlayerInfo::GetTotalPlantsLost() const {
+  return SumCounts(mPlantsLostByType);
 }
 
 void PottedPlant::InitializePottedPlant(SeedType theSeedType) {
@@ -340,44 +690,12 @@ ProfileSyncer::ProfileSyncer(const std::string &thePath) {
   if (aInFile) {
     try {
       aInFile >> mJSON;
-      mCanRead = true;
+      mCanRead = mJSON.is_object();
     } catch (...) {
       mCanRead = false;
     }
   } else {
     mCanRead = false;
-  }
-}
-
-namespace {
-bool JsonHasKey(const nlohmann::json &j, const std::string &theKey) {
-  return j.contains(theKey);
-}
-} // namespace
-
-void ProfileSyncer::SyncBool(const std::string &theName, bool &theBool) {
-  if (mReading) {
-    if (JsonHasKey(mJSON, theName) && mJSON[theName].is_boolean()) {
-      theBool = mJSON[theName].get<nlohmann::json::boolean_t>();
-    } else {
-      theBool = false;
-      TodTraceAndLog("[LawnProject] - Missing Boolean in Save File: {}", theName);
-    }
-  } else {
-    mJSON[theName] = theBool;
-  }
-}
-
-void ProfileSyncer::SyncFloat(const std::string &theName, float &theFloat) {
-  if (mReading) {
-    if (JsonHasKey(mJSON, theName) && mJSON[theName].is_number_float()) {
-      theFloat = mJSON[theName].get<nlohmann::json::number_float_t>();
-    } else {
-      theFloat = 0.0f;
-      TodTraceAndLog("[LawnProject] - Missing Float in Save File: {}", theName);
-    }
-  } else {
-    mJSON[theName] = theFloat;
   }
 }
 
@@ -389,35 +707,11 @@ void ProfileSyncer::SyncInteger(const std::string &theName, T &theValue) {
   }
 
   const auto aField = mJSON.find(theName);
-  if (aField != mJSON.end()) {
-    if (aField->is_number_unsigned()) {
-      const auto aNumber = aField->get<nlohmann::json::number_unsigned_t>();
-      if (std::in_range<T>(aNumber)) {
-        theValue = static_cast<T>(aNumber);
-        return;
-      }
-    } else if (aField->is_number_integer()) {
-      const auto aNumber = aField->get<nlohmann::json::number_integer_t>();
-      if (std::in_range<T>(aNumber)) {
-        theValue = static_cast<T>(aNumber);
-        return;
-      }
-    }
+  if (aField != mJSON.end() && TryReadInteger(*aField, theValue)) {
+    return;
   }
   theValue = 0;
   TodTraceAndLog("[LawnProject] - Missing or out-of-range integer in Save File: {}", theName);
-}
-
-void ProfileSyncer::SyncInt(const std::string &theName, int &theInt) {
-  SyncInteger(theName, theInt);
-}
-
-void ProfileSyncer::SyncUnsignedInt(const std::string &theName, unsigned int &theInt) {
-  SyncInteger(theName, theInt);
-}
-
-void ProfileSyncer::SyncTime(const std::string &theName, std::time_t &theTime) {
-  SyncInteger(theName, theTime);
 }
 
 void ProfileSyncer::SyncUnsignedLong(const std::string &theName, unsigned long &theLong) {
@@ -426,171 +720,14 @@ void ProfileSyncer::SyncUnsignedLong(const std::string &theName, unsigned long &
 
 void ProfileSyncer::SyncString(const std::string &theName, std::string &theStr) {
   if (mReading) {
-    if (JsonHasKey(mJSON, theName) && mJSON[theName].is_string()) {
-      theStr = mJSON[theName].get<nlohmann::json::string_t>();
+    auto const aField = mJSON.find(theName);
+    if (aField != mJSON.end() && aField->is_string()) {
+      theStr = aField->get<nlohmann::json::string_t>();
     } else {
       theStr = "";
       TodTraceAndLog("[LawnProject] - Missing String in Save File: {}", theName);
     }
   } else {
     mJSON[theName] = theStr;
-  }
-}
-
-namespace {
-void WritePottedPlant(nlohmann::json &j, const PottedPlant &p) {
-  j = {
-      {"seed_type", p.mSeedType.GetName()},
-      {"garden", static_cast<int>(p.mWhichZenGarden)},
-
-      {"x", p.mX},
-      {"y", p.mY},
-
-      {"facing", static_cast<int>(p.mFacing)},
-
-      {"last_watered", p.mLastWateredTime},
-
-      {"draw_variation", static_cast<int>(p.mDrawVariation)},
-      {"age", static_cast<int>(p.mPlantAge)},
-
-      {"times_fed", p.mTimesFed},
-      {"feedings_per_grow", p.mFeedingsPerGrow},
-
-      {"plant_need", static_cast<int>(p.mPlantNeed)},
-
-      {"last_need_fulfilled_time", p.mLastNeedFulfilledTime},
-      {"last_fertilized_time", p.mLastFertilizedTime},
-      {"last_chocolate_time", p.mLastChocolateTime},
-  };
-}
-
-void ReadPottedPlant(const nlohmann::json &j, PottedPlant &p) {
-  p.mSeedType = SeedType::FromName(j.value("seed_type", ""));
-  p.mWhichZenGarden = static_cast<GardenType>(j.value("garden", 0));
-
-  p.mX = j.value("x", 0);
-  p.mY = j.value("y", 0);
-
-  p.mFacing = static_cast<PottedPlant::FacingDirection>(j.value("facing", 0));
-
-  p.mLastWateredTime = j.value("last_watered", 0LL);
-
-  p.mDrawVariation = static_cast<DrawVariation>(j.value("draw_variation", 0));
-  p.mPlantAge = static_cast<PottedPlantAge>(j.value("age", 0));
-
-  p.mTimesFed = j.value("times_fed", 0);
-  p.mFeedingsPerGrow = j.value("feedings_per_grow", 0);
-
-  p.mPlantNeed = static_cast<PottedPlantNeed>(j.value("plant_need", 0));
-
-  p.mLastNeedFulfilledTime = j.value("last_need_fulfilled_time", 0LL);
-  p.mLastFertilizedTime = j.value("last_fertilized_time", 0LL);
-  p.mLastChocolateTime = j.value("last_chocolate_time", 0LL);
-}
-
-void WriteZombatar(nlohmann::json &j, const Zombatar &z) {
-  j = {
-      {"skin_color", z.mSkinColor},
-
-      {"clothes", z.mClothes},
-      {"clothes_color", z.mClothesColor},
-
-      {"tidbits", z.mTidbits},
-      {"tidbits_color", z.mTidbitsColor},
-
-      {"accessories", z.mAccessories},
-      {"accessories_color", z.mAccessoriesColor},
-
-      {"facial_hair", z.mFacialHair},
-      {"facial_hair_color", z.mFacialHairColor},
-
-      {"hair", z.mHair},
-      {"hair_color", z.mHairColor},
-
-      {"eyewear", z.mEyewear},
-      {"eyewear_color", z.mEyewearColor},
-
-      {"hat", z.mHat},
-      {"hat_color", z.mHatColor},
-
-      {"backdrop", z.mBackdrop},
-      {"backdrop_color", z.mBackdropColor},
-  };
-}
-
-void ReadZombatar(const nlohmann::json &j, Zombatar &z) {
-  z.mSkinColor = static_cast<int>(j.value("skin_color", 0));
-
-  z.mClothes = static_cast<int>(j.value("clothes", -1));
-  z.mClothesColor = static_cast<int>(j.value("clothes_color", 17));
-
-  z.mTidbits = static_cast<int>(j.value("tidbits", -1));
-  z.mTidbitsColor = static_cast<int>(j.value("tidbits_color", 17));
-
-  z.mAccessories = static_cast<int>(j.value("accessories", -1));
-  z.mAccessoriesColor = static_cast<int>(j.value("accessories_color", 17));
-
-  z.mFacialHair = static_cast<int>(j.value("facial_hair", -1));
-  z.mFacialHairColor = static_cast<int>(j.value("facial_hair_color", 17));
-
-  z.mHair = static_cast<int>(j.value("hair", -1));
-  z.mHairColor = static_cast<int>(j.value("hair_color", 17));
-
-  z.mEyewear = static_cast<int>(j.value("eyewear", -1));
-  z.mEyewearColor = static_cast<int>(j.value("eyewear_color", 17));
-
-  z.mHat = static_cast<int>(j.value("hat", -1));
-  z.mHatColor = static_cast<int>(j.value("hat_color", 17));
-
-  z.mBackdrop = static_cast<int>(j.value("backdrop", 0));
-  z.mBackdropColor = static_cast<int>(j.value("backdrop_color", 17));
-}
-} // namespace
-
-template <typename T, size_t N>
-void ProfileSyncer::SyncArray(const std::string &theName, std::array<T, N> &theArray, int &theRealSize,
-                              void (*theRead)(const nlohmann::json &, T &), void (*theWrite)(nlohmann::json &, const T &)) {
-  static_assert(N <= std::numeric_limits<int>::max());
-  if (mReading) {
-    if (JsonHasKey(mJSON, theName) && mJSON[theName].is_array()) {
-      const auto &aJsonArray = mJSON[theName];
-
-      size_t const aCount = std::min(aJsonArray.size(), N);
-      theRealSize = static_cast<int>(aCount);
-      for (size_t i = 0; i < aCount; i++) {
-        theRead(aJsonArray[i], theArray[i]);
-      }
-    } else {
-      theArray = {};
-      theRealSize = 0;
-      TodTraceAndLog("[LawnProject] - Missing Array in Save File: {}", theName);
-    }
-  } else {
-    nlohmann::json aArray = nlohmann::json::array();
-
-    for (size_t i = 0; i < static_cast<size_t>(theRealSize) && i < N; i++) {
-      theWrite(aArray.emplace_back(), theArray[i]);
-    }
-
-    mJSON[theName] = std::move(aArray);
-  }
-}
-
-template <typename T, size_t N>
-void ProfileSyncer::SyncFixedArray(const std::string &theName, std::array<T, N> &theArray) {
-  if (mReading) {
-    if (JsonHasKey(mJSON, theName) && mJSON[theName].is_array()) {
-      const auto &aJsonArray = mJSON[theName];
-
-      size_t const aCount = std::min(aJsonArray.size(), N);
-      for (size_t i = 0; i < aCount; i++) {
-        theArray[i] = aJsonArray[i].get<T>();
-      }
-    } else {
-      theArray = {};
-      TodTraceAndLog("[LawnProject] - Missing Array in Save File: {}", theName);
-    }
-  } else {
-    mJSON[theName] = nlohmann::json(theArray);
   }
 }

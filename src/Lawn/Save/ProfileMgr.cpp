@@ -36,18 +36,23 @@ void ProfileMgr::SyncState(ProfileSyncer &theSync) {
 
     unsigned long aMaxProfileId = 0;
     unsigned long aMaxUseSeq = 0;
-    auto const &aAuUserArray = theSync.mJSON["users"];
-    for (auto const &anUser : aAuUserArray) {
-      ProfileSyncer aUserSyncer;
-      aUserSyncer.mJSON = anUser;
-      aUserSyncer.mReading = true;
-      PlayerInfo aProfile;
-      aProfile.SyncSummary(aUserSyncer);
+    auto const aUsersItr = theSync.mJSON.find("users");
+    if (aUsersItr != theSync.mJSON.end() && aUsersItr->is_array()) {
+      for (auto const &anUser : *aUsersItr) {
+        if (!anUser.is_object()) {
+          continue;
+        }
+        ProfileSyncer aUserSyncer;
+        aUserSyncer.mJSON = anUser;
+        aUserSyncer.mReading = true;
+        PlayerInfo aProfile;
+        aProfile.SyncSummary(aUserSyncer);
 
-      aMaxProfileId = std::max(aProfile.mId, aMaxProfileId);
-      aMaxUseSeq = std::max(aProfile.mUseSeq, aMaxUseSeq);
+        aMaxProfileId = std::max(aProfile.mId, aMaxProfileId);
+        aMaxUseSeq = std::max(aProfile.mUseSeq, aMaxUseSeq);
 
-      mProfileMap[aProfile.mName] = aProfile;
+        mProfileMap[aProfile.mName] = aProfile;
+      }
     }
 
     mNextProfileId = aMaxProfileId + 1;
@@ -92,7 +97,7 @@ void ProfileMgr::Save() {
   SyncState(aSync);
   std::ofstream aOutFile(aFileName);
   if (aOutFile) {
-    aOutFile << aSync.mJSON.dump(4);
+    aOutFile << aSync.mJSON.dump(2);
   }
 }
 
