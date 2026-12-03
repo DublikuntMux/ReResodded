@@ -7,6 +7,8 @@
 
 class ContinueDialog : public LawnDialog {
 public:
+  static constexpr Sexy::DialogKey KEY{};
+
   static constexpr int CONTINUE_DIALOG_CONTINUE = 0;
   static constexpr int CONTINUE_DIALOG_NEW_GAME = 1;
 

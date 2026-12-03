@@ -286,7 +286,7 @@ void BoardCompletion::ZombiesWon(Zombie *theZombie) {
     return;
   }
 
-  mBoard.mApp->AddDialog(static_cast<int>(Dialogs::DIALOG_GAME_OVER), std::make_unique<GameOverDialog>(mBoard.mApp, aGameOverMsg, true));
+  mBoard.mApp->AddDialog(std::make_unique<GameOverDialog>(mBoard.mApp, aGameOverMsg, true), &GameOverDialog::KEY);
 
   mBoard.mApp->mMusic->StopAllMusic();
   mBoard.StopAllZombieSounds();

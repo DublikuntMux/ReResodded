@@ -378,7 +378,7 @@ void ZenGarden::AddPottedPlant(PottedPlant *thePottedPlant) const {
   if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN && mBoard &&
       aPottedPlant->mWhichZenGarden == mGardenType) {
     Plant *aPlant = PlacePottedPlant(aPottedPlantIndex);
-    if (mApp->GetDialog(static_cast<int>(Dialogs::DIALOG_STORE)) == nullptr) {
+    if (mApp->GetDialog(StoreScreen::KEY) == nullptr) {
       mBoard->DoPlantingEffects(aPottedPlant->mX, aPottedPlant->mY, aPlant);
     }
   }
@@ -456,7 +456,7 @@ void ZenGarden::MouseDownWithMoneySign(Plant *thePlant) const {
   Reanimation *aCrazyDaveReanim = mApp->ReanimationGet(mApp->mCrazyDaveReanimID);
   aCrazyDaveReanim->PlayReanim("anim_blahblah", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 20, 12.0f);
 
-  Dialog *aDialog = mApp->DoDialog(static_cast<int>(Dialogs::DIALOG_ZEN_SELL), true, aHeader, aLines, "", Dialog::BUTTONS_YES_NO);
+  Dialog *aDialog = mApp->ShowDialog(aHeader, aLines, "", Dialog::BUTTONS_YES_NO, {.mKey = &LawnApp::ZEN_SELL_DIALOG});
   aDialog->mX += 120;
   aDialog->mY += 60;
   mBoard->mBank.ShowCoinBank();
@@ -1529,7 +1529,7 @@ void ZenGarden::ZenToolUpdate(GridItem *theZenTool) const {
 }
 
 void ZenGarden::ZenGardenUpdate() const {
-  if (mApp->GetDialog(static_cast<int>(Dialogs::DIALOG_STORE))) {
+  if (mApp->GetDialog(StoreScreen::KEY)) {
     return;
   }
 
@@ -1797,8 +1797,8 @@ void ZenGarden::ShowTutorialArrowOnWateringCan() const {
 }
 
 void ZenGarden::AdvanceCrazyDaveDialog() const {
-  if (mApp->mCrazyDaveMessageIndex == -1 || mApp->GetDialog(static_cast<int>(Dialogs::DIALOG_STORE)) ||
-      mApp->GetDialog(static_cast<int>(Dialogs::DIALOG_ZEN_SELL))) {
+  if (mApp->mCrazyDaveMessageIndex == -1 || mApp->GetDialog(StoreScreen::KEY) ||
+      mApp->GetDialog(LawnApp::ZEN_SELL_DIALOG)) {
     return;
   }
 

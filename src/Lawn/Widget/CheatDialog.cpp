@@ -18,6 +18,7 @@
 #include "Save/PlayerInfo.hpp"
 #include "SexyAppFramework/Common.hpp"
 #include "SexyAppFramework/WidgetManager.hpp"
+#include "System/Music.hpp"
 #include "TodLib/TodCommon.hpp"
 #include "Widget/ChallengeScreen.hpp"
 #include "Widget/LawnDialog.hpp"
@@ -26,7 +27,7 @@ using namespace Sexy;
 
 CheatDialog::CheatDialog(LawnApp *theApp)
     : LawnDialog(
-          theApp, static_cast<int>(Dialogs::DIALOG_CHEAT), true, "CHEAT", "Enter New Level:", "", Dialog::BUTTONS_OK_CANCEL) {
+          theApp, true, "CHEAT", "Enter New Level:", "", Dialog::BUTTONS_OK_CANCEL) {
   mVerticalCenterText = false;
   mLevelEditWidget = CreateEditWidget(0, this, this);
   mLevelEditWidget->mMaxChars = 12;
@@ -58,7 +59,6 @@ void CheatDialog::Resize(int theX, int theY, int theWidth, int theHeight) {
 void CheatDialog::AddedToManager(WidgetManager *theWidgetManager) {
   LawnDialog::AddedToManager(theWidgetManager);
   AddWidget(mLevelEditWidget.get());
-  theWidgetManager->SetFocus(mLevelEditWidget.get());
 }
 
 void CheatDialog::RemovedFromManager(WidgetManager *theWidgetManager) {
@@ -72,7 +72,22 @@ void CheatDialog::Draw(Graphics *g) {
 }
 
 void CheatDialog::EditWidgetText(int /*theId*/, const std::string & /*theString*/) {
-  mApp->ButtonDepress(mId + 2000);
+  ButtonDepress(ID_OK);
+}
+
+void CheatDialog::OnDialogResult(int theResult) {
+  const bool anAccepted = theResult == ID_OK;
+  if (anAccepted && !ApplyCheat()) {
+    return;
+  }
+
+  auto *anApp = mApp;
+  anApp->KillDialog(this);
+  if (anAccepted) {
+    anApp->mMusic->StopAllMusic();
+    anApp->mBoardResult = BoardResult::BOARDRESULT_CHEAT;
+    anApp->PreNewGame(anApp->mGameMode, false);
+  }
 }
 
 bool CheatDialog::AllowChar(int /*theId*/, SexyChar theChar) {
@@ -125,12 +140,10 @@ bool CheatDialog::ApplyCheat() {
   }
 
   if (aLevel <= 0) {
-    mApp->DoDialog(static_cast<int>(Dialogs::DIALOG_CHEATERROR),
-                   true,
-                   "Enter Level",
-                   "Invalid Level. Do 'number' or 'area-subarea' or 'Cnumber' or 'Farea-subarea'.",
-                   "OK",
-                   Dialog::BUTTONS_FOOTER);
+    mApp->ShowDialog("Enter Level",
+                     "Invalid Level. Do 'number' or 'area-subarea' or 'Cnumber' or 'Farea-subarea'.",
+                     "OK",
+                     Dialog::BUTTONS_FOOTER);
     return false;
   }
 

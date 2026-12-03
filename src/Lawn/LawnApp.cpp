@@ -131,6 +131,9 @@ LawnApp::LawnApp() : mAppRandSeed(static_cast<unsigned int>(std::time(nullptr)))
 }
 
 LawnApp::~LawnApp() {
+  CloseAllDialogs();
+  ProcessSafeDeleteList();
+
   if (mBoard) {
     WriteCurrentUserConfig();
 
@@ -167,10 +170,14 @@ void LawnApp::Shutdown() {
     return;
   }
 
+  if (mUpdateAppDepth > 1) {
+    // Let callers waiting on a modal result unwind before destroying their widgets.
+    CloseRequestAsync();
+    return;
+  }
+
   if (!mShutdown) {
-    for (int i = 0; i < static_cast<int>(Dialogs::NUM_DIALOGS); i++) {
-      KillDialog(i);
-    }
+    CloseAllDialogs();
 
     if (mBoard) {
       mBoardResult = BoardResult::BOARDRESULT_QUIT_APP;
@@ -405,7 +412,7 @@ void LawnApp::ShowZombatarTOS() {
   auto aNewDialog = std::make_unique<ZombatarTOS>(this);
   ZombatarTOS *aDialog = aNewDialog.get();
   CenterDialog(aDialog, aDialog->mWidth, aDialog->mHeight);
-  AddDialog(static_cast<int>(Dialogs::DIALOG_ZOMBATAR_TOS), std::move(aNewDialog));
+  AddDialog(std::move(aNewDialog), &ZombatarTOS::KEY);
   mWidgetManager->SetFocus(aDialog);
 }
 
@@ -426,19 +433,19 @@ void LawnApp::KillChallengeScreen() {
 }
 
 StoreScreen *LawnApp::ShowStoreScreen() {
-  TOD_ASSERT(!GetDialog((int)Dialogs::DIALOG_STORE));
+  TOD_ASSERT(!GetDialog(StoreScreen::KEY));
 
   auto aNewStoreScreen = std::make_unique<StoreScreen>(this);
   StoreScreen *aStoreScreen = aNewStoreScreen.get();
-  AddDialog(std::move(aNewStoreScreen));
+  AddDialog(std::move(aNewStoreScreen), &StoreScreen::KEY);
   mWidgetManager->SetFocus(aStoreScreen);
 
   return aStoreScreen;
 }
 
 void LawnApp::KillStoreScreen() {
-  if (GetDialog(static_cast<int>(Dialogs::DIALOG_STORE))) {
-    KillDialog(static_cast<int>(Dialogs::DIALOG_STORE));
+  if (GetDialog(StoreScreen::KEY)) {
+    KillDialog(StoreScreen::KEY);
     ClearUpdateBacklog(false);
   }
 }
@@ -486,18 +493,18 @@ void LawnApp::DoBackToMain() {
 }
 
 void LawnApp::DoConfirmBackToMain() {
-  LawnDialog *aDialog = static_cast<LawnDialog *>(DoDialog(static_cast<int>(Dialogs::DIALOG_CONFIRM_BACK_TO_MAIN), true, "[LEAVE_GAME_HEADER]",
-                                                           "[LEAVE_GAME]", "", Dialog::BUTTONS_YES_NO));
-
-  aDialog->mLawnYesButton->mLabel = TodStringTranslate("[LEAVE_BUTTON]");
-  aDialog->mLawnNoButton->mLabel = TodStringTranslate("[DIALOG_BUTTON_CANCEL]");
+  ShowConfirmation("[LEAVE_GAME_HEADER]", "[LEAVE_GAME]", "[LEAVE_BUTTON]", "[DIALOG_BUTTON_CANCEL]", [this] {
+    mBoardResult = BoardResult::BOARDRESULT_QUIT;
+    mBoard->TryToSaveGame();
+    DoBackToMain();
+  });
 }
 
 void LawnApp::DoNewOptions(bool theFromGameSelector) {
   auto aNewDialog = std::make_unique<NewOptionsDialog>(this, theFromGameSelector);
   NewOptionsDialog *aDialog = aNewDialog.get();
   CenterDialog(aDialog, IMAGE_OPTIONS_MENUBACK->mWidth, IMAGE_OPTIONS_MENUBACK->mHeight);
-  AddDialog(static_cast<int>(Dialogs::DIALOG_NEWOPTIONS), std::move(aNewDialog));
+  AddDialog(std::move(aNewDialog), &NewOptionsDialog::KEY);
   mWidgetManager->SetFocus(aDialog);
 }
 
@@ -507,7 +514,7 @@ AlmanacDialog *LawnApp::DoAlmanacDialog(SeedType theSeedType, ZombieType theZomb
 
   auto aNewDialog = std::make_unique<AlmanacDialog>(this);
   AlmanacDialog *aDialog = aNewDialog.get();
-  AddDialog(static_cast<int>(Dialogs::DIALOG_ALMANAC), std::move(aNewDialog));
+  AddDialog(std::move(aNewDialog), &AlmanacDialog::KEY);
   mWidgetManager->SetFocus(aDialog);
 
   if (theSeedType != SeedType()) {
@@ -526,14 +533,14 @@ void LawnApp::DoContinueDialog() {
   auto aNewDialog = std::make_unique<ContinueDialog>(this);
   ContinueDialog *aDialog = aNewDialog.get();
   CenterDialog(aDialog, aDialog->mWidth, aDialog->mHeight);
-  AddDialog(static_cast<int>(Dialogs::DIALOG_CONTINUE), std::move(aNewDialog));
+  AddDialog(std::move(aNewDialog), &ContinueDialog::KEY);
 }
 
 void LawnApp::DoPauseDialog() {
   mBoard->Pause(true);
 
-  LawnDialog *aDialog = static_cast<LawnDialog *>(DoDialog(static_cast<int>(Dialogs::DIALOG_PAUSED), true, "[GAME_PAUSED]", "[CLICK_TO_RESUME]",
-                                                           "[RESUME_GAME]", Dialog::BUTTONS_FOOTER));
+  auto *aDialog = ShowDialog("[GAME_PAUSED]", "[CLICK_TO_RESUME]", "[RESUME_GAME]", Dialog::BUTTONS_FOOTER);
+  aDialog->mAllowBoardTyping = true;
 
   aDialog->mReanimation->AddReanimation(72.0f, 42.0f, ReanimationType::REANIM_ZOMBIE_NEWSPAPER);
   aDialog->mSpaceAfterHeader = 155;
@@ -541,12 +548,10 @@ void LawnApp::DoPauseDialog() {
   CenterDialog(aDialog, aDialog->mWidth, aDialog->mHeight);
 }
 
-int LawnApp::LawnMessageBox(int theDialogId, const std::string &theHeaderName, const std::string &theLinesName,
-                            const std::string &theButton1Name, const std::string &theButton2Name, int theButtonMode) {
-  Widget *aOldFocus = mWidgetManager->mFocusWidget;
-
-  auto *aDialog =
-      static_cast<LawnDialog *>(DoDialog(theDialogId, true, theHeaderName, theLinesName, theButton1Name, theButtonMode));
+int LawnApp::LawnMessageBox(const std::string &theHeaderName, const std::string &theLinesName,
+                            const std::string &theButton1Name, const std::string &theButton2Name, int theButtonMode,
+                            LawnDialogOptions theOptions) {
+  auto *aDialog = ShowDialog(theHeaderName, theLinesName, theButton1Name, theButtonMode, theOptions);
   if (aDialog->mLawnYesButton) {
     aDialog->mLawnYesButton->mLabel = TodStringTranslate(theButton1Name);
   }
@@ -554,287 +559,187 @@ int LawnApp::LawnMessageBox(int theDialogId, const std::string &theHeaderName, c
     aDialog->mLawnNoButton->mLabel = TodStringTranslate(theButton2Name);
   }
 
+  return aDialog->WaitForResult(true);
+}
+
+LawnDialog *LawnApp::ShowDialog(const std::string &theHeader, const std::string &theBody, const std::string &theFooter,
+                                int theButtonMode, LawnDialogOptions theOptions) {
+  auto aNewDialog = std::make_unique<LawnDialog>(this, true, theHeader, theBody, TodStringTranslate(theFooter), theButtonMode);
+  auto *aDialog = aNewDialog.get();
+  aDialog->mPauseGame = theOptions.mPauseGame;
+  CenterDialog(aDialog, aDialog->mWidth, aDialog->mHeight);
+  AddDialog(std::move(aNewDialog), theOptions.mKey);
   mWidgetManager->SetFocus(aDialog);
-  int const aResult = aDialog->WaitForResult(true);
-  mWidgetManager->SetFocus(aOldFocus);
-
-  return aResult;
-}
-
-Dialog *LawnApp::DoDialog(int theDialogId, bool theIsModal, const std::string &theDialogHeader,
-                          const std::string &theDialogLines, const std::string &theDialogFooter, int theButtonMode) {
-  std::string const aHeader = TodStringTranslate(theDialogHeader);
-  std::string const aLines = TodStringTranslate(theDialogLines);
-  std::string const aFooter = TodStringTranslate(theDialogFooter);
-
-  Dialog *aDialog = SexyAppBase::DoDialog(theDialogId, theIsModal, aHeader, aLines, aFooter, theButtonMode);
-  if (mWidgetManager->mFocusWidget == nullptr) {
-    mWidgetManager->mFocusWidget = aDialog;
-  }
-
   return aDialog;
 }
 
-Dialog *LawnApp::DoDialogDelay(int theDialogId, bool theIsModal, const std::string &theDialogHeader,
-                               const std::string &theDialogLines, const std::string &theDialogFooter, int theButtonMode) {
-  auto *aDialog = static_cast<LawnDialog *>(SexyAppBase::DoDialog(theDialogId, theIsModal, theDialogHeader, theDialogLines,
-                                                                  theDialogFooter, theButtonMode));
-  aDialog->SetButtonDelay(30);
-  return aDialog;
+void LawnApp::ShowConfirmation(const std::string &theHeader, const std::string &theBody,
+                               const std::string &theConfirmLabel, const std::string &theCancelLabel,
+                               std::function<void()> theOnConfirm) {
+  auto *aDialog = ShowDialog(theHeader, theBody, "", Dialog::BUTTONS_OK_CANCEL);
+  aDialog->mLawnYesButton->mLabel = TodStringTranslate(theConfirmLabel);
+  aDialog->mLawnNoButton->mLabel = TodStringTranslate(theCancelLabel);
+  aDialog->SetResultHandler([anAction = std::move(theOnConfirm)](int theResult) {
+    if (theResult == Dialog::ID_OK && anAction) {
+      anAction();
+    }
+  });
 }
 
 void LawnApp::DoUserDialog() {
-  KillDialog(static_cast<int>(Dialogs::DIALOG_USERDIALOG));
-
   auto aNewDialog = std::make_unique<UserDialog>(this);
-  UserDialog *aDialog = aNewDialog.get();
+  auto *aDialog = aNewDialog.get();
   CenterDialog(aDialog, aDialog->mWidth, aDialog->mHeight);
-  AddDialog(static_cast<int>(Dialogs::DIALOG_USERDIALOG), std::move(aNewDialog));
+  AddDialog(std::move(aNewDialog), &UserDialog::KEY);
   mWidgetManager->SetFocus(aDialog);
 }
 
-void LawnApp::FinishUserDialog(bool theIsYes) {
-  const auto *aUserDialog = static_cast<const UserDialog *>(GetDialog(static_cast<int>(Dialogs::DIALOG_USERDIALOG)));
-  if (aUserDialog) {
-    if (theIsYes) {
-      PlayerInfo *aProfile = mProfileMgr->GetProfile(aUserDialog->GetSelName());
-      if (aProfile) {
-        mPlayerInfo = aProfile;
-        mWidgetManager->MarkAllDirty();
-
-        if (mGameSelector) {
-          mGameSelector->SyncProfile(true);
-        }
-      }
-    }
-
-    KillDialog(static_cast<int>(Dialogs::DIALOG_USERDIALOG));
-  }
-}
-
-void LawnApp::DoCreateUserDialog() {
-  KillDialog(static_cast<int>(Dialogs::DIALOG_CREATEUSER));
-
-  auto aNewDialog = std::make_unique<NewUserDialog>(this, false);
-  NewUserDialog *aDialog = aNewDialog.get();
-  CenterDialog(aDialog, aDialog->mWidth, aDialog->mHeight);
-  AddDialog(static_cast<int>(Dialogs::DIALOG_CREATEUSER), std::move(aNewDialog));
-}
-
-void LawnApp::FinishCreateUserDialog(bool theIsYes) {
-  const auto *aNewUserDialog = static_cast<const NewUserDialog *>(GetDialog(static_cast<int>(Dialogs::DIALOG_CREATEUSER)));
-  if (aNewUserDialog == nullptr) {
-    return;
-  }
-
-  std::string const aName = aNewUserDialog->GetName();
-
-  if (theIsYes ? aName.empty() : mPlayerInfo == nullptr) {
-    DoDialog(static_cast<int>(Dialogs::DIALOG_CREATEUSERERROR), true, "[ENTER_YOUR_NAME]", "[USER_ERROR_MESSAGE]",
-             "[DIALOG_BUTTON_OK]", Dialog::BUTTONS_FOOTER);
-  } else if (!theIsYes) {
-    KillDialog(static_cast<int>(Dialogs::DIALOG_CREATEUSER));
-  } else {
-    PlayerInfo *aProfile = mProfileMgr->AddProfile(aName);
-    if (aProfile == nullptr) {
-      DoDialog(static_cast<int>(Dialogs::DIALOG_CREATEUSERERROR), true, "[NAME_CONFLICT]", "[ENTER_UNIQUE_PLAYER_NAME]",
-               "[DIALOG_BUTTON_OK]", Dialog::BUTTONS_FOOTER);
-    } else {
-      mProfileMgr->Save();
+void LawnApp::FinishUserDialog(UserDialog &theDialog, bool theIsYes) {
+  if (theIsYes) {
+    if (auto *aProfile = mProfileMgr->GetProfile(theDialog.GetSelName())) {
       mPlayerInfo = aProfile;
-
-      KillDialog(static_cast<int>(Dialogs::DIALOG_USERDIALOG));
-      KillDialog(static_cast<int>(Dialogs::DIALOG_CREATEUSER));
       mWidgetManager->MarkAllDirty();
-
       if (mGameSelector) {
         mGameSelector->SyncProfile(true);
       }
     }
   }
+  KillDialog(&theDialog);
 }
 
-void LawnApp::DoConfirmDeleteUserDialog(const std::string &theName) {
-  KillDialog(static_cast<int>(Dialogs::DIALOG_CONFIRMDELETEUSER));
-  DoDialog(static_cast<int>(Dialogs::DIALOG_CONFIRMDELETEUSER), true, "[ARE_YOU_SURE]",
-           StrFormat(TodStringTranslate("[DELETE_USER_WARNING]").c_str(), theName.c_str()), "",
-           Dialog::BUTTONS_YES_NO);
+void LawnApp::DoCreateUserDialog() {
+  auto aDialog = std::make_unique<NewUserDialog>(this, false);
+  CenterDialog(aDialog.get(), aDialog->mWidth, aDialog->mHeight);
+  auto *anEdit = aDialog->mNameEditWidget.get();
+  AddDialog(std::move(aDialog), &NewUserDialog::CREATE_KEY);
+  mWidgetManager->SetFocus(anEdit);
 }
 
-void LawnApp::FinishConfirmDeleteUserDialog(bool theIsYes) {
-  KillDialog(static_cast<int>(Dialogs::DIALOG_CONFIRMDELETEUSER));
-  auto *aUserDialog = static_cast<UserDialog *>(GetDialog(static_cast<int>(Dialogs::DIALOG_USERDIALOG)));
-  if (aUserDialog == nullptr) {
+void LawnApp::FinishCreateUserDialog(NewUserDialog &theDialog, bool theIsYes, const std::string &theName) {
+  if (theIsYes ? theName.empty() : mPlayerInfo == nullptr) {
+    theDialog.ShowNameError("[ENTER_YOUR_NAME]", "[USER_ERROR_MESSAGE]");
     return;
   }
-
-  mWidgetManager->SetFocus(aUserDialog);
-
   if (!theIsYes) {
+    KillDialog(&theDialog);
     return;
   }
 
-  std::string const aCurName = mPlayerInfo ? mPlayerInfo->mName : "";
-  std::string const aName = aUserDialog->GetSelName();
-  if (aName == aCurName) {
-    mPlayerInfo = nullptr;
-  }
-
-  mProfileMgr->DeleteProfile(aName);
-  aUserDialog->FinishDeleteUser();
-  if (mPlayerInfo == nullptr) {
-    mPlayerInfo = mProfileMgr->GetProfile(aUserDialog->GetSelName());
-    if (mPlayerInfo == nullptr) {
-      mPlayerInfo = mProfileMgr->GetAnyProfile();
-    }
+  auto *aProfile = mProfileMgr->AddProfile(theName);
+  if (!aProfile) {
+    theDialog.ShowNameError("[NAME_CONFLICT]", "[ENTER_UNIQUE_PLAYER_NAME]");
+    return;
   }
 
   mProfileMgr->Save();
-  if (mPlayerInfo == nullptr) {
-    DoCreateUserDialog();
-  }
-
+  mPlayerInfo = aProfile;
+  KillDialog(UserDialog::KEY);
+  KillDialog(&theDialog);
   mWidgetManager->MarkAllDirty();
-  if (mGameSelector != nullptr) {
+  if (mGameSelector) {
     mGameSelector->SyncProfile(true);
   }
 }
 
-void LawnApp::DoRenameUserDialog(const std::string &theName) {
-  KillDialog(static_cast<int>(Dialogs::DIALOG_RENAMEUSER));
+void LawnApp::DoConfirmDeleteUserDialog(const std::string &theName) {
+  auto *aDialog = ShowDialog("[ARE_YOU_SURE]",
+                             StrFormat(TodStringTranslate("[DELETE_USER_WARNING]").c_str(), theName.c_str()), "",
+                             Dialog::BUTTONS_YES_NO);
+  aDialog->SetResultHandler([this, theName](int theResult) {
+    auto *aUserDialog = static_cast<UserDialog *>(GetDialog(UserDialog::KEY));
+    if (!aUserDialog) {
+      return;
+    }
 
-  auto aNewDialog = std::make_unique<NewUserDialog>(this, true);
-  NewUserDialog *aDialog = aNewDialog.get();
-  CenterDialog(aDialog, aDialog->mWidth, aDialog->mHeight);
-  aDialog->SetName(theName);
-  AddDialog(static_cast<int>(Dialogs::DIALOG_RENAMEUSER), std::move(aNewDialog));
+    mWidgetManager->SetFocus(aUserDialog);
+    if (theResult != Dialog::ID_YES || aUserDialog->GetSelName() != theName) {
+      return;
+    }
+
+    if (mPlayerInfo && theName == mPlayerInfo->mName) {
+      mPlayerInfo = nullptr;
+    }
+    mProfileMgr->DeleteProfile(theName);
+    aUserDialog->FinishDeleteUser();
+    if (!mPlayerInfo) {
+      mPlayerInfo = mProfileMgr->GetProfile(aUserDialog->GetSelName());
+      if (!mPlayerInfo) {
+        mPlayerInfo = mProfileMgr->GetAnyProfile();
+      }
+    }
+
+    mProfileMgr->Save();
+    if (!mPlayerInfo) {
+      DoCreateUserDialog();
+    }
+
+    mWidgetManager->MarkAllDirty();
+    if (mGameSelector) {
+      mGameSelector->SyncProfile(true);
+    }
+  });
 }
 
-void LawnApp::FinishRenameUserDialog(bool theIsYes) {
-  auto *aUserDialog = static_cast<UserDialog *>(GetDialog(static_cast<int>(Dialogs::DIALOG_USERDIALOG)));
+void LawnApp::DoRenameUserDialog(const std::string &theName) {
+  auto aDialog = std::make_unique<NewUserDialog>(this, true);
+  CenterDialog(aDialog.get(), aDialog->mWidth, aDialog->mHeight);
+  aDialog->SetName(theName);
+  auto *anEdit = aDialog->mNameEditWidget.get();
+  AddDialog(std::move(aDialog), &NewUserDialog::RENAME_KEY);
+  mWidgetManager->SetFocus(anEdit);
+}
+
+void LawnApp::FinishRenameUserDialog(NewUserDialog &theDialog, bool theIsYes, const std::string &theName) {
+  auto *aUserDialog = static_cast<UserDialog *>(GetDialog(UserDialog::KEY));
   if (!theIsYes) {
-    KillDialog(static_cast<int>(Dialogs::DIALOG_RENAMEUSER));
+    KillDialog(&theDialog);
     mWidgetManager->SetFocus(aUserDialog);
     return;
   }
-
-  const auto *aNewUserDialog = static_cast<const NewUserDialog *>(GetDialog(static_cast<int>(Dialogs::DIALOG_RENAMEUSER)));
-  if (aUserDialog == nullptr || aNewUserDialog == nullptr) {
+  if (!aUserDialog || theName.empty()) {
     return;
   }
 
   std::string const anOldName = aUserDialog->GetSelName();
-  std::string const aNewName = aNewUserDialog->GetName();
-  if (aNewName.empty()) {
-    return;
-  }
-
   bool const aIsCurrentUser = mProfileMgr->GetProfile(anOldName) == mPlayerInfo;
-  if (!mProfileMgr->RenameProfile(anOldName, aNewName)) {
-    DoDialog(static_cast<int>(Dialogs::DIALOG_RENAMEUSERERROR), true, "[NAME_CONFLICT]", "[ENTER_UNIQUE_PLAYER_NAME]",
-             "[DIALOG_BUTTON_OK]", Dialog::BUTTONS_FOOTER);
+  if (!mProfileMgr->RenameProfile(anOldName, theName)) {
+    theDialog.ShowNameError("[NAME_CONFLICT]", "[ENTER_UNIQUE_PLAYER_NAME]");
     return;
   }
 
   mProfileMgr->Save();
   if (aIsCurrentUser) {
-    mPlayerInfo = mProfileMgr->GetProfile(aNewName);
+    mPlayerInfo = mProfileMgr->GetProfile(theName);
   }
 
-  aUserDialog->FinishRenameUser(aNewName);
+  aUserDialog->FinishRenameUser(theName);
   mWidgetManager->MarkAllDirty();
-  KillDialog(static_cast<int>(Dialogs::DIALOG_RENAMEUSER));
+  KillDialog(&theDialog);
   mWidgetManager->SetFocus(aUserDialog);
 }
 
-void LawnApp::FinishNameError(int theId) {
-  KillDialog(theId);
-
-  auto const *aNewUserDialog = static_cast<NewUserDialog *>(GetDialog(
-      static_cast<int>(theId == static_cast<int>(Dialogs::DIALOG_CREATEUSERERROR) ? Dialogs::DIALOG_CREATEUSER : Dialogs::DIALOG_RENAMEUSER)));
-  if (aNewUserDialog) {
-    mWidgetManager->SetFocus(aNewUserDialog->mNameEditWidget.get());
-  }
-}
-
-void LawnApp::FinishRestartConfirmDialog() {
-  mSawYeti = mBoard->mStats.mKilledYeti;
-
-  KillDialog(static_cast<int>(Dialogs::DIALOG_CONTINUE));
-  KillDialog(static_cast<int>(Dialogs::DIALOG_RESTARTCONFIRM));
-  KillBoard();
-
-  PreNewGame(mGameMode, false);
-}
-
 void LawnApp::DoCheatDialog() {
-  KillDialog(static_cast<int>(Dialogs::DIALOG_CHEAT));
-
-  auto aNewDialog = std::make_unique<CheatDialog>(this);
-  CheatDialog *aDialog = aNewDialog.get();
-  CenterDialog(aDialog, aDialog->mWidth, aDialog->mHeight);
-  AddDialog(static_cast<int>(Dialogs::DIALOG_CHEAT), std::move(aNewDialog));
-}
-
-void LawnApp::FinishCheatDialog(bool theIsYes) {
-  auto *aCheatDialog = static_cast<CheatDialog *>(GetDialog(static_cast<int>(Dialogs::DIALOG_CHEAT)));
-  if (aCheatDialog == nullptr) {
-    return;
-  }
-
-  if (theIsYes && !aCheatDialog->ApplyCheat()) {
-    return;
-  }
-
-  KillDialog(static_cast<int>(Dialogs::DIALOG_CHEAT));
-  if (theIsYes) {
-    mMusic->StopAllMusic();
-    mBoardResult = BoardResult::BOARDRESULT_CHEAT;
-    PreNewGame(mGameMode, false);
-  }
-}
-
-void LawnApp::FinishTimesUpDialog() {
-  KillDialog(static_cast<int>(Dialogs::DIALOG_TIMESUP));
-}
-
-void LawnApp::DoConfirmSellDialog(const std::string &theMessage) {
-  LawnDialog *aConfirmDialog = static_cast<LawnDialog *>(DoDialog(static_cast<int>(Dialogs::DIALOG_ZEN_SELL), true, "[ZEN_SELL_HEADER]",
-                                                                  theMessage, "", Dialog::BUTTONS_YES_NO));
-  aConfirmDialog->mLawnYesButton->mLabel = TodStringTranslate("[DIALOG_BUTTON_YES]");
-  aConfirmDialog->mLawnNoButton->mLabel = TodStringTranslate("[DIALOG_BUTTON_NO]");
-}
-
-void LawnApp::DoConfirmPurchaseDialog(const std::string &theMessage) {
-  LawnDialog *aComfirmDialog = static_cast<LawnDialog *>(DoDialog(static_cast<int>(Dialogs::DIALOG_STORE_PURCHASE), true, "Buy this item?",
-                                                                  theMessage, "", Dialog::BUTTONS_YES_NO));
-  aComfirmDialog->mLawnYesButton->mLabel = TodStringTranslate("[DIALOG_BUTTON_YES]");
-  aComfirmDialog->mLawnNoButton->mLabel = TodStringTranslate("[DIALOG_BUTTON_NO]");
-}
-
-std::unique_ptr<Dialog> LawnApp::NewDialog(int theDialogId, bool theIsModal, const std::string &theDialogHeader,
-                                           const std::string &theDialogLines, const std::string &theDialogFooter, int theButtonMode) {
-  auto aDialog =
-      std::make_unique<LawnDialog>(this, theDialogId, theIsModal, theDialogHeader, theDialogLines, theDialogFooter, theButtonMode);
-
+  auto aDialog = std::make_unique<CheatDialog>(this);
   CenterDialog(aDialog.get(), aDialog->mWidth, aDialog->mHeight);
-  return aDialog;
+  auto *anEdit = aDialog->mLevelEditWidget.get();
+  AddDialog(std::move(aDialog), &CheatDialog::KEY);
+  mWidgetManager->SetFocus(anEdit);
 }
 
 bool LawnApp::KillNewOptionsDialog() {
-  auto const *aNewOptionsDialog = static_cast<NewOptionsDialog *>(GetDialog(static_cast<int>(Dialogs::DIALOG_NEWOPTIONS)));
+  auto const *aNewOptionsDialog = static_cast<NewOptionsDialog *>(GetDialog(NewOptionsDialog::KEY));
   if (aNewOptionsDialog == nullptr) {
     return false;
   }
 
-  KillDialog(static_cast<int>(Dialogs::DIALOG_NEWOPTIONS));
+  KillDialog(NewOptionsDialog::KEY);
   ClearUpdateBacklog();
   return true;
 }
 
 bool LawnApp::KillAlmanacDialog() {
-  if (GetDialog(static_cast<int>(Dialogs::DIALOG_ALMANAC))) {
-    KillDialog(static_cast<int>(Dialogs::DIALOG_ALMANAC));
+  if (GetDialog(AlmanacDialog::KEY)) {
+    KillDialog(AlmanacDialog::KEY);
     ClearUpdateBacklog(false);
     return true;
   }
@@ -847,10 +752,9 @@ bool LawnApp::NeedPauseGame() {
     return false;
   }
 
-  if (mDialogList.size() == 1 && mDialogList.front()->mId != static_cast<int>(Dialogs::DIALOG_NEW_GAME)) {
-    int const anId = mDialogList.front()->mId;
-    if (anId == static_cast<int>(Dialogs::DIALOG_CHOOSER_WARNING) || anId == static_cast<int>(Dialogs::DIALOG_PURCHASE_PACKET_SLOT) ||
-        anId == static_cast<int>(Dialogs::DIALOG_IMITATER)) {
+  if (mDialogList.size() == 1) {
+    auto const *aDialog = dynamic_cast<const LawnDialog *>(mDialogList.front().get());
+    if (aDialog && !aDialog->mPauseGame) {
       return false;
     }
   }
@@ -867,9 +771,9 @@ void LawnApp::ModalOpen() {
 void LawnApp::ModalClose() {
 }
 
-bool LawnApp::KillDialog(int theDialogId) {
-  if (SexyAppBase::KillDialog(theDialogId)) {
-    if (mDialogMap.empty()) {
+bool LawnApp::KillDialog(Dialog *theDialog) {
+  if (SexyAppBase::KillDialog(theDialog)) {
+    if (mDialogList.empty()) {
       if (mBoard) {
         mWidgetManager->SetFocus(mBoard);
       } else if (mGameSelector) {
@@ -1390,24 +1294,28 @@ void LawnApp::LoadingCompleted() {
   ShowGameSelector();
 }
 
+namespace {
+constexpr DialogKey OPEN_URL_DIALOG{};
+}
+
 void LawnApp::URLOpenFailed(const std::string &theURL) {
   SexyAppBase::URLOpenFailed(theURL);
-  KillDialog(static_cast<int>(Dialogs::DIALOG_OPENURL_WAIT));
+  KillDialog(OPEN_URL_DIALOG);
   CopyToClipboard(theURL);
 
   std::string const aString = "Please open the following URL in your browser\n\n" + theURL +
                               "\n\nFor your convenience, this URL has already been copied to your clipboard.";
 
-  DoDialog(static_cast<int>(Dialogs::DIALOG_OPENURL_WAIT), true, "Open Browser", aString, "OK", Dialog::BUTTONS_FOOTER);
+  ShowDialog("Open Browser", aString, "OK", Dialog::BUTTONS_FOOTER);
 }
 
 void LawnApp::URLOpenSucceeded(const std::string &theURL) {
   SexyAppBase::URLOpenSucceeded(theURL);
-  KillDialog(static_cast<int>(Dialogs::DIALOG_OPENURL_WAIT));
+  KillDialog(OPEN_URL_DIALOG);
 }
 
 bool LawnApp::OpenURL(const std::string &theURL, bool theShutdownOnOpen) {
-  DoDialog(static_cast<int>(Dialogs::DIALOG_OPENURL_WAIT), true, "Opening Browser", "Opening Browser", "", Dialog::BUTTONS_NONE);
+  ShowDialog("Opening Browser", "Opening Browser", "", Dialog::BUTTONS_NONE, {.mKey = &OPEN_URL_DIALOG});
 
   DrawDirtyStuff();
 
@@ -1415,165 +1323,14 @@ bool LawnApp::OpenURL(const std::string &theURL, bool theShutdownOnOpen) {
 }
 
 void LawnApp::ConfirmQuit() {
-  std::string const aBody = TodStringTranslate("[QUIT_MESSAGE]");
-  std::string const aHeader = TodStringTranslate("[QUIT_HEADER]");
-  LawnDialog *aDialog =
-      static_cast<LawnDialog *>(DoDialog(static_cast<int>(Dialogs::DIALOG_QUIT), true, aHeader, aBody, "", Dialog::BUTTONS_OK_CANCEL));
-  aDialog->mLawnYesButton->mLabel = TodStringTranslate("[QUIT_BUTTON]");
-  CenterDialog(aDialog, aDialog->mWidth, aDialog->mHeight);
+  ShowConfirmation("[QUIT_HEADER]", "[QUIT_MESSAGE]", "[QUIT_BUTTON]", "[BUTTON_CANCEL]", [] {
+    SDL_Event aEvent = {SDL_EVENT_QUIT};
+    SDL_PushEvent(&aEvent);
+  });
 }
 
 void LawnApp::PreDisplayHook() {
   SexyAppBase::PreDisplayHook();
-}
-
-void LawnApp::ButtonPress(int theId) {
-}
-
-void LawnApp::ButtonDepress(int theId) {
-  if (theId % 10000 >= 2000 && theId % 10000 < 3000) {
-    DialogAccepted(theId - 2000);
-  } else if (theId % 10000 >= 3000 && theId < 4000) {
-    DialogDeclined(theId - 3000);
-  }
-}
-
-void LawnApp::DialogAccepted(int theDialogId) {
-  switch (theDialogId) {
-  case static_cast<int>(Dialogs::DIALOG_NEW_GAME):
-    KillDialog(static_cast<int>(Dialogs::DIALOG_NEW_GAME));
-    ShowGameSelector();
-    return;
-
-  case static_cast<int>(Dialogs::DIALOG_NEWOPTIONS):
-    KillNewOptionsDialog();
-    return;
-
-  case static_cast<int>(Dialogs::DIALOG_PREGAME_NAG):
-    DoRegister();
-    return;
-
-  case static_cast<int>(Dialogs::DIALOG_LOAD_GAME):
-    return;
-
-  case static_cast<int>(Dialogs::DIALOG_CONFIRM_UPDATE_CHECK):
-    KillDialog(static_cast<int>(Dialogs::DIALOG_CONFIRM_UPDATE_CHECK));
-    CheckForUpdates();
-    return;
-
-  case static_cast<int>(Dialogs::DIALOG_ZOMBATAR_DELETE):
-    KillDialog(static_cast<int>(Dialogs::DIALOG_ZOMBATAR_DELETE));
-    mGameSelector->mZombatarWidget->DeleteCurrentZombatar();
-    return;
-
-  case static_cast<int>(Dialogs::DIALOG_QUIT): {
-    KillDialog(static_cast<int>(Dialogs::DIALOG_QUIT));
-    SDL_Event aEvent = {SDL_EVENT_QUIT};
-    SDL_PushEvent(&aEvent);
-    return;
-  }
-
-  case static_cast<int>(Dialogs::DIALOG_NAG):
-    KillDialog(static_cast<int>(Dialogs::DIALOG_NAG));
-    DoRegister();
-    return;
-
-  case static_cast<int>(Dialogs::DIALOG_NO_MORE_MONEY):
-    KillDialog(static_cast<int>(Dialogs::DIALOG_NO_MORE_MONEY));
-    mBoard->mBank.AddSunMoney(100);
-    return;
-
-  case static_cast<int>(Dialogs::DIALOG_CONFIRM_BACK_TO_MAIN):
-    KillDialog(static_cast<int>(Dialogs::DIALOG_CONFIRM_BACK_TO_MAIN));
-    mBoardResult = BoardResult::BOARDRESULT_QUIT;
-    mBoard->TryToSaveGame();
-    DoBackToMain();
-    return;
-
-  case static_cast<int>(Dialogs::DIALOG_USERDIALOG):
-    FinishUserDialog(true);
-    return;
-
-  case static_cast<int>(Dialogs::DIALOG_CREATEUSER):
-    FinishCreateUserDialog(true);
-    return;
-
-  case static_cast<int>(Dialogs::DIALOG_CONFIRMDELETEUSER):
-    FinishConfirmDeleteUserDialog(true);
-    return;
-
-  case static_cast<int>(Dialogs::DIALOG_RENAMEUSER):
-    FinishRenameUserDialog(true);
-    return;
-
-  case static_cast<int>(Dialogs::DIALOG_CREATEUSERERROR):
-  case static_cast<int>(Dialogs::DIALOG_RENAMEUSERERROR):
-    FinishNameError(theDialogId);
-    return;
-
-  case static_cast<int>(Dialogs::DIALOG_CHEAT):
-    FinishCheatDialog(true);
-    return;
-
-  case static_cast<int>(Dialogs::DIALOG_RESTARTCONFIRM):
-    FinishRestartConfirmDialog();
-    return;
-
-  case static_cast<int>(Dialogs::DIALOG_TIMESUP):
-    FinishTimesUpDialog();
-    return;
-
-  case 20008:
-    KillDialog(20008);
-    KillDialog(static_cast<int>(Dialogs::DIALOG_CHECKING_UPDATES));
-    return;
-
-  default:
-    KillDialog(theDialogId);
-    return;
-  }
-}
-
-void LawnApp::DialogDeclined(int theDialogId) {
-  switch (theDialogId) {
-  case static_cast<int>(Dialogs::DIALOG_PREGAME_NAG):
-    KillDialog(static_cast<int>(Dialogs::DIALOG_PREGAME_NAG));
-    Shutdown();
-    return;
-
-  case static_cast<int>(Dialogs::DIALOG_USERDIALOG):
-    FinishUserDialog(false);
-    return;
-
-  case static_cast<int>(Dialogs::DIALOG_CREATEUSER):
-    FinishCreateUserDialog(false);
-    return;
-
-  case static_cast<int>(Dialogs::DIALOG_CONFIRMDELETEUSER):
-    FinishConfirmDeleteUserDialog(false);
-    return;
-
-  case static_cast<int>(Dialogs::DIALOG_RENAMEUSER):
-    FinishRenameUserDialog(false);
-    return;
-
-  case static_cast<int>(Dialogs::DIALOG_CHEAT):
-    FinishCheatDialog(false);
-    return;
-
-  case static_cast<int>(Dialogs::DIALOG_TIMESUP):
-    FinishTimesUpDialog();
-    return;
-
-  case 10008:
-    KillDialog(10008);
-    KillDialog(static_cast<int>(Dialogs::DIALOG_CHECKING_UPDATES));
-    return;
-
-  default:
-    KillDialog(theDialogId);
-    return;
-  }
 }
 
 void LawnApp::CenterDialog(Dialog *theDialog, int theWidth, int theHeight) {
@@ -2274,7 +2031,7 @@ void LawnApp::DrawCrazyDave(Graphics *g) {
     Image *aBubbleImage = IMAGE_STORE_SPEECHBUBBLE2;
     int aPosX = 285;
     int aPosY = 20;
-    if (GetDialog(static_cast<int>(Dialogs::DIALOG_STORE))) {
+    if (GetDialog(StoreScreen::KEY)) {
       aBubbleImage = IMAGE_STORE_SPEECHBUBBLE;
       aPosX -= 180;
       aPosY -= 78;
@@ -2529,7 +2286,7 @@ void LawnApp::PlaySample(int theSoundNum) {
 void LawnApp::SwitchScreenMode(bool theWantWindowed, bool theForce) {
   SexyAppBase::SwitchScreenMode(theWantWindowed, theForce);
 
-  auto *aSettingsDialog = static_cast<SettingsDialog *>(GetDialog(static_cast<int>(Dialogs::DIALOG_SETTINGS)));
+  auto *aSettingsDialog = static_cast<SettingsDialog *>(GetDialog(SettingsDialog::KEY));
   if (aSettingsDialog) {
     aSettingsDialog->mFullscreenCheckbox->SetChecked(!mIsWindowed, false);
   }
@@ -2551,9 +2308,6 @@ void LawnApp::BetaRecordLevelStats() {
 }
 
 /* #################################################################################################### */
-
-void LawnApp::DoRegister() {
-}
 
 bool LawnApp::CanDoRegisterDialog() {
   return false;

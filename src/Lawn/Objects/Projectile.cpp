@@ -382,8 +382,8 @@ void Projectile::UpdateNormalMotion() {
     Zombie *aZombie = mBoard->ZombieTryToGet(mTargetZombieID);
     if (aZombie && aZombie->EffectedByDamage(mDamageRangeFlags)) {
       Rect const aZombieRect = aZombie->GetZombieRect();
-      SexyVector2 const aTargetCenter(aZombie->ZombieTargetLeadX(0.0f), aZombieRect.mY + aZombieRect.mHeight / 2.0f);
-      SexyVector2 const aProjectileCenter(mPosX + mWidth / 2.0f, mPosY + mHeight / 2.0f);
+      SexyVector2 const aTargetCenter(aZombie->ZombieTargetLeadX(0.0f), static_cast<float>(aZombieRect.mY + aZombieRect.mHeight / 2));
+      SexyVector2 const aProjectileCenter(mPosX + static_cast<float>(mWidth / 2), mPosY + static_cast<float>(mHeight / 2));
       SexyVector2 const aToTarget = (aTargetCenter - aProjectileCenter).Normalize();
       SexyVector2 aMotion(mVelX, mVelY);
 

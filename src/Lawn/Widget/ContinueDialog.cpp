@@ -16,7 +16,6 @@ using namespace Sexy;
 
 ContinueDialog::ContinueDialog(LawnApp *theApp)
     : LawnDialog(theApp,
-                 static_cast<int>(Dialogs::DIALOG_CONTINUE),
                  true,
                  "[CONTINUE_GAME_HEADER]",
                  "",
@@ -85,29 +84,20 @@ void ContinueDialog::ButtonDepress(int theId) {
     }
 
     RestartLoopingSounds();
-    mApp->KillDialog(mId);
+    mApp->KillDialog(this);
   } else if (theId == ContinueDialog::CONTINUE_DIALOG_NEW_GAME) {
-    if (mApp->IsAdventureMode()) {
-      LawnDialog *aDialog =
-          static_cast<LawnDialog *>(mApp->DoDialog(static_cast<int>(Dialogs::DIALOG_RESTARTCONFIRM),
-                                                   true,
-                                                   TodStringTranslate("[RESTART_LEVEL_HEADER]"),
-                                                   TodStringTranslate("[RESTART_LEVEL]"),
-                                                   "",
-                                                   Dialog::BUTTONS_OK_CANCEL));
-      aDialog->mLawnYesButton->mLabel = TodStringTranslate("[RESTART_BUTTON]");
-    } else {
-      LawnDialog *aDialog =
-          static_cast<LawnDialog *>(mApp->DoDialog(static_cast<int>(Dialogs::DIALOG_RESTARTCONFIRM),
-                                                   true,
-                                                   "[NEW_GAME_HEADER]",
-                                                   "[NEW_GAME]",
-                                                   "",
-                                                   Dialog::BUTTONS_OK_CANCEL));
-      aDialog->mLawnYesButton->mLabel = TodStringTranslate("[NEW_GAME_BUTTON]");
-    }
+    const bool anAdventure = mApp->IsAdventureMode();
+    mApp->ShowConfirmation(anAdventure ? "[RESTART_LEVEL_HEADER]" : "[NEW_GAME_HEADER]",
+                           anAdventure ? "[RESTART_LEVEL]" : "[NEW_GAME]",
+                           anAdventure ? "[RESTART_BUTTON]" : "[NEW_GAME_BUTTON]",
+                           "[BUTTON_CANCEL]", [anApp = mApp] {
+                             anApp->mSawYeti = anApp->mBoard->mStats.mKilledYeti;
+                             anApp->KillDialog(ContinueDialog::KEY);
+                             anApp->KillBoard();
+                             anApp->PreNewGame(anApp->mGameMode, false);
+                           });
   } else {
-    mApp->KillDialog(mId);
+    mApp->KillDialog(this);
     if (mApp->IsAdventureMode()) {
       mApp->ShowGameSelector();
     } else if (mApp->IsSurvivalMode()) {

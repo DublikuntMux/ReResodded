@@ -2,6 +2,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include <functional>
 #include <list>
 #include <memory>
 #include <optional>
@@ -11,6 +12,7 @@
 #include "Gameplay/GameModes.hpp"
 #include "Objects/PlantType.hpp"
 #include "Objects/ZombieType.hpp"
+#include "SexyAppFramework/Dialog.hpp"
 #include "SexyAppFramework/Insets.hpp"
 #include "SexyAppFramework/SexyAppBase.hpp"
 
@@ -37,12 +39,14 @@ class ChallengeScreen;
 class StoreScreen;
 class AlmanacDialog;
 class TypingCheck;
+class LawnDialog;
+class NewUserDialog;
+class UserDialog;
 #if LAWN_DEBUG_TOOLS
 class DebuggerWindow;
 #endif
 
 namespace Sexy {
-class Dialog;
 class Graphics;
 class ButtonWidget;
 class Version;
@@ -67,8 +71,16 @@ public:
 
 struct CrazyDaveItem;
 
+struct LawnDialogOptions {
+  const Sexy::DialogKey *mKey = nullptr;
+  bool mPauseGame = true;
+};
+
 class LawnApp : public Sexy::SexyAppBase {
 public:
+  static constexpr Sexy::DialogKey ZEN_SELL_DIALOG{};
+  static constexpr Sexy::DialogKey PACKET_SLOT_DIALOG{};
+
   // Set by the board itself while it is constructed, because the objects it creates look it up here.
   Board *mBoard = nullptr;
   std::unique_ptr<Board> mBoardOwner;
@@ -222,7 +234,7 @@ public:
 
   /// @brief Handle the end of the profile dialog
   /// @param isYes Did we change the profile
-  void FinishUserDialog(bool theIsYes);
+  void FinishUserDialog(UserDialog &theDialog, bool theIsYes);
 
   /// @brief Create a profile creation dialog
   void DoCreateUserDialog();
@@ -230,47 +242,10 @@ public:
   /// @brief Create a cheat dialog
   void DoCheatDialog();
 
-  /// @brief Handle the end of a cheat
-  /// @param isYes Did we apply the cheat
-  void FinishCheatDialog(bool theIsYes);
-
-  /// @brief Handle the end of a profile creation
-  /// @param isYes Did we accept the creation
-  void FinishCreateUserDialog(bool theIsYes);
-
-  /// @brief Handle a profile deletion
-  /// @param theName The deleted profile name
+  void FinishCreateUserDialog(NewUserDialog &theDialog, bool theIsYes, const std::string &theName);
   void DoConfirmDeleteUserDialog(const std::string &theName);
-
-  /// @brief Handle the end of a profile deletion
-  /// @param isYes Did we accept the deletion
-  void FinishConfirmDeleteUserDialog(bool theIsYes);
-
-  /// @brief Handle a profile renaming
-  /// @param theName The new profile name
   void DoRenameUserDialog(const std::string &theName);
-
-  /// @brief Handle the end of a profile renaming
-  /// @param isYes Did we accept the rename
-  void FinishRenameUserDialog(bool theIsYes);
-
-  /// @brief Handle a profile name error
-  /// @param theId The dialog's id that we originated from
-  void FinishNameError(int theId);
-
-  /// @brief Handle the restarting from a confirm selling
-  void FinishRestartConfirmDialog();
-
-  /// @brief Create the confirm selling dialog
-  /// @param theMessage The message to display in the dialog
-  void DoConfirmSellDialog(const std::string &theMessage);
-
-  /// @brief Create the confirm purchase dialog
-  /// @param theMessage The message to display in the dialog
-  void DoConfirmPurchaseDialog(const std::string &theMessage);
-
-  /// @brief Destroy Times Up Dialog
-  void FinishTimesUpDialog();
+  void FinishRenameUserDialog(NewUserDialog &theDialog, bool theIsYes, const std::string &theName);
 
   /// @brief Destroy the Board
   void KillBoard();
@@ -322,9 +297,6 @@ public:
   /// @param theFromGameSelector Did we open from the GameSelector
   void DoNewOptions(bool theFromGameSelector);
 
-  /// @brief Attempt to Register (Unimplemented)
-  void DoRegister();
-
   /// @brief Can open the Registering Dialog (Unimplemented)
   /// @return True if we can register, false otherwise
   static bool CanDoRegisterDialog();
@@ -342,35 +314,16 @@ public:
   /// @brief Handle the closing of modeless dialogs (Unimplemented)
   void FinishModelessDialogs();
 
-  /// @brief Create a new dialog and focus on it
-  /// @param theDialogId The ID of the dialog (determines the behavior on closing and opening)
-  /// @param isModal Is the dialog a modal dialog
-  /// @param theDialogHeader Text translation key for header
-  /// @param theDialogLines Text translation key for the content
-  /// @param theDialogFooter Text translation key for footer
-  /// @param theButtonMode Button creation flags
-  /// @return The created dialog
-  Sexy::Dialog *DoDialog(int theDialogId,
-                         bool theIsModal,
-                         const std::string &theDialogHeader,
-                         const std::string &theDialogLines,
-                         const std::string &theDialogFooter,
-                         int theButtonMode) override;
-
-  /// @brief After 30 ticks create a new dialog and focus on it
-  /// @param theDialogId The ID of the dialog (determines the behavior on closing and opening)
-  /// @param isModal Is the dialog a modal dialog
-  /// @param theDialogHeader Text translation key for header
-  /// @param theDialogLines Text translation key for the content
-  /// @param theDialogFooter Text translation key for footer
-  /// @param theButtonMode Button creation flags
-  /// @return The created dialog
-  virtual Sexy::Dialog *DoDialogDelay(int theDialogId,
-                                      bool theIsModal,
-                                      const std::string &theDialogHeader,
-                                      const std::string &theDialogLines,
-                                      const std::string &theDialogFooter,
-                                      int theButtonMode);
+  LawnDialog *ShowDialog(const std::string &theHeader,
+                         const std::string &theBody,
+                         const std::string &theFooter,
+                         int theButtonMode,
+                         LawnDialogOptions theOptions = {});
+  void ShowConfirmation(const std::string &theHeader,
+                        const std::string &theBody,
+                        const std::string &theConfirmLabel,
+                        const std::string &theCancelLabel,
+                        std::function<void()> theOnConfirm);
 
   /// @brief Shutdown the game
   void Shutdown() override;
@@ -381,25 +334,8 @@ public:
   /// @brief Start the game
   void Start() override;
 
-  /// @brief create a new dialog
-  /// @param theDialogId The ID of the dialog (determines the behavior on closing and opening)
-  /// @param isModal Is the dialog a modal dialog
-  /// @param theDialogHeader Text translation key for header
-  /// @param theDialogLines Text translation key for the content
-  /// @param theDialogFooter Text translation key for footer
-  /// @param theButtonMode Button creation flags
-  /// @return The created dialog
-  std::unique_ptr<Sexy::Dialog> NewDialog(int theDialogId,
-                                          bool theIsModal,
-                                          const std::string &theDialogHeader,
-                                          const std::string &theDialogLines,
-                                          const std::string &theDialogFooter,
-                                          int theButtonMode) override;
-
-  /// @brief Destroy the dialog
-  /// @param theDialogId The ID of the dialog (determines the behavior on closing and opening)
-  /// @return True if it was destroyed succesfully, false otherwise
-  bool KillDialog(int theDialogId) override;
+  using Sexy::SexyAppBase::KillDialog;
+  bool KillDialog(Sexy::Dialog *theDialog) override;
 
   /// @brief Handle the opening of a modal dialog
   void ModalOpen() override;
@@ -420,14 +356,6 @@ public:
 
   /// @brief Update the registering info (Unimplemented)
   virtual void UpdateRegisterInfo();
-
-  /// @brief Handle the pressing of a button
-  /// @param theId The id of the button
-  void ButtonPress(int theId) override;
-
-  /// @brief Handle the depressing of a button
-  /// @param theId The id of the button
-  void ButtonDepress(int theId) override;
 
   /// @brief Run an application update
   bool UpdateApp() override;
@@ -716,12 +644,12 @@ public:
   /// @return
   int GetNumPreloadingTasks() const;
 
-  int LawnMessageBox(int theDialogId,
-                     const std::string &theHeaderName,
+  int LawnMessageBox(const std::string &theHeaderName,
                      const std::string &theLinesName,
                      const std::string &theButton1Name,
                      const std::string &theButton2Name,
-                     int theButtonMode);
+                     int theButtonMode,
+                     LawnDialogOptions theOptions = {});
 
   /// @brief Open Credits screen
   void ShowCreditScreen();
@@ -908,9 +836,6 @@ private:
   void FinishAdventureLevel();
   void FinishSurvivalStage(bool theUnlockedNewChallenge);
   void ShowAchievementsOrChallengeScreen(ChallengePage thePage);
-
-  void DialogAccepted(int theDialogId);
-  void DialogDeclined(int theDialogId);
 
   void CrazyDaveSpeak(Reanimation &theCrazyDaveReanim, const std::string &theMessage, bool theDoSound);
   void CrazyDavePlayTalk(Reanimation &theCrazyDaveReanim, const char *theAnimName, FoleyType theFoleyType, bool theDoSound);

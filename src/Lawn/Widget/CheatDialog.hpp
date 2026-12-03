@@ -12,6 +12,8 @@
 
 class CheatDialog : public LawnDialog, public Sexy::EditListener {
 public:
+  static constexpr Sexy::DialogKey KEY{};
+
   std::unique_ptr<Sexy::EditWidget> mLevelEditWidget;
 
   explicit CheatDialog(LawnApp *theApp);
@@ -29,5 +31,10 @@ public:
   bool AllowText(int /*theId*/, const std::string & /*theText*/) override {
     return true;
   }
+
+protected:
+  void OnDialogResult(int theResult) override;
+
+private:
   bool ApplyCheat();
 };

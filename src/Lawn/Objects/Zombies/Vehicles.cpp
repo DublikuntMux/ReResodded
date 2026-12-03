@@ -80,7 +80,7 @@ void Zamboni::Setup(ZombieSetup &theSetup) {
 
 void Zamboni::UpdateBehavior() {
   if (mPosX > 400.0f && !mFlatTires) {
-    mVelX = TodAnimateCurveFloatTime(700.0f, 300.0f, mPosX, 0.25f, 0.05f, TodCurves::CURVE_LINEAR);
+    mVelX = TodAnimateCurveFloat(700, 300, static_cast<int>(mPosX), 0.25f, 0.05f, TodCurves::CURVE_LINEAR);
   } else if (mFlatTires && mVelX > 0.0005f) {
     mVelX -= 0.0005f;
   }

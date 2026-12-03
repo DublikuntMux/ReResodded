@@ -312,7 +312,7 @@ bool SeedChooserScreen::SeedNotAllowedDuringTrial(SeedType theSeedType) const {
 }
 
 void SeedChooserScreen::Draw(Graphics *g) {
-  if (mApp->GetDialog(static_cast<int>(Dialogs::DIALOG_STORE)) || mApp->GetDialog(static_cast<int>(Dialogs::DIALOG_ALMANAC))) {
+  if (mApp->GetDialog(StoreScreen::KEY) || mApp->GetDialog(AlmanacDialog::KEY)) {
     return;
   }
 
@@ -518,8 +518,8 @@ void SeedChooserScreen::Update() {
 }
 
 bool SeedChooserScreen::DisplayRepickWarningDialog(const std::string &theMessage) const {
-  return mApp->LawnMessageBox(static_cast<int>(Dialogs::DIALOG_CHOOSER_WARNING), "[DIALOG_WARNING]", theMessage, "[DIALOG_BUTTON_YES]",
-                              "[REPICK_BUTTON]", Dialog::BUTTONS_YES_NO) == Dialog::ID_YES;
+  return mApp->LawnMessageBox("[DIALOG_WARNING]", theMessage, "[DIALOG_BUTTON_YES]",
+                              "[REPICK_BUTTON]", Dialog::BUTTONS_YES_NO, {.mPauseGame = false}) == Dialog::ID_YES;
 }
 
 bool SeedChooserScreen::FlyersAreComming() const {
@@ -886,7 +886,7 @@ void SeedChooserScreen::MouseDown(int x, int y, int theClickCount) {
       mApp->PlaySample(Sexy::SOUND_TAP);
       auto aNewDialog = std::make_unique<ImitaterDialog>(mApp);
       ImitaterDialog *aDialog = aNewDialog.get();
-      mApp->AddDialog(aDialog->mId, std::move(aNewDialog));
+      mApp->AddDialog(std::move(aNewDialog), &ImitaterDialog::KEY);
       aDialog->Resize((mWidth - aDialog->mWidth) / 2, (mHeight - aDialog->mHeight) / 2, aDialog->mWidth,
                       aDialog->mHeight);
       mApp->mWidgetManager->SetFocus(aDialog);
@@ -907,7 +907,7 @@ void SeedChooserScreen::MouseDown(int x, int y, int theClickCount) {
     if (aSeedType != SeedType() && !SeedNotAllowedToPick(aSeedType)) {
       if (SeedNotAllowedDuringTrial(aSeedType)) {
         mApp->PlaySample(Sexy::SOUND_TAP);
-        if (mApp->LawnMessageBox(static_cast<int>(Dialogs::DIALOG_MESSAGE), "[GET_FULL_VERSION_TITLE]", "[GET_FULL_VERSION_BODY]",
+        if (mApp->LawnMessageBox("[GET_FULL_VERSION_TITLE]", "[GET_FULL_VERSION_BODY]",
                                  "[GET_FULL_VERSION_YES_BUTTON]", "[GET_FULL_VERSION_NO_BUTTON]",
                                  Dialog::BUTTONS_YES_NO) == Dialog::ID_YES) {
           mApp->DoBackToMain();

@@ -27,7 +27,7 @@
 using namespace Sexy;
 
 NewOptionsDialog::NewOptionsDialog(LawnApp *theApp, bool theFromGameSelector)
-    : Dialog(nullptr, nullptr, static_cast<int>(Dialogs::DIALOG_NEWOPTIONS), true, "Options", "", "", Dialog::BUTTONS_NONE), mApp(theApp), mFromGameSelector(theFromGameSelector) {
+    : Dialog(nullptr, nullptr, true, "Options", "", "", Dialog::BUTTONS_NONE), mApp(theApp), mFromGameSelector(theFromGameSelector) {
   SetColor(Dialog::COLOR_BUTTON_TEXT, Color(255, 255, 100));
   mAlmanacButton = MakeButton(NewOptionsDialog::NEW_OPTIONS_DIALOG_ALMANAC, this, "[VIEW_ALMANAC_BUTTON]");
   mRestartButton = MakeButton(NewOptionsDialog::NEW_OPTIONS_DIALOG_RESTART, this, "[RESTART_LEVEL_BUTTON]");
@@ -190,9 +190,9 @@ void NewOptionsDialog::KeyDown(Sexy::KeyCode theKey) {
   }
 
   if (theKey == KeyCode::KEYCODE_SPACE || theKey == KeyCode::KEYCODE_RETURN) {
-    Dialog::ButtonDepress(Dialog::ID_OK);
+    ButtonDepress(Dialog::ID_OK);
   } else if (theKey == KeyCode::KEYCODE_ESCAPE) {
-    Dialog::ButtonDepress(Dialog::ID_CANCEL);
+    ButtonDepress(Dialog::ID_CANCEL);
   }
 }
 
@@ -201,7 +201,14 @@ void NewOptionsDialog::ButtonPress(int /*theId*/) {
 }
 
 void NewOptionsDialog::ButtonDepress(int theId) {
-  Dialog::ButtonDepress(theId);
+  if (theId == Dialog::ID_OK) {
+    mApp->KillNewOptionsDialog();
+    return;
+  }
+  if (theId == Dialog::ID_CANCEL) {
+    mApp->KillDialog(this);
+    return;
+  }
 
   switch (theId) {
   case NewOptionsDialog::NEW_OPTIONS_DIALOG_ALMANAC: {
@@ -243,8 +250,7 @@ void NewOptionsDialog::ButtonDepress(int theId) {
         aDialogMessage = "[RESTART_LEVEL_BODY]";
       }
 
-      LawnDialog *aDialog = static_cast<LawnDialog *>(mApp->DoDialog(
-          static_cast<int>(Dialogs::DIALOG_CONFIRM_RESTART), true, aDialogTitle, aDialogMessage, "", Dialog::BUTTONS_YES_NO));
+      auto *aDialog = mApp->ShowDialog(aDialogTitle, aDialogMessage, "", Dialog::BUTTONS_YES_NO);
       aDialog->mLawnYesButton->mLabel = TodStringTranslate("[RESTART_LABEL]");
       aDialog->mLawnNoButton->mLabel = TodStringTranslate("[DIALOG_BUTTON_CANCEL]");
 
@@ -265,7 +271,7 @@ void NewOptionsDialog::ButtonDepress(int theId) {
       auto aNewDialog = std::make_unique<SettingsDialog>(mApp);
       SettingsDialog *aDialog = aNewDialog.get();
       LawnApp::CenterDialog(aDialog, 600, 420);
-      mApp->AddDialog(static_cast<int>(Dialogs::DIALOG_SETTINGS), std::move(aNewDialog));
+      mApp->AddDialog(std::move(aNewDialog), &SettingsDialog::KEY);
       mApp->mWidgetManager->SetFocus(aDialog);
     }
     break;

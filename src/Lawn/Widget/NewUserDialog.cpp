@@ -14,12 +14,12 @@ using namespace Sexy;
 
 NewUserDialog::NewUserDialog(LawnApp *theApp, bool theIsRename)
     : LawnDialog(theApp,
-                 theIsRename ? static_cast<int>(Dialogs::DIALOG_RENAMEUSER) : static_cast<int>(Dialogs::DIALOG_CREATEUSER),
                  true,
                  theIsRename ? "[RENAME_USER]" : "[NEW_USER]",
                  "[PLEASE_ENTER_NAME]",
                  "[DIALOG_BUTTON_OK]",
-                 Dialog::BUTTONS_OK_CANCEL) {
+                 Dialog::BUTTONS_OK_CANCEL),
+      mIsRename(theIsRename) {
   mVerticalCenterText = false;
   mNameEditWidget = CreateEditWidget(0, this, this);
   mNameEditWidget->mMaxChars = 12;
@@ -30,7 +30,6 @@ NewUserDialog::NewUserDialog(LawnApp *theApp, bool theIsRename)
 void NewUserDialog::AddedToManager(WidgetManager *theWidgetManager) {
   LawnDialog::AddedToManager(theWidgetManager);
   AddWidget(mNameEditWidget.get());
-  theWidgetManager->SetFocus(mNameEditWidget.get());
 }
 
 void NewUserDialog::RemovedFromManager(WidgetManager *theWidgetManager) {
@@ -54,7 +53,27 @@ void NewUserDialog::Draw(Graphics *g) {
 }
 
 void NewUserDialog::EditWidgetText(int /*theId*/, const std::string & /*theString*/) {
-  mApp->ButtonDepress(mId + 2000);
+  ButtonDepress(ID_OK);
+}
+
+void NewUserDialog::OnDialogResult(int theResult) {
+  const bool anAccepted = theResult == ID_OK;
+  const auto aName = anAccepted ? GetName() : std::string{};
+  if (mIsRename) {
+    mApp->FinishRenameUserDialog(*this, anAccepted, aName);
+  } else {
+    mApp->FinishCreateUserDialog(*this, anAccepted, aName);
+  }
+}
+
+void NewUserDialog::ShowNameError(const std::string &theHeader, const std::string &theBody) {
+  auto *aDialog = mApp->ShowDialog(theHeader, theBody, "[DIALOG_BUTTON_OK]", BUTTONS_FOOTER);
+  const auto *aKey = mIsRename ? &RENAME_KEY : &CREATE_KEY;
+  aDialog->SetResultHandler([anApp = mApp, aKey](int) {
+    if (const auto *aForm = static_cast<const NewUserDialog *>(anApp->GetDialog(*aKey))) {
+      anApp->mWidgetManager->SetFocus(aForm->mNameEditWidget.get());
+    }
+  });
 }
 
 bool NewUserDialog::AllowChar(int /*theId*/, SexyChar theChar) {

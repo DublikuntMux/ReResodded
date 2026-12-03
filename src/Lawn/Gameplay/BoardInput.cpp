@@ -11,6 +11,7 @@
 #include "SexyAppFramework/KeyCodes.hpp"
 #include "SexyAppFramework/Widget.hpp"
 #include "Widget/GameButton.hpp"
+#include "Widget/LawnDialog.hpp"
 #include "Widget/SeedChooserScreen.hpp"
 
 using namespace Sexy;
@@ -111,8 +112,7 @@ void Board::MouseUp(int x, int y, int theClickCount) {
   mChallenge->GetMinigame().MouseUp(x, y);
 
   if (CanInteractWithBoardButtons() && theClickCount > 0) {
-    if (mMenuButton->IsMouseOver() && !mApp->GetDialog(static_cast<int>(Dialogs::DIALOG_GAME_OVER)) &&
-        !mApp->GetDialog(static_cast<int>(Dialogs::DIALOG_LEVEL_COMPLETE))) {
+    if (mMenuButton->IsMouseOver() && !mApp->GetDialog(GameOverDialog::KEY)) {
       mMenuButton->mIsOver = false;
       mMenuButton->mIsDown = false;
       mTools.UpdateCursor();

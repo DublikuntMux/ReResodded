@@ -441,7 +441,7 @@ void AwardScreen::KeyChar(SexyChar theChar) {
 }
 
 void AwardScreen::StartButtonPressed() const {
-  if (mApp->GetDialog(static_cast<int>(Dialogs::DIALOG_STORE))) {
+  if (mApp->GetDialog(StoreScreen::KEY)) {
     return;
   }
 

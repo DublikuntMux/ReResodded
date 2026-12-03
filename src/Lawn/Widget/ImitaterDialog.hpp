@@ -9,6 +9,8 @@
 class ToolTipWidget;
 class ImitaterDialog : public LawnDialog {
 public:
+  static constexpr Sexy::DialogKey KEY{};
+
   std::unique_ptr<ToolTipWidget> mToolTip;
   SeedType mToolTipSeed;
 

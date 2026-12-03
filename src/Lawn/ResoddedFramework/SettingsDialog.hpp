@@ -16,6 +16,8 @@ protected:
   static constexpr int SETTINGS_OPEN_SAVE_FOLDER = 3;
 
 public:
+  static constexpr Sexy::DialogKey KEY{};
+
   std::unique_ptr<LawnStoneButton> mApplyButton;
   std::unique_ptr<LawnStoneButton> mSaveFileButton;
   std::unique_ptr<Sexy::Checkbox> mFullscreenCheckbox;
@@ -28,5 +30,6 @@ public:
   void RemovedFromManager(Sexy::WidgetManager *theWidgetManager) override;
   void Resize(int theX, int theY, int theWidth, int theHeight) override;
   void ButtonDepress(int theId) override;
+  void KeyDown(Sexy::KeyCode theKey) override;
   void CheckboxChecked(int theId, bool theChecked) override;
 };

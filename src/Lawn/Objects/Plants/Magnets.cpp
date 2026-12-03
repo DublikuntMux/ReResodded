@@ -417,8 +417,8 @@ Coin *GoldMagnet::FindTarget() {
   for (Coin *aCoin : mBoard->Coins()) {
     if (aCoin->IsMoney() && aCoin->mCoinMotion != CoinMotion::COIN_MOTION_FROM_PRESENT &&
         !aCoin->mIsBeingCollected && aCoin->mCoinAge >= 50) {
-      float const aDistance = Distance2D(mX + mWidth / 2.0f, mY + mHeight / 2.0f, aCoin->mPosX + aCoin->mWidth / 2.0f,
-                                         aCoin->mPosY + aCoin->mHeight / 2.0f);
+      float const aDistance = Distance2D(mX + mWidth / 2, mY + mHeight / 2, aCoin->mPosX + aCoin->mWidth / 2,
+                                         aCoin->mPosY + aCoin->mHeight / 2);
       if (aClosestCoin == nullptr || aDistance < aClosestDistance) {
         aClosestCoin = aCoin;
         aClosestDistance = aDistance;

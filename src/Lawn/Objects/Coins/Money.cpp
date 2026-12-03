@@ -13,6 +13,7 @@
 #include "TodLib/Attachment.hpp"
 #include "TodLib/Reanimator.hpp"
 #include "TodLib/TodCommon.hpp"
+#include "Widget/StoreScreen.hpp"
 
 using namespace Sexy;
 
@@ -42,7 +43,7 @@ void Money::OnFadeComplete() {
 }
 
 Point Money::GetCollectDestination() const {
-  if (mApp->GetDialog(static_cast<int>(Dialogs::DIALOG_STORE))) {
+  if (mApp->GetDialog(StoreScreen::KEY)) {
     return {662, 546};
   }
 

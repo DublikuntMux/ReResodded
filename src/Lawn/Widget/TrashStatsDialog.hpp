@@ -21,6 +21,8 @@ enum class PlantStatsTab : int {
 
 class TrashStatsDialog : public LawnDialog {
 public:
+  static constexpr Sexy::DialogKey KEY{};
+
   TrashStatsMode mMode;
   PlantStatsTab mPlantTab = PlantStatsTab::PLANTED;
   std::unique_ptr<LawnScrollbar> mScrollbar;
@@ -48,5 +50,5 @@ private:
   Sexy::Rect GetListRect();
   int GetEntryCount() const;
   void UpdateScrollbarRange();
-  void CloseDialog() const;
+  void CloseDialog();
 };

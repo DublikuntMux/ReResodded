@@ -1183,9 +1183,13 @@ void ZombatarWidget::ShowSubPage(int theSubPageDelta) {
   UpdateSubPageButtons();
 }
 
-void ZombatarWidget::AskToDeleteZombatar() const {
-  LawnDialog *aDialog = static_cast<LawnDialog *>(mApp->DoDialog(static_cast<int>(Dialogs::DIALOG_ZOMBATAR_DELETE), true, "[ZOMBATAR_DELETE_HEADER]", "[ZOMBATAR_DELETE_BODY]", "", Dialog::BUTTONS_OK_CANCEL));
-  aDialog->mLawnYesButton->mLabel = TodStringTranslate("[ZOMBATAR_DELETE_BUTTON]");
+void ZombatarWidget::AskToDeleteZombatar() {
+  mApp->ShowConfirmation("[ZOMBATAR_DELETE_HEADER]", "[ZOMBATAR_DELETE_BODY]", "[ZOMBATAR_DELETE_BUTTON]",
+                         "[BUTTON_CANCEL]", [anApp = mApp, this] {
+                           if (anApp->mGameSelector && anApp->mGameSelector->mZombatarWidget.get() == this) {
+                             DeleteCurrentZombatar();
+                           }
+                         });
 }
 
 void ZombatarWidget::ClickFinished() {

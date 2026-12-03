@@ -29,7 +29,6 @@ static constexpr auto USER_LIST_WIDGET_COLORS = std::to_array<std::array<int, 3>
 
 UserDialog::UserDialog(LawnApp *theApp)
     : LawnDialog(theApp,
-                 static_cast<int>(Dialogs::DIALOG_USERDIALOG),
                  true,
                  "[WHO_ARE_YOU]",
                  "",
@@ -170,13 +169,20 @@ void UserDialog::ListClicked(int /*theId*/, int theIdx, int theClickCount) {
   } else {
     mUserList->SetSelect(theIdx);
     if (theClickCount == 2) {
-      mApp->FinishUserDialog(true);
+      ButtonDepress(ID_OK);
     }
   }
 }
 
+void UserDialog::OnDialogResult(int theResult) {
+  mApp->FinishUserDialog(*this, theResult == ID_OK);
+}
+
 void UserDialog::ButtonDepress(int theId) {
-  LawnDialog::ButtonDepress(theId);
+  if (theId == ID_OK || theId == ID_CANCEL) {
+    LawnDialog::ButtonDepress(theId);
+    return;
+  }
   std::string const aSelName = GetSelName();
   if (!aSelName.empty()) {
     switch (theId) {

@@ -266,7 +266,7 @@ void BoardBank::UpdateSunWarning() {
 }
 
 void BoardBank::UpdateCoinBank() {
-  if (mCoinBankFadeCount > 0 && mBoard.mApp->GetDialog(static_cast<int>(Dialogs::DIALOG_PURCHASE_PACKET_SLOT)) == nullptr) {
+  if (mCoinBankFadeCount > 0 && mBoard.mApp->GetDialog(LawnApp::PACKET_SLOT_DIALOG) == nullptr) {
     mCoinBankFadeCount--;
   }
 }

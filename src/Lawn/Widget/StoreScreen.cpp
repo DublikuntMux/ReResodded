@@ -97,7 +97,7 @@ void StoreScreenOverlay::Draw(Graphics *g) {
   mParent->DrawOverlay(g);
 }
 
-StoreScreen::StoreScreen(LawnApp *theApp) : Dialog(nullptr, nullptr, static_cast<int>(Dialogs::DIALOG_STORE), true, "Store", "", "", BUTTONS_NONE), mApp(theApp) {
+StoreScreen::StoreScreen(LawnApp *theApp) : Dialog(nullptr, nullptr, true, "Store", "", "", BUTTONS_NONE), mApp(theApp) {
   mClip = false;
   TodLoadResources("DelayLoad_Store");
   Resize(0, 0, BOARD_WIDTH, BOARD_HEIGHT);
@@ -605,7 +605,7 @@ void StoreScreen::Update() {
   UpdateMouse();
   if (CanInteractWithButtons() && mTrialLockedWhenStoreOpened && !mApp->IsTrialStageLocked()) {
     mPurchasedFullVersion = true;
-    mResult = Dialog::ID_OK;
+    SetResult(ID_OK);
   } else {
     Dialog::Update();
     MarkDirty();
@@ -737,7 +737,7 @@ bool StoreScreen::IsPageShown(StorePages thePage) const {
 
 void StoreScreen::ButtonDepress(int theId) {
   if (theId == StoreScreen::STORE_SCREEN_BACK) {
-    mResult = 1000;
+    SetResult(ID_OK);
   } else if (theId == StoreScreen::STORE_SCREEN_PREV || theId == StoreScreen::STORE_SCREEN_NEXT) {
     mHatchTimer = 50;
     mApp->PlaySample(Sexy::SOUND_HATCHBACK_CLOSE);
@@ -841,7 +841,7 @@ void StoreScreen::PurchaseItem(StoreItem theStoreItem) {
   mBubbleCountDown = 0;
   mApp->CrazyDaveStopTalking();
   if (!CanAffordItem(theStoreItem)) {
-    ShowDialog(Dialogs::DIALOG_NOT_ENOUGH_MONEY, "[NOT_ENOUGH_MONEY]", "[CANNOT_AFFORD_ITEM]");
+    ShowDialog("[NOT_ENOUGH_MONEY]", "[CANNOT_AFFORD_ITEM]");
     return;
   }
   if (!AskYesNo("[BUY_ITEM_HEADER]", "[BUY_ITEM]")) {
@@ -874,15 +874,14 @@ int StoreScreen::WaitForDialog(Dialog &theDialog) {
 }
 
 bool StoreScreen::AskYesNo(const std::string &theHeader, const std::string &theBody) {
-  LawnDialog *aDialog = static_cast<LawnDialog *>(mApp->DoDialog(static_cast<int>(Dialogs::DIALOG_STORE_PURCHASE), true, theHeader,
-                                                                 theBody, "", BUTTONS_YES_NO));
+  auto *aDialog = mApp->ShowDialog(theHeader, theBody, "", BUTTONS_YES_NO);
   aDialog->mLawnYesButton->SetLabel("[DIALOG_BUTTON_YES]");
   aDialog->mLawnNoButton->SetLabel("[DIALOG_BUTTON_NO]");
   return WaitForDialog(*aDialog) == ID_OK;
 }
 
-void StoreScreen::ShowDialog(Dialogs theDialogType, const std::string &theHeader, const std::string &theBody) {
-  WaitForDialog(*mApp->DoDialog(static_cast<int>(theDialogType), true, theHeader, theBody, "[DIALOG_BUTTON_OK]", BUTTONS_FOOTER));
+void StoreScreen::ShowDialog(const std::string &theHeader, const std::string &theBody) {
+  WaitForDialog(*mApp->ShowDialog(theHeader, theBody, "[DIALOG_BUTTON_OK]", BUTTONS_FOOTER));
 }
 
 void StoreScreen::ApplyPurchase(StoreItem theStoreItem) {
@@ -928,7 +927,7 @@ void StoreScreen::AddConsumables(StoreItem theStoreItem, int theCount) const {
 
 void StoreScreen::PurchasePacketUpgrade() {
   int const aNumUpgrades = ++mApp->mPlayerInfo->mPurchases[StoreItem::STORE_ITEM_PACKET_UPGRADE];
-  ShowDialog(Dialogs::DIALOG_UPGRADED, "[MORE_SLOTS]",
+  ShowDialog("[MORE_SLOTS]",
              StrFormat(TodStringTranslate("[NOW_YOU_CAN_CHOOSE_X_SEEDS]").c_str(), 6 + aNumUpgrades));
 
   if (mApp->mBoard) {
@@ -942,7 +941,7 @@ void StoreScreen::PurchaseTreeOfWisdom() {
 
   if (AskYesNo("[VISIT_TREE_HEADER]", "[VISIT_TREE_BODY]")) {
     mGoToTreeNow = true;
-    mResult = ID_OK;
+    SetResult(ID_OK);
   }
 }
 
@@ -1024,12 +1023,12 @@ void StoreScreen::MouseDown(int x, int y, int /*theClickCount*/) {
     if (Rect(aItemX, aItemY, 50, 87).Contains(x, y)) {
       if (IsFullVersionOnly(aItemType)) {
         mWaitForDialog = true;
-        mApp->LawnMessageBox(static_cast<int>(Dialogs::DIALOG_MESSAGE), "[GET_FULL_VERSION_TITLE]", "[FULL_VERSION_TO_BUY]",
+        mApp->LawnMessageBox("[GET_FULL_VERSION_TITLE]", "[FULL_VERSION_TO_BUY]",
                              "[DIALOG_BUTTON_OK]", "", BUTTONS_FOOTER);
         mWaitForDialog = false;
       } else if (aItemType == StoreItem::STORE_ITEM_PVZ) {
         mWaitForDialog = true;
-        int const aResult = mApp->LawnMessageBox(static_cast<int>(Dialogs::DIALOG_MESSAGE), "[BUY_PVZ_TITLE]", "[BUY_PVZ_BODY]",
+        int const aResult = mApp->LawnMessageBox("[BUY_PVZ_TITLE]", "[BUY_PVZ_BODY]",
                                                  "[GET_FULL_VERSION_YES_BUTTON]", "[GET_FULL_VERSION_NO_BUTTON]",
                                                  BUTTONS_YES_NO);
         mWaitForDialog = false;

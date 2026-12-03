@@ -22,6 +22,8 @@ protected:
   static constexpr int USER_DIALOG_LIST_SLIDER = 2;
 
 public:
+  static constexpr Sexy::DialogKey KEY{};
+
   std::unique_ptr<Sexy::ListWidget> mUserList;
   std::unique_ptr<Sexy::DialogButton> mRenameButton;
   std::unique_ptr<Sexy::DialogButton> mDeleteButton;
@@ -49,4 +51,7 @@ public:
   void FinishDeleteUser();
   void FinishRenameUser(const std::string &theNewName) const;
   std::string GetSelName() const;
+
+protected:
+  void OnDialogResult(int theResult) override;
 };

@@ -310,8 +310,8 @@ int Plant::GetTargetWeight(Zombie *theZombie) {
     return -aZombieRect.mX;
   }
 
-  int aWeight = static_cast<int>(-Distance2D(mX + 40.0f, mY + 40.0f, aZombieRect.mX + aZombieRect.mWidth / 2.0f,
-                                             aZombieRect.mY + aZombieRect.mHeight / 2.0f));
+  int aWeight = static_cast<int>(-Distance2D(mX + 40.0f, mY + 40.0f, aZombieRect.mX + aZombieRect.mWidth / 2,
+                                             aZombieRect.mY + aZombieRect.mHeight / 2));
   if (theZombie->IsFlying()) {
     aWeight += 10000;
   }

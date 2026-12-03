@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <memory>
 #include <string>
+#include <utility>
 
 #include "Common/ConstEnums.hpp"
 #include "Common/LawnCommon.hpp"
@@ -25,13 +26,12 @@
 using namespace Sexy;
 
 LawnDialog::LawnDialog(LawnApp *theApp,
-                       int theId,
                        bool theIsModal,
                        const std::string &theDialogHeader,
                        const std::string &theDialogLines,
                        const std::string &theDialogFooter,
                        int theButtonMode)
-    : Dialog(nullptr, nullptr, theId, theIsModal, theDialogHeader, theDialogLines, "", BUTTONS_NONE), mApp(theApp) {
+    : Dialog(nullptr, nullptr, theIsModal, theDialogHeader, theDialogLines, "", BUTTONS_NONE), mApp(theApp) {
   mReanimation = std::make_unique<ReanimationWidget>();
   mReanimation->mLawnDialog = this;
   mDialogHeader = TodStringTranslate(theDialogHeader);
@@ -42,13 +42,13 @@ LawnDialog::LawnDialog(LawnApp *theApp,
   SetLinesFont(Sexy::FONT_DWARVENTODCRAFT15);
   mContentInsets = Insets(36, 35, 46, 36);
 
-  if (theButtonMode == 1) {
+  if (theButtonMode == BUTTONS_YES_NO) {
     mLawnYesButton = MakeButton(ID_YES, this, "[BUTTON_YES]");
     mLawnNoButton = MakeButton(ID_NO, this, "[BUTTON_NO]");
-  } else if (theButtonMode == 2) {
+  } else if (theButtonMode == BUTTONS_OK_CANCEL) {
     mLawnYesButton = MakeButton(ID_OK, this, "[BUTTON_OK]");
     mLawnNoButton = MakeButton(ID_CANCEL, this, "[BUTTON_CANCEL]");
-  } else if (theButtonMode == 3) {
+  } else if (theButtonMode == BUTTONS_FOOTER) {
     mLawnYesButton = MakeButton(ID_OK, this, theDialogFooter);
     mLawnNoButton = nullptr;
   } else {
@@ -156,26 +156,8 @@ void LawnDialog::RemovedFromManager(WidgetManager *theWidgetManager) {
   }
 }
 
-void LawnDialog::SetButtonDelay(int theDelay) {
-  mButtonDelay = theDelay;
-  if (mLawnYesButton) {
-    mLawnYesButton->SetDisabled(true);
-  }
-  if (mLawnNoButton) {
-    mLawnNoButton->SetDisabled(true);
-  }
-}
-
 void LawnDialog::Update() {
   Dialog::Update();
-  if (mButtonDelay == 0) {
-    if (mLawnYesButton) {
-      mLawnYesButton->SetDisabled(false);
-    }
-    if (mLawnNoButton) {
-      mLawnNoButton->SetDisabled(false);
-    }
-  }
   MarkDirty();
 }
 
@@ -183,27 +165,32 @@ void LawnDialog::ButtonPress(int /*theId*/) {
   mApp->PlaySample(Sexy::SOUND_GRAVEBUTTON);
 }
 
-void LawnDialog::ButtonDepress(int theId) {
-  if (mUpdateCnt > mButtonDelay) {
-    Dialog::ButtonDepress(theId);
-  }
-}
-
 void LawnDialog::CheckboxChecked(int /*theId*/, bool /*theChecked*/) {
   mApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
 }
 
+void LawnDialog::SetResultHandler(std::function<void(int)> theHandler) {
+  mResultHandler = std::move(theHandler);
+}
+
+void LawnDialog::OnDialogResult(int theResult) {
+  auto aHandler = std::move(mResultHandler);
+  Dialog::OnDialogResult(theResult);
+  if (aHandler) {
+    aHandler(theResult);
+  }
+}
+
 void LawnDialog::KeyDown(KeyCode theKey) {
-  if (mId == static_cast<int>(Dialogs::DIALOG_PAUSED) && mApp->mBoard) {
+  if (mAllowBoardTyping && mApp->mBoard) {
     mApp->mBoard->mDebug.DoTypingCheck(theKey);
   }
 
-  if (mId != static_cast<int>(Dialogs::DIALOG_ALMANAC)) {
-    if (theKey == KeyCode::KEYCODE_SPACE || theKey == KeyCode::KEYCODE_RETURN || static_cast<int>(theKey) == 'y' || static_cast<int>(theKey) == 'Y') {
-      Dialog::ButtonDepress(Dialog::ID_YES);
-    } else if ((theKey == KeyCode::KEYCODE_ESCAPE || static_cast<int>(theKey) == 'n' || static_cast<int>(theKey) == 'N') && mLawnNoButton) {
-      Dialog::ButtonDepress(Dialog::ID_NO);
-    }
+  const auto aChar = static_cast<int>(theKey);
+  if (mLawnYesButton && (theKey == KeyCode::KEYCODE_SPACE || theKey == KeyCode::KEYCODE_RETURN || aChar == 'y' || aChar == 'Y')) {
+    ButtonDepress(ID_YES);
+  } else if (mLawnNoButton && (theKey == KeyCode::KEYCODE_ESCAPE || aChar == 'n' || aChar == 'N')) {
+    ButtonDepress(ID_NO);
   }
 }
 
@@ -393,7 +380,7 @@ void ReanimationWidget::Update() {
 
 GameOverDialog::GameOverDialog(LawnApp *theApp, const std::string &theMessage, bool theShowChallengeName)
     : LawnDialog(
-          theApp, static_cast<int>(Dialogs::DIALOG_GAME_OVER), true, "[GAME_OVER]", theMessage, "", Dialog::BUTTONS_FOOTER) {
+          theApp, true, "[GAME_OVER]", theMessage, "", Dialog::BUTTONS_FOOTER) {
   mLawnYesButton->SetLabel("[TRY_AGAIN]");
   if (theShowChallengeName) {
     mDialogHeader = TodStringTranslate(mApp->GetCurrentChallengeDef().mChallengeName);
@@ -417,7 +404,7 @@ GameOverDialog::~GameOverDialog() = default;
 
 void GameOverDialog::ButtonDepress(int theId) {
   if (theId == 1) {
-    mApp->KillDialog(static_cast<int>(Dialogs::DIALOG_GAME_OVER));
+    mApp->KillDialog(this);
     mApp->KillBoard();
     if (mApp->IsSurvivalMode()) {
       mApp->ShowChallengeScreen(ChallengePage::CHALLENGE_PAGE_SURVIVAL);
@@ -429,7 +416,7 @@ void GameOverDialog::ButtonDepress(int theId) {
       mApp->ShowChallengeScreen(ChallengePage::CHALLENGE_PAGE_CHALLENGE);
     }
   } else if (theId == Dialog::ID_FOOTER) {
-    mApp->KillDialog(static_cast<int>(Dialogs::DIALOG_GAME_OVER));
+    mApp->KillDialog(this);
     mApp->EndLevel();
   }
 }

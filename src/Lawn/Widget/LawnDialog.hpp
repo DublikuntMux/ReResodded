@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <memory>
 #include <string>
 
@@ -46,16 +47,16 @@ public:
 class LawnDialog : public Sexy::Dialog {
 public:
   LawnApp *mApp;
-  int mButtonDelay = -1;
   std::unique_ptr<ReanimationWidget> mReanimation;
   bool mDrawStandardBack = true;
   std::unique_ptr<LawnStoneButton> mLawnYesButton;
   std::unique_ptr<LawnStoneButton> mLawnNoButton;
   bool mTallBottom = false;
   bool mVerticalCenterText = true;
+  bool mPauseGame = true;
+  bool mAllowBoardTyping = false;
 
   LawnDialog(LawnApp *theApp,
-             int theId,
              bool theIsModal,
              const std::string &theDialogHeader,
              const std::string &theDialogLines,
@@ -66,10 +67,8 @@ public:
   int GetLeft();
   int GetWidth();
   int GetTop();
-  virtual void SetButtonDelay(int theDelay);
   void Update() override;
   void ButtonPress(int theId) override;
-  void ButtonDepress(int theId) override;
   virtual void CheckboxChecked(int theId, bool theChecked);
   void KeyDown(Sexy::KeyCode theKey) override;
   void AddedToManager(Sexy::WidgetManager *theWidgetManager) override;
@@ -77,13 +76,19 @@ public:
   void Resize(int theX, int theY, int theWidth, int theHeight) override;
   void Draw(Sexy::Graphics *g) override;
   void CalcSize(int theExtraX, int theExtraY);
+  void SetResultHandler(std::function<void(int)> theHandler);
+
+protected:
+  void OnDialogResult(int theResult) override;
 
 private:
+  std::function<void(int)> mResultHandler;
   Sexy::Point CalcRequiredSize(int theExtraX, int theExtraY);
 };
 
 class GameOverDialog : public LawnDialog {
 public:
+  static constexpr Sexy::DialogKey KEY{};
   std::unique_ptr<Sexy::DialogButton> mMenuButton;
 
   GameOverDialog(LawnApp *theApp, const std::string &theMessage, bool theShowChallengeName);

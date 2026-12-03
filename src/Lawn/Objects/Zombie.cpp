@@ -257,7 +257,7 @@ float Zombie::ZombieTargetLeadX(float theTime) {
   }
 
   Rect const aZombieRect = GetZombieRect();
-  float const aCurrentPosX = aZombieRect.mX + aZombieRect.mWidth / 2.0f;
+  float const aCurrentPosX = static_cast<float>(aZombieRect.mX + aZombieRect.mWidth / 2);
   float const aDisplacementX = aSpeed * theTime;
   return aCurrentPosX - aDisplacementX;
 }

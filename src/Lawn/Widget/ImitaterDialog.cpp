@@ -20,12 +20,12 @@ using namespace Sexy;
 
 ImitaterDialog::ImitaterDialog(LawnApp *theApp)
     : LawnDialog(theApp,
-                 static_cast<int>(Dialogs::DIALOG_IMITATER),
                  true,
                  "[CHOOSE_SEED_TO_COPY]",
                  "",
                  "[DIALOG_BUTTON_OK]",
                  Dialog::BUTTONS_YES_NO) {
+  mPauseGame = false;
   CalcSize(IMITATER_DIALOG_WIDTH - mWidth, IMITATER_DIALOG_HEIGHT - mHeight);
   mToolTip = std::make_unique<ToolTipWidget>();
   mClip = false;
@@ -139,7 +139,7 @@ void ImitaterDialog::MouseDown(int x, int y, int theClickCount) {
       aImitater.mY = aSeedChooser->mImitaterButton->mY;
       aSeedChooser->ClickedSeedInChooser(aImitater);
       aSeedChooser->UpdateImitaterButton();
-      mApp->KillDialog(mId);
+      mApp->KillDialog(this);
     }
   } else {
     LawnDialog::MouseDown(x, y, theClickCount);

@@ -1268,9 +1268,9 @@ void CutScene::UpdateZombiesWon() {
       int const aFlagsCompleted = mBoard->mCompletion.GetSurvivalFlagsCompleted();
       std::string const aFlagsStr = LawnApp::Pluralize(aFlagsCompleted, "[ONE_FLAG]", "[COUNT_FLAGS]");
       std::string const aStr = TodReplaceString("[SURVIVAL_DEATH_MESSAGE]", "{FLAGS}", aFlagsStr);
-      mApp->AddDialog(static_cast<int>(Dialogs::DIALOG_GAME_OVER), std::make_unique<GameOverDialog>(mApp, aStr, true));
+      mApp->AddDialog(std::make_unique<GameOverDialog>(mApp, aStr, true), &GameOverDialog::KEY);
     } else {
-      mApp->AddDialog(static_cast<int>(Dialogs::DIALOG_GAME_OVER), std::make_unique<GameOverDialog>(mApp, "", false));
+      mApp->AddDialog(std::make_unique<GameOverDialog>(mApp, "", false), &GameOverDialog::KEY);
     }
   }
 }
@@ -1338,8 +1338,8 @@ void CutScene::AdvanceCrazyDaveDialog(bool theJustSkipping) const {
     int const aNumPackets = mApp->mPlayerInfo->mPurchases[static_cast<int>(StoreItem::STORE_ITEM_PACKET_UPGRADE)];
     std::string const aBodyString = TodReplaceNumberString("[UPGRADE_DIALOG_BODY]", "{SLOTS}", aNumPackets + 1);
     std::string const aAmountString = LawnApp::GetMoneyString(aCost);
-    Dialog *aDialog = mApp->DoDialog(static_cast<int>(Dialogs::DIALOG_PURCHASE_PACKET_SLOT), true, aAmountString, aBodyString, "",
-                                     Dialog::BUTTONS_YES_NO);
+    auto *aDialog = mApp->ShowDialog(aAmountString, aBodyString, "", Dialog::BUTTONS_YES_NO,
+                                     {.mKey = &LawnApp::PACKET_SLOT_DIALOG, .mPauseGame = false});
     aDialog->mX += 120;
     aDialog->mY += 130;
     mBoard->mBank.ShowCoinBank(100);
@@ -1393,7 +1393,7 @@ void CutScene::KeyDown(KeyCode theKey) {
       mApp->PlaySample(SOUND_PAUSE);
       mApp->mMusic->GameMusicPause(true);
 
-      int const aResult = mApp->LawnMessageBox(static_cast<int>(Dialogs::DIALOG_MESSAGE), "[UPSELL_PAUSE_HEADER]", "[UPSELL_PAUSE_BODY]",
+      int const aResult = mApp->LawnMessageBox("[UPSELL_PAUSE_HEADER]", "[UPSELL_PAUSE_BODY]",
                                                "[UPSELL_RESUME_BUTTON]", "[MAIN_MENU_BUTTON]", Dialog::BUTTONS_YES_NO);
       if (aResult == Dialog::ID_NO) {
         mApp->KillCreditScreen();

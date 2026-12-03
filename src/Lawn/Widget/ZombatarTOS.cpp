@@ -19,7 +19,7 @@
 
 using namespace Sexy;
 
-ZombatarTOS::ZombatarTOS(LawnApp *theApp) : LawnDialog(theApp, static_cast<int>(Dialogs::DIALOG_ZOMBATAR_TOS), true, "[ZOMBATAR_TOS_HEADER]", "", "", BUTTONS_NONE) {
+ZombatarTOS::ZombatarTOS(LawnApp *theApp) : LawnDialog(theApp, true, "[ZOMBATAR_TOS_HEADER]", "", "", BUTTONS_NONE) {
 
   TodLoadResources("DelayLoad_Zombatar");
   mTOSSlider = std::make_unique<Slider>(IMAGE_ZOMBATAR_TOS_SLIDER, IMAGE_ZOMBATAR_TOS_SLIDER_THUMB, ZombatarTOS::ZOMBATAR_TOS_SLIDER, this);
@@ -80,13 +80,19 @@ void ZombatarTOS::ButtonPress(int /*theId*/, int /*theClickCount*/) {
   mApp->PlaySample(Sexy::SOUND_BUTTONCLICK);
 }
 
+void ZombatarTOS::KeyDown(KeyCode theKey) {
+  if (theKey == KeyCode::KEYCODE_ESCAPE || theKey == KeyCode::KEYCODE_RETURN || theKey == KeyCode::KEYCODE_SPACE) {
+    ButtonDepress(ZOMBATAR_TOS_BACK);
+  }
+}
+
 void ZombatarTOS::ButtonDepress(int theId) {
   switch (theId) {
   case ZombatarTOS::ZOMBATAR_TOS_BACK:
-    mApp->KillDialog(mId);
+    mApp->KillDialog(this);
     break;
   case ZombatarTOS::ZOMBATAR_TOS_ACCEPT:
-    mApp->KillDialog(mId);
+    mApp->KillDialog(this);
     mApp->mGameSelector->ShowZombatar();
     mApp->mPlayerInfo->mAcceptedZombatarTOS = true;
     break;

@@ -22,7 +22,7 @@
 using namespace Sexy;
 
 SettingsDialog::SettingsDialog(LawnApp *theApp)
-    : LawnDialog(theApp, static_cast<int>(Dialogs::DIALOG_SETTINGS), true, "[SETTINGS_HEADER]", "", "", BUTTONS_NONE) {
+    : LawnDialog(theApp, true, "[SETTINGS_HEADER]", "", "", BUTTONS_NONE) {
   mFullscreenCheckbox = MakeNewCheckbox(SETTINGS_FULLSCREEN, this, !theApp->mIsWindowed);
   mVSyncCheckbox = MakeNewCheckbox(SETTINGS_VSYNC, this, theApp->mWaitForVSync);
   mSaveFileButton = MakeButton(SETTINGS_OPEN_SAVE_FOLDER, this, "[SETTINGS_OPEN_USERDATA_FOLDER]");
@@ -70,17 +70,23 @@ void SettingsDialog::Resize(int theX, int theY, int theWidth, int theHeight) {
   mApplyButton->Resize(mWidth - SIDE_PADDING - BACK_BUTTON_WIDTH, mHeight - 89, BACK_BUTTON_WIDTH, 46);
 }
 
+void SettingsDialog::KeyDown(KeyCode theKey) {
+  if (theKey == KeyCode::KEYCODE_ESCAPE || theKey == KeyCode::KEYCODE_RETURN || theKey == KeyCode::KEYCODE_SPACE) {
+    ButtonDepress(SETTINGS_BACK);
+  }
+}
+
 void SettingsDialog::ButtonDepress(int theId) {
   switch (theId) {
   case SettingsDialog::SETTINGS_BACK: {
-    mApp->KillDialog(mId);
+    mApp->KillDialog(this);
     break;
   }
   case SettingsDialog::SETTINGS_OPEN_SAVE_FOLDER: {
     std::string aSaveFileFolder = GetAppDataFolder();
     if (!Sexy::Platform::OpenFolderInFileManager(aSaveFileFolder)) {
       std::string const aFailString = std::format("Couldn't open the folder on this platform.\nThe path is: \n{}", aSaveFileFolder);
-      mApp->DoDialog(static_cast<int>(Dialogs::DIALOG_INFO), true, "Failed", aFailString, "OK", Dialog::BUTTONS_FOOTER);
+      mApp->ShowDialog("Failed", aFailString, "OK", Dialog::BUTTONS_FOOTER);
     }
     break;
   }
@@ -98,17 +104,17 @@ void SettingsDialog::CheckboxChecked(int theId, bool theChecked) {
       mVSyncCheckbox->SetChecked(!theChecked, false);
       std::string const aFailString = std::format("V-Sync couldn't be toggled {}\n\nYour video card does not\nmeet the minimum requirements\nfor this feature.",
                                                   (theChecked ? "on" : "off"));
-      mApp->DoDialog(static_cast<int>(Dialogs::DIALOG_INFO), true, "Failed", aFailString, "OK", Dialog::BUTTONS_FOOTER);
+      mApp->ShowDialog("Failed", aFailString, "OK", Dialog::BUTTONS_FOOTER);
     }
   } break;
   case SettingsDialog::SETTINGS_FULLSCREEN:
     if (!theChecked && mApp->mForceFullscreen) {
-      mApp->DoDialog(static_cast<int>(Dialogs::DIALOG_COLORDEPTH_EXP), true, "No Windowed Mode",
-                     "Windowed mode is only available if your desktop was running in either\n"
-                     "16 bit or 32 bit color mode when you started the game.\n\n"
-                     "If you'd like to run in Windowed mode then you need to quit the game and switch your "
-                     "desktop to 16 or 32 bit color mode.",
-                     "OK", Dialog::BUTTONS_FOOTER);
+      mApp->ShowDialog("No Windowed Mode",
+                       "Windowed mode is only available if your desktop was running in either\n"
+                       "16 bit or 32 bit color mode when you started the game.\n\n"
+                       "If you'd like to run in Windowed mode then you need to quit the game and switch your "
+                       "desktop to 16 or 32 bit color mode.",
+                       "OK", Dialog::BUTTONS_FOOTER);
 
       mFullscreenCheckbox->SetChecked(true, false);
     } else {

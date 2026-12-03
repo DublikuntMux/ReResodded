@@ -38,6 +38,8 @@ private:
   static constexpr int ALMANAC_BUTTON_INDEX = 3;
 
 public:
+  static constexpr Sexy::DialogKey KEY{};
+
   std::unique_ptr<GameButton> mCloseButton;
   std::unique_ptr<GameButton> mIndexButton;
   std::unique_ptr<GameButton> mPlantButton;

@@ -86,7 +86,7 @@
 	<ParticleDuration>80</ParticleDuration>
 	<SystemAlpha>1,90 0,100</SystemAlpha>
 	<ParticleScale>.8</ParticleScale>
-	<Image>IMAGE_REANIM_zOMBIE_ZAMBONI_BRUSH</Image>
+	<Image>IMAGE_REANIM_ZOMBIE_ZAMBONI_BRUSH</Image>
   <EmitterOffsetX>100</EmitterOffsetX>
 	<LaunchAngle>[130 200]</LaunchAngle>
 	<LaunchSpeed>800.0</LaunchSpeed>

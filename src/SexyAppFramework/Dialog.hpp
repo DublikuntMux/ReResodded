@@ -14,6 +14,10 @@ namespace Sexy {
 class ButtonWidget;
 class DialogButton;
 class Font;
+class SexyAppBase;
+
+// Declare a static key for a dialog that can be found or replaced by its caller.
+struct DialogKey {};
 
 class Dialog : public ButtonListenerWidget {
 public:
@@ -58,9 +62,7 @@ public:
   bool mDragging = false;
   int mDragMouseX = 0;
   int mDragMouseY = 0;
-  int mId;
   bool mIsModal;
-  int mResult = 0x7FFFFFFF;
 
   int mButtonHorzSpacing = 8;
   int mButtonSidePadding = 0;
@@ -69,7 +71,6 @@ public:
 
   Dialog(Image *theComponentImage,
          Image *theButtonComponentImage,
-         int theId,
          bool theIsModal,
          std::string theDialogHeader,
          std::string theDialogLines,
@@ -107,9 +108,27 @@ public:
   virtual bool IsModal();
   virtual int WaitForResult(bool theAutoKill);
 
-  void ButtonPress(int theId) override;
   void ButtonDepress(int theId) override;
   void ButtonDownTick(int theId) override;
+
+protected:
+  void SetResult(int theResult);
+  virtual void OnDialogResult(int theResult);
+
+private:
+  friend class SexyAppBase;
+
+  static constexpr int RESULT_PENDING = -1;
+  int mResult = RESULT_PENDING;
+  const DialogKey *mKey = nullptr;
+
+  struct WaitState {
+    int mResult;
+    bool mClosed = false;
+  };
+  std::shared_ptr<WaitState> mWaitState;
+
+  void MarkClosed();
 };
 
 } // namespace Sexy

@@ -40,6 +40,7 @@
 #include "Widget/AchievementsWidget.hpp"
 #include "Widget/AlmanacDialog.hpp"
 #include "Widget/GameButton.hpp"
+#include "Widget/NewUserDialog.hpp"
 #include "Widget/StatsHouseWidget.hpp"
 #include "Widget/StoreScreen.hpp"
 #include "Widget/ZombatarWidget.hpp"
@@ -235,7 +236,7 @@ void GameSelector::CreateLeafReanim() {
 void GameSelector::ShowUpdateNotice() const {
   std::string const aDialogText =
       StrFormat(TodStringTranslate("[UPDATE_OUTDATED_MESSAGE]").c_str(), LawnApp::gVersion.ToString().c_str(), UpdateChecker::gLatestVersion.ToString().c_str());
-  mApp->DoDialog(static_cast<int>(Dialogs::DIALOG_VERSION_NOTICE), true, "[UPDATE_OUTDATED_HEADER]", aDialogText, "[DIALOG_BUTTON_OK]", Dialog::BUTTONS_FOOTER);
+  mApp->ShowDialog("[UPDATE_OUTDATED_HEADER]", aDialogText, "[DIALOG_BUTTON_OK]", Dialog::BUTTONS_FOOTER);
 }
 
 GameSelector::~GameSelector() = default;
@@ -330,10 +331,10 @@ void GameSelector::SyncProfile(bool theShowLoading) {
   if (theShowLoading) {
     mLoading = true;
 
-    mApp->DoDialog(static_cast<int>(Dialogs::DIALOG_MESSAGE), true, "Loading...", "", "", Dialog::BUTTONS_NONE);
+    auto *aLoadingDialog = mApp->ShowDialog("Loading...", "", "", Dialog::BUTTONS_NONE);
     mApp->DrawDirtyStuff();
     mApp->PreloadForUser();
-    mApp->KillDialog(static_cast<int>(Dialogs::DIALOG_MESSAGE));
+    mApp->KillDialog(aLoadingDialog);
 
     mLoading = false;
   }
@@ -404,7 +405,7 @@ void GameSelector::SyncProfile(bool theShowLoading) {
 }
 
 void GameSelector::Draw(Graphics *g) {
-  if (mApp->GetDialog(static_cast<int>(Dialogs::DIALOG_STORE)) || mApp->GetDialog(static_cast<int>(Dialogs::DIALOG_ALMANAC))) {
+  if (mApp->GetDialog(StoreScreen::KEY) || mApp->GetDialog(AlmanacDialog::KEY)) {
     return;
   }
 
@@ -611,7 +612,7 @@ void GameSelector::DrawTrophy(Graphics *g) const {
 void GameSelector::UpdateTooltip() const {
   mToolTip->mVisible = false;
   mToolTip->Update();
-  if (!mHasFocus || mSlideCounter > 0 || mApp->GetDialog(static_cast<int>(Dialogs::DIALOG_MESSAGE))) {
+  if (!mHasFocus || mSlideCounter > 0 || mLoading) {
     return;
   }
 
@@ -788,7 +789,7 @@ void GameSelector::UpdateSelectorState(Reanimation &theSelectorReanim) {
     }
     break;
   case SelectorAnimState::SELECTOR_NEW_USER:
-    if (mApp->GetDialog(static_cast<int>(Dialogs::DIALOG_CREATEUSER)) == nullptr) {
+    if (mApp->GetDialog(NewUserDialog::CREATE_KEY) == nullptr) {
       theSelectorReanim.PlayReanim("anim_sign", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 0, 30.0f);
       mSelectorState = SelectorAnimState::SELECTOR_SHOW_SIGN;
     }
@@ -846,12 +847,12 @@ void GameSelector::FinishOpening(Reanimation &theSelectorReanim) {
   if (mApp->mPlayerInfo && mApp->mPlayerInfo->mNeedsMessageOnGameSelector) {
     mApp->mPlayerInfo->mNeedsMessageOnGameSelector = false;
     mApp->WriteCurrentUserConfig();
-    mApp->LawnMessageBox(static_cast<int>(Dialogs::DIALOG_MESSAGE),
-                         "[ADVENTURE_COMPLETE_HEADER]",
-                         "[ADVENTURE_COMPLETE_BODY]",
-                         "[DIALOG_BUTTON_OK]",
-                         "",
-                         Dialog::BUTTONS_FOOTER);
+    mApp->LawnMessageBox(
+        "[ADVENTURE_COMPLETE_HEADER]",
+        "[ADVENTURE_COMPLETE_BODY]",
+        "[DIALOG_BUTTON_OK]",
+        "",
+        Dialog::BUTTONS_FOOTER);
   }
 }
 
@@ -1161,12 +1162,12 @@ void GameSelector::ButtonPress(int theId, int /*theClickCount*/) {
 
 void GameSelector::ClickedAdventure() {
   if (mApp->IsTrialStageLocked() && (mLevel >= 25 || mApp->HasFinishedAdventure())) {
-    if (mApp->LawnMessageBox(static_cast<int>(Dialogs::DIALOG_MESSAGE),
-                             "[REPLAY_LEVEL_HEADER]",
-                             "[REPLAY_LEVEL_BODY]",
-                             "[DIALOG_BUTTON_YES]",
-                             "[DIALOG_BUTTON_NO]",
-                             Dialog::BUTTONS_YES_NO) == Dialog::ID_NO) {
+    if (mApp->LawnMessageBox(
+            "[REPLAY_LEVEL_HEADER]",
+            "[REPLAY_LEVEL_BODY]",
+            "[DIALOG_BUTTON_YES]",
+            "[DIALOG_BUTTON_NO]",
+            Dialog::BUTTONS_YES_NO) == Dialog::ID_NO) {
       return;
     }
 
@@ -1211,30 +1212,30 @@ bool GameSelector::ShouldDoZenTuturialBeforeAdventure() const {
 
 void GameSelector::ButtonDepress(int theId) {
   if (theId == GameSelector::GAME_SELECTOR_MINIGAME && mMinigamesLocked) {
-    mApp->LawnMessageBox(static_cast<int>(Dialogs::DIALOG_MESSAGE),
-                         "[MODE_LOCKED]",
-                         "[MINIGAME_LOCKED_MESSAGE]",
-                         "[DIALOG_BUTTON_OK]",
-                         "",
-                         Dialog::BUTTONS_FOOTER);
+    mApp->LawnMessageBox(
+        "[MODE_LOCKED]",
+        "[MINIGAME_LOCKED_MESSAGE]",
+        "[DIALOG_BUTTON_OK]",
+        "",
+        Dialog::BUTTONS_FOOTER);
     return;
   }
   if (theId == GameSelector::GAME_SELECTOR_PUZZLE && mPuzzleLocked) {
-    mApp->LawnMessageBox(static_cast<int>(Dialogs::DIALOG_MESSAGE),
-                         "[MODE_LOCKED]",
-                         "[PUZZLE_LOCKED_MESSAGE]",
-                         "[DIALOG_BUTTON_OK]",
-                         "",
-                         Dialog::BUTTONS_FOOTER);
+    mApp->LawnMessageBox(
+        "[MODE_LOCKED]",
+        "[PUZZLE_LOCKED_MESSAGE]",
+        "[DIALOG_BUTTON_OK]",
+        "",
+        Dialog::BUTTONS_FOOTER);
     return;
   }
   if (theId == GameSelector::GAME_SELECTOR_SURVIVAL && mSurvivalLocked) {
-    mApp->LawnMessageBox(static_cast<int>(Dialogs::DIALOG_MESSAGE),
-                         "[MODE_LOCKED]",
-                         "[SURVIVAL_LOCKED_MESSAGE]",
-                         "[DIALOG_BUTTON_OK]",
-                         "",
-                         Dialog::BUTTONS_FOOTER);
+    mApp->LawnMessageBox(
+        "[MODE_LOCKED]",
+        "[SURVIVAL_LOCKED_MESSAGE]",
+        "[DIALOG_BUTTON_OK]",
+        "",
+        Dialog::BUTTONS_FOOTER);
     return;
   }
 

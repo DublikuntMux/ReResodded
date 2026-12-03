@@ -165,7 +165,6 @@ void DrawZombieRowIcon(Graphics *g, LawnApp &theApp, ZombieType theZombieType, c
 
 TrashStatsDialog::TrashStatsDialog(LawnApp *theApp, TrashStatsMode theMode)
     : LawnDialog(theApp,
-                 static_cast<int>(Dialogs::DIALOG_STATS_BREAKDOWN),
                  true,
                  theMode == TrashStatsMode::ZOMBIES_KILLED ? "[STATS_ZOMBIE_CAN_TITLE]" : "[STATS_PLANT_CAN_TITLE]",
                  "",
@@ -412,10 +411,9 @@ void TrashStatsDialog::ButtonDepress(int theId) {
   LawnDialog::ButtonDepress(theId);
 }
 
-void TrashStatsDialog::CloseDialog() const {
-  int const aDialogId = mId;
+void TrashStatsDialog::CloseDialog() {
   LawnApp *aApp = mApp;
-  aApp->KillDialog(aDialogId);
+  aApp->KillDialog(this);
   if (aApp->mGameSelector && aApp->mGameSelector->mStatsHouseWidget) {
     aApp->mWidgetManager->SetFocus(aApp->mGameSelector->mStatsHouseWidget.get());
   }

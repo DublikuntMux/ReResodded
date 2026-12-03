@@ -152,17 +152,16 @@ bool Starfruit::FindTarget() {
           aZombieRect.mX += 10;
         }
 
-        float const aProjectileTime = Distance2D(aCenterStarX, aCenterStarY, aZombieRect.mX + aZombieRect.mWidth / 2.0f,
-                                                 aZombieRect.mY + aZombieRect.mHeight / 2.0f) /
-                                      3.33f;
-        int const aZombieHitX = static_cast<int>(aZombie->ZombieTargetLeadX(aProjectileTime) - aZombieRect.mWidth / 2.0f);
+        const int aHalfWidth = aZombieRect.mWidth / 2;
+        const int aCenterZombieY = aZombieRect.mY + aZombieRect.mHeight / 2;
+        const float aProjectileTime = Distance2D(aCenterStarX, aCenterStarY, aZombieRect.mX + aHalfWidth, aCenterZombieY) / 3.33f;
+        const int aZombieHitX = static_cast<int>(aZombie->ZombieTargetLeadX(aProjectileTime) - aHalfWidth);
         if ((aZombieHitX + aZombieRect.mWidth > aCenterStarX) && (aZombieHitX < aCenterStarX)) {
           return true;
         }
 
-        float const aCenterZombieX = aZombieHitX + aZombieRect.mWidth / 2.0f;
-        float const aCenterZombieY = aZombieRect.mY + aZombieRect.mHeight / 2.0f;
-        float const aAngle = RadiansToDegrees(std::atan2(aCenterZombieY - aCenterStarY, aCenterZombieX - aCenterStarX));
+        const int aCenterZombieX = aZombieHitX + aHalfWidth;
+        const float aAngle = static_cast<float>(RadiansToDegrees(std::atan2(aCenterZombieY - aCenterStarY, aCenterZombieX - aCenterStarX)));
         if (abs(aZombie->mRow - mRow) < 2) {
           if ((aAngle > 20.0f && aAngle < 40.0f) || (aAngle < -25.0f && aAngle > -45.0f)) {
             return true;

@@ -34,7 +34,6 @@ static constexpr auto DIALOG_COLORS = std::to_array<std::array<int, 3>>({
 
 Dialog::Dialog(Image *theComponentImage,
                Image *theButtonComponentImage,
-               int theId,
                bool theIsModal,
                std::string theDialogHeader,
                std::string theDialogLines,
@@ -42,7 +41,7 @@ Dialog::Dialog(Image *theComponentImage,
                int theButtonMode)
     : mComponentImage(theComponentImage), mDialogHeader(std::move(theDialogHeader)), mDialogFooter(std::move(theDialogFooter)),
       mDialogLines(std::move(theDialogLines)), mButtonMode(theButtonMode),
-      mButtonHeight(theButtonComponentImage == nullptr ? 24 : theButtonComponentImage->mHeight), mId(theId),
+      mButtonHeight(theButtonComponentImage == nullptr ? 24 : theButtonComponentImage->mHeight),
       mIsModal(theIsModal) {
 
   if ((mButtonMode == BUTTONS_YES_NO) || (mButtonMode == BUTTONS_OK_CANCEL)) {
@@ -348,27 +347,51 @@ bool Dialog::IsModal() {
 }
 
 int Dialog::WaitForResult(bool theAutoKill) {
-  while (gSexyAppBase->UpdateAppStep(nullptr) && (mWidgetManager != nullptr) && (mResult == 0x7FFFFFFF)) {
-    ;
+  if (mWidgetManager == nullptr) {
+    return mResult == RESULT_PENDING ? 0 : mResult;
   }
 
-  if (theAutoKill) {
-    gSexyAppBase->KillDialog(mId);
+  if (!mWaitState) {
+    mWaitState = std::make_shared<WaitState>(WaitState{mResult});
+  }
+  // A nested update can close and destroy the dialog before it returns.
+  const auto aWaitState = mWaitState;
+  auto *const anApp = mWidgetManager->mApp;
+  while (aWaitState->mResult == RESULT_PENDING && anApp->UpdateAppStep(nullptr)) {
   }
 
-  return mResult;
+  if (theAutoKill && !aWaitState->mClosed) {
+    anApp->KillDialog(this);
+  }
+  return aWaitState->mResult == RESULT_PENDING ? 0 : aWaitState->mResult;
 }
 
-void Dialog::ButtonPress(int theId) {
-  if ((theId == ID_YES) || (theId == ID_NO)) {
-    gSexyAppBase->DialogButtonPress(mId, theId);
+void Dialog::SetResult(int theResult) {
+  mResult = theResult;
+  if (mWaitState) {
+    mWaitState->mResult = theResult;
+  }
+}
+
+void Dialog::MarkClosed() {
+  if (mResult == RESULT_PENDING) {
+    SetResult(0);
+  }
+  if (mWaitState) {
+    mWaitState->mClosed = true;
+  }
+}
+
+void Dialog::OnDialogResult(int theResult) {
+  SetResult(theResult);
+  if (mWidgetManager) {
+    mWidgetManager->mApp->KillDialog(this);
   }
 }
 
 void Dialog::ButtonDepress(int theId) {
-  if ((theId == ID_YES) || (theId == ID_NO)) {
-    mResult = theId;
-    gSexyAppBase->DialogButtonDepress(mId, theId);
+  if (mWidgetManager && (theId == ID_YES || theId == ID_NO)) {
+    OnDialogResult(theId);
   }
 }
 

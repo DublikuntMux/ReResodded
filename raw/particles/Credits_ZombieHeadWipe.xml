@@ -8,7 +8,7 @@
 	<EmitterType>CircleEvenSpacing</EmitterType>
 	<ParticleDuration>80</ParticleDuration>
 	<SystemDuration>200</SystemDuration>
-	<Image>IMAGE_ZombieHead</Image>
+	<Image>IMAGE_ZOMBIEHEAD</Image>
 	<Field>
 	  <FieldType>Away</FieldType>
 	  <X>200 1500</X>
@@ -28,7 +28,7 @@
 	<EmitterType>CircleEvenSpacing</EmitterType>
 	<ParticleDuration>80</ParticleDuration>
 	<SystemDuration>200</SystemDuration>
-	<Image>IMAGE_ZombieHead</Image>
+	<Image>IMAGE_ZOMBIEHEAD</Image>
 	<Field>
 	  <FieldType>Away</FieldType>
 	  <X>200 1500</X>

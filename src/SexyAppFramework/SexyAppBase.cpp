@@ -163,12 +163,7 @@ SexyAppBase::~SexyAppBase() {
   // Free any remaining queued SDL_EVENT_TEXT_INPUT strings
   mDeferredMessages.clear();
 
-  for (auto &aDialog : mDialogMap) {
-    mWidgetManager->RemoveWidget(aDialog.second.get());
-    aDialog.second.reset();
-  }
-  mDialogMap.clear();
-  mDialogList.clear();
+  CloseAllDialogs();
   mSafeDeleteList.clear();
 
   // Everything below must be released in this order, before SDL itself shuts down.
@@ -225,56 +220,30 @@ bool SexyAppBase::AppCanRestore() {
   return !mIsDisabled;
 }
 
-std::unique_ptr<Dialog> SexyAppBase::NewDialog(int theDialogId, bool theIsModal, const std::string &theDialogHeader,
-                                               const std::string &theDialogLines, const std::string &theDialogFooter, int theButtonMode) {
-  return std::make_unique<Dialog>(nullptr, nullptr, theDialogId, theIsModal, theDialogHeader, theDialogLines, theDialogFooter, theButtonMode);
-}
-
-Dialog *SexyAppBase::DoDialog(int theDialogId, bool theIsModal, const std::string &theDialogHeader,
-                              const std::string &theDialogLines, const std::string &theDialogFooter, int theButtonMode) {
-  KillDialog(theDialogId);
-
-  std::unique_ptr<Dialog> aNewDialog = NewDialog(theDialogId, theIsModal, theDialogHeader, theDialogLines, theDialogFooter, theButtonMode);
-  Dialog *aDialog = aNewDialog.get();
-
-  AddDialog(theDialogId, std::move(aNewDialog));
-
-  return aDialog;
-}
-
-Dialog *SexyAppBase::GetDialog(int theDialogId) {
-  auto const anItr = mDialogMap.find(theDialogId);
-
-  if (anItr != mDialogMap.end()) {
-    return anItr->second.get();
+Dialog *SexyAppBase::GetDialog(const DialogKey &theKey) const {
+  for (const auto &aDialog : mDialogList) {
+    if (aDialog->mKey == &theKey) {
+      return aDialog.get();
+    }
   }
-
   return nullptr;
 }
 
-bool SexyAppBase::KillDialog(int theDialogId) {
-  auto const anItr = mDialogMap.find(theDialogId);
-  if (anItr == mDialogMap.end()) {
+bool SexyAppBase::KillDialog(const DialogKey &theKey) {
+  return KillDialog(GetDialog(theKey));
+}
+
+bool SexyAppBase::KillDialog(Dialog *theDialog) {
+  auto const anItr = std::ranges::find(mDialogList, theDialog, &std::unique_ptr<Dialog>::get);
+  if (anItr == mDialogList.end()) {
     return false;
   }
 
-  std::unique_ptr<Dialog> aDialog = std::move(anItr->second);
-
-  // set the result to something else so DoMainLoop knows that the dialog is gone
-  // in case nobody else sets mResult
-  if (aDialog->mResult == -1) {
-    aDialog->mResult = 0;
-  }
-
-  auto const aListItr = std::ranges::find(mDialogList, aDialog.get());
-  if (aListItr != mDialogList.end()) {
-    mDialogList.erase(aListItr);
-  }
-
-  mDialogMap.erase(anItr);
+  auto aDialog = std::move(*anItr);
+  mDialogList.erase(anItr);
+  aDialog->MarkClosed();
 
   mWidgetManager->RemoveWidget(aDialog.get());
-
   if (aDialog->IsModal()) {
     ModalClose();
     mWidgetManager->RemoveBaseModal(aDialog.get());
@@ -284,27 +253,29 @@ bool SexyAppBase::KillDialog(int theDialogId) {
   return true;
 }
 
-bool SexyAppBase::KillDialog(Dialog *theDialog) {
-  return KillDialog(theDialog->mId);
+int SexyAppBase::GetDialogCount() const {
+  return static_cast<int>(mDialogList.size());
 }
 
-int SexyAppBase::GetDialogCount() {
-  return static_cast<int>(mDialogMap.size());
+void SexyAppBase::CloseAllDialogs() {
+  while (!mDialogList.empty()) {
+    KillDialog(mDialogList.back().get());
+  }
 }
 
-void SexyAppBase::AddDialog(int theDialogId, std::unique_ptr<Dialog> theDialog) {
-  KillDialog(theDialogId);
+void SexyAppBase::AddDialog(std::unique_ptr<Dialog> theDialog, const DialogKey *theKey) {
+  if (theKey) {
+    KillDialog(*theKey);
+  }
 
   Dialog *aDialog = theDialog.get();
+  aDialog->mKey = theKey;
   if (aDialog->mWidth == 0) {
-    // Set the dialog position ourselves
     int const aWidth = mWidth / 2;
     aDialog->Resize((mWidth - aWidth) / 2, mHeight / 5, aWidth, aDialog->GetPreferredHeight(aWidth));
   }
 
-  mDialogMap[theDialogId] = std::move(theDialog);
-  mDialogList.push_back(aDialog);
-
+  mDialogList.push_back(std::move(theDialog));
   mWidgetManager->AddWidget(aDialog);
   if (aDialog->IsModal()) {
     mWidgetManager->AddBaseModal(aDialog);
@@ -312,31 +283,10 @@ void SexyAppBase::AddDialog(int theDialogId, std::unique_ptr<Dialog> theDialog) 
   }
 }
 
-void SexyAppBase::AddDialog(std::unique_ptr<Dialog> theDialog) {
-  int const anId = theDialog->mId;
-  AddDialog(anId, std::move(theDialog));
-}
-
 void SexyAppBase::ModalOpen() {
 }
 
 void SexyAppBase::ModalClose() {
-}
-
-void SexyAppBase::DialogButtonPress(int theDialogId, int theButtonId) {
-  if (theButtonId == Dialog::ID_YES) {
-    ButtonPress(2000 + theDialogId);
-  } else if (theButtonId == Dialog::ID_NO) {
-    ButtonPress(3000 + theDialogId);
-  }
-}
-
-void SexyAppBase::DialogButtonDepress(int theDialogId, int theButtonId) {
-  if (theButtonId == Dialog::ID_YES) {
-    ButtonDepress(2000 + theDialogId);
-  } else if (theButtonId == Dialog::ID_NO) {
-    ButtonDepress(3000 + theDialogId);
-  }
 }
 
 void SexyAppBase::GotFocus() {

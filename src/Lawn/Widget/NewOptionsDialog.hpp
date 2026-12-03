@@ -28,6 +28,8 @@ protected:
   static constexpr int NEW_OPTIONS_DIALOG_SETTINGS = 6;
 
 public:
+  static constexpr Sexy::DialogKey KEY{};
+
   LawnApp *mApp;
   std::unique_ptr<Sexy::Slider> mMusicVolumeSlider;
   std::unique_ptr<Sexy::Slider> mSfxVolumeSlider;

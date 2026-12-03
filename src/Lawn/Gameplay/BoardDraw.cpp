@@ -28,7 +28,9 @@
 #include "TodLib/TodCommon.hpp"
 #include "TodLib/TodDebug.hpp"
 #include "TodLib/TodParticle.hpp"
+#include "Widget/AlmanacDialog.hpp"
 #include "Widget/GameButton.hpp"
+#include "Widget/StoreScreen.hpp"
 
 using namespace Sexy;
 
@@ -48,8 +50,8 @@ void Board::UpdateLayers() {
   if (mWidgetManager) {
     mWidgetManager->MarkAllDirty();
 
-    for (auto *aDialog : mApp->mDialogList) {
-      mWidgetManager->BringToFront(aDialog);
+    for (const auto &aDialog : mApp->mDialogList) {
+      mWidgetManager->BringToFront(aDialog.get());
       aDialog->MarkDirty();
     }
   }
@@ -509,7 +511,7 @@ void Board::DrawUITop(Graphics *g) {
 }
 
 void Board::Draw(Graphics *g) {
-  if (mApp->GetDialog(static_cast<int>(Dialogs::DIALOG_STORE)) || mApp->GetDialog(static_cast<int>(Dialogs::DIALOG_ALMANAC))) {
+  if (mApp->GetDialog(StoreScreen::KEY) || mApp->GetDialog(AlmanacDialog::KEY)) {
     return;
   }
 

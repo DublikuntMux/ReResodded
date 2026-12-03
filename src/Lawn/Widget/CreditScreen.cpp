@@ -1444,7 +1444,7 @@ void CreditScreen::PauseCredits() {
   int const aDurationOnPause = static_cast<int>(mTimerSinceStart.GetDuration());
   mApp->mMusic->GameMusicPause(true);
 
-  if (mApp->LawnMessageBox(static_cast<int>(Dialogs::DIALOG_MESSAGE), "[CREDITS_PAUSE_HEADER]", "[CREDITS_PAUSE_BODY]",
+  if (mApp->LawnMessageBox("[CREDITS_PAUSE_HEADER]", "[CREDITS_PAUSE_BODY]",
                            "[CREDITS_RESUME_BUTTON]", "[MAIN_MENU_BUTTON]", Dialog::BUTTONS_YES_NO) == Dialog::ID_NO) {
     mApp->KillCreditScreen();
     mApp->DoBackToMain();

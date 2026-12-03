@@ -12,7 +12,9 @@
 #include "Objects/Plants/AllPlants.hpp"
 #include "Objects/SeedPacket.hpp"
 #include "TodLib/TodCommon.hpp"
+#include "Widget/ContinueDialog.hpp"
 #include "Widget/GameButton.hpp"
+#include "Widget/LawnDialog.hpp"
 
 using namespace Sexy;
 
@@ -245,8 +247,8 @@ bool BoardHitTest::MouseHitTestScaryPot(int x, int y, HitResult &theHitResult) {
   if (!mBoard.mApp->IsScaryPotterLevel() || mBoard.mTools.mCursorObject->mCursorType != CursorType::CURSOR_TYPE_NORMAL ||
       mBoard.mChallenge->mChallengeState == ChallengeState::STATECHALLENGE_SCARY_POTTER_MALLETING ||
       mBoard.mApp->mGameScene != GameScenes::SCENE_PLAYING ||
-      mBoard.mApp->GetDialog(static_cast<int>(Dialogs::DIALOG_GAME_OVER)) != nullptr ||
-      mBoard.mApp->GetDialog(static_cast<int>(Dialogs::DIALOG_CONTINUE)) != nullptr) {
+      mBoard.mApp->GetDialog(GameOverDialog::KEY) != nullptr ||
+      mBoard.mApp->GetDialog(ContinueDialog::KEY) != nullptr) {
     return false;
   }
 

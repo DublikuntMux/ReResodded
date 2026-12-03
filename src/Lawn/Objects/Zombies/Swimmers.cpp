@@ -62,7 +62,8 @@ void Snorkel::UpdateBehavior() {
     }
   } else if (mZombiePhase == ZombiePhase::PHASE_SNORKEL_INTO_POOL) {
     Reanimation const *aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
-    mAltitude = TodAnimateCurveFloatTime(0.0f, 1.0f, aBodyReanim->mAnimTime, 0.0f, 10.0f, TodCurves::CURVE_LINEAR);
+    const int anAnimMillis = static_cast<int>(aBodyReanim->mAnimTime * 1000.0f);
+    mAltitude = TodAnimateCurveFloat(0, 1000, anAnimMillis, 0.0f, 10.0f, TodCurves::CURVE_LINEAR);
 
     if (aBodyReanim->ShouldTriggerTimedEvent(0.83f)) {
       Reanimation *aSplashReanim =

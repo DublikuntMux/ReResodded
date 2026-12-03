@@ -27,6 +27,8 @@ private:
   static constexpr int STORE_SCREEN_NEXT = 102;
 
 public:
+  static constexpr Sexy::DialogKey KEY{};
+
   LawnApp *mApp;
   std::unique_ptr<NewLawnButton> mBackButton;
   std::unique_ptr<NewLawnButton> mPrevButton;
@@ -100,7 +102,7 @@ private:
 
   int WaitForDialog(Sexy::Dialog &theDialog);
   bool AskYesNo(const std::string &theHeader, const std::string &theBody);
-  void ShowDialog(Dialogs theDialogType, const std::string &theHeader, const std::string &theBody);
+  void ShowDialog(const std::string &theHeader, const std::string &theBody);
   void ApplyPurchase(StoreItem theStoreItem);
   void AddConsumables(StoreItem theStoreItem, int theCount) const;
   void PurchasePacketUpgrade();

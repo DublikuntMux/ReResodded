@@ -360,7 +360,7 @@ void StatsHouseWidget::MouseDown(int x, int y, int theClickCount) {
   if (aZombie || mPlantTrashBin.GetHitRect().Contains(x, y)) {
     mApp->PlaySample(SOUND_GRAVEBUTTON);
     auto aDialog = std::make_unique<TrashStatsDialog>(mApp, aZombie ? TrashStatsMode::ZOMBIES_KILLED : TrashStatsMode::PLANTS);
-    mApp->AddDialog(static_cast<int>(Dialogs::DIALOG_STATS_BREAKDOWN), std::move(aDialog));
+    mApp->AddDialog(std::move(aDialog), &TrashStatsDialog::KEY);
   }
 }
 

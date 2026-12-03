@@ -257,7 +257,7 @@ private:
   void LeaveForMainMenu();
   void ShowPortrait(int theIndexDelta);
   void ShowSubPage(int theSubPageDelta);
-  void AskToDeleteZombatar() const;
+  void AskToDeleteZombatar();
   void ClickFinished();
   void SaveNewZombatar() const;
   void ExportPortrait();

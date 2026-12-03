@@ -12,6 +12,9 @@
 
 class NewUserDialog : public LawnDialog, public Sexy::EditListener {
 public:
+  static constexpr Sexy::DialogKey CREATE_KEY{};
+  static constexpr Sexy::DialogKey RENAME_KEY{};
+
   std::unique_ptr<Sexy::EditWidget> mNameEditWidget;
 
   NewUserDialog(LawnApp *theApp, bool theIsRename);
@@ -31,4 +34,11 @@ public:
   }
   std::string GetName() const;
   void SetName(const std::string &theName) const;
+  void ShowNameError(const std::string &theHeader, const std::string &theBody);
+
+protected:
+  void OnDialogResult(int theResult) override;
+
+private:
+  const bool mIsRename;
 };

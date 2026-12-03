@@ -37,6 +37,7 @@ class SoundManager;
 class MusicInterface;
 class HTTPTransfer;
 class Dialog;
+struct DialogKey;
 class Window;
 class DebugOverlay;
 namespace Platform {
@@ -57,8 +58,7 @@ public:
 
 using WidgetSafeDeleteList = std::list<WidgetSafeDeleteInfo>;
 using ImageSet = std::set<Image *>;
-using DialogMap = std::map<int, std::unique_ptr<Dialog>>;
-using DialogList = std::list<Dialog *>;
+using DialogList = std::list<std::unique_ptr<Dialog>>;
 
 using StringSexyStringMap = std::map<std::string, std::string>;
 struct DeferredMessage {
@@ -142,7 +142,6 @@ public:
   bool mBetaValidate = false;
   std::array<uint8_t, 512> mAdd8BitMaxTable{};
   std::unique_ptr<WidgetManager> mWidgetManager;
-  DialogMap mDialogMap;
   DialogList mDialogList;
   std::thread::id mPrimaryThreadId;
   bool mSEHOccured = false;
@@ -362,12 +361,6 @@ public:
   virtual void LoadingThreadProc();
   virtual void WriteToRegistry();
   virtual void ReadFromRegistry();
-  virtual std::unique_ptr<Dialog> NewDialog(int theDialogId,
-                                            bool theIsModal,
-                                            const std::string &theDialogHeader,
-                                            const std::string &theDialogLines,
-                                            const std::string &theDialogFooter,
-                                            int theButtonMode);
   virtual void PreDisplayHook();
   virtual void EnforceCursor();
 
@@ -440,22 +433,14 @@ public:
   virtual void SwitchScreenMode();
   virtual void SwitchScreenMode(bool theWantWindowed, bool theForce);
 
-  virtual Dialog *DoDialog(int theDialogId,
-                           bool theIsModal,
-                           const std::string &theDialogHeader,
-                           const std::string &theDialogLines,
-                           const std::string &theDialogFooter,
-                           int theButtonMode);
-  virtual Dialog *GetDialog(int theDialogId);
-  virtual void AddDialog(int theDialogId, std::unique_ptr<Dialog> theDialog);
-  void AddDialog(std::unique_ptr<Dialog> theDialog);
-  virtual bool KillDialog(int theDialogId);
+  Dialog *GetDialog(const DialogKey &theKey) const;
+  void AddDialog(std::unique_ptr<Dialog> theDialog, const DialogKey *theKey = nullptr);
+  bool KillDialog(const DialogKey &theKey);
   virtual bool KillDialog(Dialog *theDialog);
-  virtual int GetDialogCount();
+  int GetDialogCount() const;
+  void CloseAllDialogs();
   virtual void ModalOpen();
   virtual void ModalClose();
-  void DialogButtonPress(int theDialogId, int theButtonId);
-  void DialogButtonDepress(int theDialogId, int theButtonId);
 
   virtual void GotFocus();
   virtual void LostFocus();
