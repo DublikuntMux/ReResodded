@@ -1,0 +1,9 @@
+#pragma once
+
+namespace BuildInfo
+{
+inline constexpr int MAJOR = @PROJECT_VERSION_MAJOR@;
+inline constexpr int MINOR = @PROJECT_VERSION_MINOR@;
+inline constexpr int PATCH = @PROJECT_VERSION_PATCH@;
+inline constexpr int BUILD = @LAWN_BUILD_NUMBER@;
+} // namespace BuildInfo

@@ -1,0 +1,96 @@
+#include "DialogButton.hpp"
+
+#include <array>
+#include <memory>
+
+#include "ButtonWidget.hpp"
+#include "SysFont.hpp"
+#include "WidgetManager.hpp"
+
+using namespace Sexy;
+
+static constexpr auto DIALOG_BUTTON_COLORS = std::to_array<std::array<int, 3>>({
+    {255, 255, 255},
+    {255, 255, 255},
+    {0, 0, 0},
+    {255, 255, 255},
+    {132, 132, 132},
+    {212, 212, 212},
+});
+
+DialogButton::DialogButton(Image *theComponentImage, int theId, ButtonListener *theListener)
+    : ButtonWidget(theId, theListener), mComponentImage(theComponentImage) {
+
+  mTextOffsetX = mTextOffsetY = 0;
+  mTranslateX = mTranslateY = 1;
+  mDoFinger = true;
+
+  SetColors(DIALOG_BUTTON_COLORS);
+}
+
+void DialogButton::Draw(Graphics *g) {
+  if (mBtnNoDraw) {
+    return;
+  }
+
+  if (mComponentImage == nullptr) {
+    ButtonWidget::Draw(g);
+    return;
+  }
+
+  if ((mFont == nullptr) && (!mLabel.empty())) {
+    mFont = std::make_unique<SysFont>(mWidgetManager->mApp, "Arial Unicode MS", 12, true);
+  }
+
+  bool const aDoTranslate = IsButtonDown();
+
+  if (mNormalRect.mWidth == 0) {
+    if (aDoTranslate) {
+      g->Translate(mTranslateX, mTranslateY);
+    }
+
+    g->DrawImageBox(Rect(0, 0, mWidth, mHeight), mComponentImage);
+  } else {
+    if (mDisabled && (mDisabledRect.mWidth > 0) && (mDisabledRect.mHeight > 0)) {
+      g->DrawImageBox(mDisabledRect, Rect(0, 0, mWidth, mHeight), mComponentImage);
+    } else if (IsButtonDown()) {
+      g->DrawImageBox(mDownRect, Rect(0, 0, mWidth, mHeight), mComponentImage);
+    } else if ((mOverAlpha > 0)) {
+      if (mOverAlpha < 1) {
+        g->DrawImageBox(mNormalRect, Rect(0, 0, mWidth, mHeight), mComponentImage);
+      }
+
+      g->SetColorizeImages(true);
+      g->SetColor(Color(255, 255, 255, static_cast<int>(mOverAlpha * 255)));
+      g->DrawImageBox(mOverRect, Rect(0, 0, mWidth, mHeight), mComponentImage);
+      g->SetColorizeImages(false);
+    } else if (mIsOver) {
+      g->DrawImageBox(mOverRect, Rect(0, 0, mWidth, mHeight), mComponentImage);
+    } else {
+      g->DrawImageBox(mNormalRect, Rect(0, 0, mWidth, mHeight), mComponentImage);
+    }
+
+    if (aDoTranslate) {
+      g->Translate(mTranslateX, mTranslateY);
+    }
+  }
+
+  if (mFont != nullptr) {
+    g->SetFont(mFont.get());
+
+    if (mIsOver) {
+      g->SetColor(mColors[COLOR_LABEL_HILITE]);
+    } else {
+      g->SetColor(mColors[COLOR_LABEL]);
+    }
+
+    int const aFontX = (mWidth - mFont->StringWidth(mLabel)) / 2;
+    int const aFontY = (mHeight + mFont->GetAscent() - mFont->GetAscentPadding() - mFont->GetAscent() / 6 - 1) / 2;
+
+    g->DrawString(mLabel, aFontX + mTextOffsetX, aFontY + mTextOffsetY);
+  }
+
+  if (aDoTranslate) {
+    g->Translate(-mTranslateX, -mTranslateY);
+  }
+}

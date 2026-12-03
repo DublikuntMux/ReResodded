@@ -1,0 +1,144 @@
+[
+  {
+    "label": "Build & Run (Linux Debug)",
+    "command": "sh",
+    "args": [
+      "-c",
+      "cmake --preset linux-x64-debug && cmake --build --preset linux-x64-debug && cd Export && ./LawnProject"
+    ],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "hide": "never"
+  },
+  {
+    "label": "Build & Run (Linux Release)",
+    "command": "sh",
+    "args": [
+      "-c",
+      "cmake --preset linux-x64-release && cmake --build --preset linux-x64-release && cd Export && ./LawnProject"
+    ],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "hide": "never"
+  },
+  {
+    "label": "Build (Linux Debug)",
+    "command": "sh",
+    "args": [
+      "-c",
+      "cmake --preset linux-x64-debug && cmake --build --preset linux-x64-debug"
+    ],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "hide": "never"
+  },
+  {
+    "label": "Build (Linux Release)",
+    "command": "sh",
+    "args": [
+      "-c",
+      "cmake --preset linux-x64-release && cmake --build --preset linux-x64-release"
+    ],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "hide": "never"
+  },
+  {
+    "label": "Run Game",
+    "command": "./LawnProject",
+    "cwd": "$ZED_WORKTREE_ROOT/Export",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "hide": "never"
+  },
+  {
+    "label": "Build & Run Tool (Linux Debug)",
+    "command": "sh",
+    "args": [
+      "-c",
+      "cmake --preset linux-x64-debug && cmake --build --preset linux-x64-debug --target ResoddedTools && cd Export && ./ResoddedTools"
+    ],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "hide": "never"
+  },
+  {
+    "label": "Build & Run Tool (Linux Release)",
+    "command": "sh",
+    "args": [
+      "-c",
+      "cmake --preset linux-x64-release && cmake --build --preset linux-x64-release --target ResoddedTools && cd Export && ./ResoddedTools"
+    ],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "hide": "never"
+  },
+  {
+    "label": "Build Tool (Linux Debug)",
+    "command": "sh",
+    "args": [
+      "-c",
+      "cmake --preset linux-x64-debug && cmake --build --preset linux-x64-debug --target ResoddedTools"
+    ],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "hide": "never"
+  },
+  {
+    "label": "Build Tool (Linux Release)",
+    "command": "sh",
+    "args": [
+      "-c",
+      "cmake --preset linux-x64-release && cmake --build --preset linux-x64-release --target ResoddedTools"
+    ],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "hide": "never"
+  },
+  {
+    "label": "Run Tool",
+    "command": "./ResoddedTools",
+    "cwd": "$ZED_WORKTREE_ROOT/Export",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "hide": "never"
+  },
+  {
+    "label": "Configure CMake (Linux Debug + compile_commands.json)",
+    "command": "cmake",
+    "args": ["--preset", "linux-x64-debug"],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "hide": "never"
+  },
+  {
+    "label": "Clean Linux Build",
+    "command": "rm",
+    "args": ["-rf", "out/build/linux"],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "hide": "never"
+  }
+]

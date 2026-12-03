@@ -1,0 +1,81 @@
+#pragma once
+
+#include <array>
+#include <string>
+
+#include "Common/ConstEnums.hpp"
+
+class SaveContext;
+
+// max length of mLabel and mLabelNext
+inline constexpr int MAX_MESSAGE_BYTES = 128;
+inline constexpr int MAX_REANIM_LINES = 5;
+
+class LawnApp;
+namespace Sexy {
+class Font;
+class Graphics;
+class Color;
+} // namespace Sexy
+
+class MessageWidget {
+public:
+  LawnApp *mApp;
+  // UTF-8 encoded; due to this being saved in SaveGame it has to be an array
+  // this also means we can show fewer than MAX_MESSAGE_BYTES codepoints when there are
+  // non-ascii characters
+  std::array<char, MAX_MESSAGE_BYTES> mLabel{};
+  int mDisplayTime = 0;
+  int mDuration = 0;
+  MessageStyle mMessageStyle = MessageStyle::MESSAGE_STYLE_OFF;
+  // Each ID corresponds to a codepoint in the label
+  // i.e. NOT a 1-1 mapping to mLabel!
+  std::array<ReanimationID, MAX_MESSAGE_BYTES> mTextReanimID = {ReanimationID::REANIMATIONID_NULL};
+  ReanimationType mReanimType = ReanimationType::REANIM_NONE;
+  int mSlideOffTime = 100;
+  std::array<char, MAX_MESSAGE_BYTES> mLabelNext{}; // UTF-8 encoded, similar to mLabel
+  MessageStyle mMessageStyleNext = MessageStyle::MESSAGE_STYLE_OFF;
+
+  explicit MessageWidget(LawnApp *theApp);
+  MessageWidget(const MessageWidget &) = delete;
+  MessageWidget &operator=(const MessageWidget &) = delete;
+  ~MessageWidget() {
+    ClearReanim();
+  }
+
+  /// @brief Set the text label of the MessageWidget
+  /// @param theNewLabel The next text of the label (UTF-8 Friendly)
+  /// @param theMessageStyle The style to use to display the message
+  void SetLabel(const std::string &theNewLabel, MessageStyle theMessageStyle);
+  /// @brief Update the MessageWidget
+  void Update();
+  /// @brief Draw the MessageWidget
+  /// @param g Graphics object
+  void Draw(Sexy::Graphics *g);
+  /// @brief Clear the Reanimation Instance of the MessageWidget
+  void ClearReanim();
+  /// @brief Clear the text Label of the Message
+  void ClearLabel();
+
+  /// @brief Is the Message being displayed at the moment
+  /// @return True if the duration != 0, aka it's being displayed at the moment, false otherwise
+  bool IsBeingDisplayed() const {
+    return mDuration != 0;
+  }
+  /// @brief Get the font used to render this MessageWidget
+  /// @return The font of the MessageStyle
+  Sexy::Font *GetFont() const;
+  /// @brief Draw the Reanimation Message
+  /// @param g Graphics object
+  /// @param theFont The font to use to draw the text
+  /// @param theColor The color to use
+  /// @param thePosY The Y coordinate of the message
+  void DrawReanimatedText(Sexy::Graphics *g, Sexy::Font *theFont, const Sexy::Color &theColor, float thePosY);
+  /// @brief Setup the Reanimation Message
+  void LayoutReanimText();
+
+  void Sync(SaveContext &theContext);
+
+private:
+  void DrawFlagsCompleted(Sexy::Graphics *g, int thePosY, int theAlpha) const;
+};

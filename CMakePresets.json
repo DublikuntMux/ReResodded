@@ -1,0 +1,109 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "vcpkg-base",
+      "hidden": true,
+      "generator": "Ninja",
+      "installDir": "${sourceDir}/out/install/${presetName}",
+      "cacheVariables": {
+        "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake"
+      }
+    },
+    {
+      "name": "windows-msvc-base",
+      "hidden": true,
+      "inherits": "vcpkg-base",
+      "binaryDir": "${sourceDir}/out/build/msvc/${presetName}",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      }
+    },
+    {
+      "name": "windows-msvc-x64-base",
+      "hidden": true,
+      "inherits": "windows-msvc-base",
+      "cacheVariables": { "VCPKG_TARGET_TRIPLET": "x64-windows-static" },
+      "architecture": { "value": "x64", "strategy": "external" },
+      "toolset": { "value": "host=x64", "strategy": "external" }
+    },
+    {
+      "name": "windows-msvc-x86-base",
+      "hidden": true,
+      "inherits": "windows-msvc-base",
+      "cacheVariables": { "VCPKG_TARGET_TRIPLET": "x86-windows-static" },
+      "architecture": { "value": "x86", "strategy": "external" },
+      "toolset": { "value": "host=x86", "strategy": "external" }
+    },
+    {
+      "name": "windows-x64-debug-msvc",
+      "inherits": "windows-msvc-x64-base",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "windows-x86-debug-msvc",
+      "inherits": "windows-msvc-x86-base",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "windows-x64-release-msvc",
+      "inherits": "windows-msvc-x64-base",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
+      "name": "windows-x86-release-msvc",
+      "inherits": "windows-msvc-x86-base",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
+      "name": "linux-x64-base",
+      "hidden": true,
+      "inherits": "vcpkg-base",
+      "binaryDir": "${sourceDir}/out/build/linux/${presetName}",
+      "cacheVariables": { "VCPKG_TARGET_TRIPLET": "x64-linux" },
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      }
+    },
+    {
+      "name": "linux-x64-debug",
+      "inherits": "linux-x64-base",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "linux-x64-release",
+      "inherits": "linux-x64-base",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "windows-x64-release",
+      "configurePreset": "windows-x64-release-msvc"
+    },
+    {
+      "name": "windows-x86-release",
+      "configurePreset": "windows-x86-release-msvc"
+    },
+    {
+      "name": "windows-x64-debug",
+      "configurePreset": "windows-x64-debug-msvc"
+    },
+    {
+      "name": "windows-x86-debug",
+      "configurePreset": "windows-x86-debug-msvc"
+    },
+    {
+      "name": "linux-x64-release",
+      "configurePreset": "linux-x64-release"
+    },
+    {
+      "name": "linux-x64-debug",
+      "configurePreset": "linux-x64-debug"
+    }
+  ]
+}

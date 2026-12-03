@@ -1,0 +1,63 @@
+#include "Checkbox.hpp"
+
+#include "CheckboxListener.hpp"
+#include "Graphics.hpp"
+#include "Widget.hpp"
+
+using namespace Sexy;
+
+Checkbox::Checkbox(Image *theUncheckedImage, Image *theCheckedImage, int theId, CheckboxListener *theCheckboxListener) : mListener(theCheckboxListener), mId(theId), mUncheckedImage(theUncheckedImage), mCheckedImage(theCheckedImage), mOutlineColor(Color::WHITE) {
+  mDoFinger = true;
+}
+
+void Checkbox::SetChecked(bool theChecked, bool theTellListener) {
+  mChecked = theChecked;
+  if (theTellListener && mListener) {
+    mListener->CheckboxChecked(mId, mChecked);
+  }
+  MarkDirty();
+}
+
+bool Checkbox::IsChecked() {
+  return mChecked;
+}
+
+void Checkbox::Draw(Graphics *g) {
+  Widget::Draw(g);
+
+  if ((mCheckedRect.mWidth == 0) && (mCheckedImage != nullptr) && (mUncheckedImage != nullptr)) {
+    if (mChecked) {
+      g->DrawImage(mCheckedImage, 0, 0);
+    } else {
+      g->DrawImage(mUncheckedImage, 0, 0);
+    }
+  } else if ((mCheckedRect.mWidth != 0) && (mUncheckedImage != nullptr)) {
+    if (mChecked) {
+      g->DrawImage(mUncheckedImage, 0, 0, mCheckedRect);
+    } else {
+      g->DrawImage(mUncheckedImage, 0, 0, mUncheckedRect);
+    }
+  } else if ((mUncheckedImage == nullptr) && (mCheckedImage == nullptr)) {
+    // No image, default draw method
+    g->SetColor(mOutlineColor);
+    g->FillRect(0, 0, mWidth, mHeight);
+    g->SetColor(mBkgColor);
+    g->FillRect(1, 1, mWidth - 2, mHeight - 2);
+
+    if (mChecked) {
+      g->SetColor(mCheckColor);
+      g->DrawLine(1, 1, mWidth - 2, mHeight - 2);
+      g->DrawLine(mWidth - 1, 1, 1, mHeight - 2);
+    }
+  }
+}
+
+void Checkbox::MouseDown(int x, int y, int theBtnNum, int theClickCount) {
+  Widget::MouseDown(x, y, theBtnNum, theClickCount);
+
+  mChecked = !mChecked;
+  if (mListener) {
+    mListener->CheckboxChecked(mId, mChecked);
+  }
+  MarkDirty();
+}

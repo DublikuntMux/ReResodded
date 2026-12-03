@@ -1,0 +1,148 @@
+---
+Checks: >
+  -*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-implicit-widening-of-multiplication-result,
+  -bugprone-switch-missing-default-case,
+  -bugprone-unhandled-exception-at-new,
+  clang-analyzer-*,
+  concurrency-*,
+  -concurrency-mt-unsafe,
+  cppcoreguidelines-*,
+  -cppcoreguidelines-avoid-c-arrays,
+  -cppcoreguidelines-avoid-const-or-ref-data-members,
+  -cppcoreguidelines-avoid-do-while,
+  -cppcoreguidelines-avoid-magic-numbers,
+  -cppcoreguidelines-avoid-non-const-global-variables,
+  -cppcoreguidelines-macro-to-enum,
+  -cppcoreguidelines-non-private-member-variables-in-classes,
+  -cppcoreguidelines-owning-memory,
+  -cppcoreguidelines-pro-bounds-array-to-pointer-decay,
+  -cppcoreguidelines-pro-bounds-avoid-unchecked-container-access,
+  -cppcoreguidelines-pro-bounds-constant-array-index,
+  -cppcoreguidelines-pro-bounds-pointer-arithmetic,
+  -cppcoreguidelines-pro-type-static-cast-downcast,
+  -cppcoreguidelines-pro-type-union-access,
+  -cppcoreguidelines-pro-type-vararg,
+  google-build-explicit-make-pair,
+  google-default-arguments,
+  google-explicit-constructor,
+  google-global-names-in-headers,
+  google-runtime-operator,
+  misc-*,
+  -misc-no-recursion,
+  -misc-non-private-member-variables-in-classes,
+  modernize-*,
+  -modernize-use-designated-initializers,
+  -modernize-use-integer-sign-comparison,
+  -modernize-use-nodiscard,
+  -modernize-use-trailing-return-type,
+  performance-*,
+  -performance-enum-size,
+  portability-*,
+  -portability-avoid-pragma-once,
+  -portability-restrict-system-includes,
+  readability-*,
+  -readability-identifier-length,
+  -readability-magic-numbers,
+  -readability-math-missing-parentheses,
+  -readability-uppercase-literal-suffix
+
+# Disabled above, and why:
+#   bugprone-easily-swappable-parameters    fires on nearly every (int theX, int theY) signature
+#   bugprone-implicit-widening-...          int arithmetic on small game values, mostly false positives
+#   bugprone-switch-missing-default-case    a default: hides -Wswitch warnings for unhandled enum values
+#   bugprone-unhandled-exception-at-new     the game does not recover from out-of-memory
+#   concurrency-mt-unsafe                   flags getenv/strerror/... used from the main thread only
+#   cppcoreguidelines-avoid-c-arrays        duplicate of modernize-avoid-c-arrays
+#   cppcoreguidelines-avoid-const-or-ref-.. reference members (mBoard, mApp) are part of the design
+#   cppcoreguidelines-avoid-do-while        do { } while (0) is the macro idiom
+#   *-magic-numbers                         game tuning values are literal by nature
+#   cppcoreguidelines-avoid-non-const-...   app singletons and generated resource handles are globals
+#   cppcoreguidelines-macro-to-enum         duplicate of modernize-macro-to-enum
+#   *-non-private-member-variables-...      the framework's public data members are its API
+#   cppcoreguidelines-owning-memory         needs gsl::owner<>
+#   cppcoreguidelines-pro-bounds-*          needs gsl::span/gsl::at; renderer code uses raw buffers
+#   cppcoreguidelines-pro-type-static-...   type-tagged downcasts (GameObject, Widget) are by design
+#   cppcoreguidelines-pro-type-union-access unions are used for vertex/colour packing
+#   cppcoreguidelines-pro-type-vararg       C APIs (SDL_Log, ffmpeg, curl) are variadic
+#   misc-no-recursion                       widget trees and parsers are recursive on purpose
+#   modernize-use-designated-initializers   would rewrite every definition table
+#   modernize-use-integer-sign-comparison   std::cmp_* everywhere hurts readability
+#   modernize-use-nodiscard                 would annotate every getter
+#   modernize-use-trailing-return-type      style preference, not adopted
+#   performance-enum-size                   enum sizes are part of the save-file layout
+#   portability-avoid-pragma-once           #pragma once is the project convention
+#   portability-restrict-system-includes    needs an allow-list; include-cleaner covers it
+#   readability-identifier-length           conflicts with the short names allowed by the naming rules
+#   readability-math-missing-parentheses    noise in formula-heavy code
+#   readability-uppercase-literal-suffix    the code base uses 1.0f, not 1.0F
+
+WarningsAsErrors: ''
+FormatStyle: file
+SystemHeaders: false
+HeaderFilterRegex: '.*/src/(Lawn|TodLib|SexyAppFramework|PakLib|ImageLib|Shared)/.*'
+ExcludeHeaderFilterRegex: '.*/(vcpkg_installed)/.*'
+
+CheckOptions:
+  bugprone-narrowing-conversions.WarnOnIntegerToFloatingPointNarrowingConversion: false
+  bugprone-narrowing-conversions.WarnOnFloatingPointNarrowingConversion: false
+  cppcoreguidelines-narrowing-conversions.WarnOnIntegerToFloatingPointNarrowingConversion: false
+  cppcoreguidelines-narrowing-conversions.WarnOnFloatingPointNarrowingConversion: false
+  cppcoreguidelines-special-member-functions.AllowSoleDefaultDtor: true
+  cppcoreguidelines-special-member-functions.AllowMissingMoveFunctionsWhenCopyIsDeleted: true
+  cppcoreguidelines-special-member-functions.AllowImplicitlyDeletedCopyOrMove: true
+  cppcoreguidelines-rvalue-reference-param-not-moved.AllowPartialMove: true
+  misc-const-correctness.WarnPointersAsValues: false
+  misc-const-correctness.TransformPointersAsValues: false
+  # Umbrella headers of these libraries are the supported entry points; do not ask for their
+  # internal headers and do not remove the umbrella include.
+  misc-include-cleaner.IgnoreHeaders: 'SDL3/.*;curl/.*;zconf\.h;SDL3_mixer/.*;glm/.*;nlohmann/.*;cpptrace/.*;utf8cpp/.*;utf8/.*;ft2build\.h;freetype/.*;libavcodec/.*;libavformat/.*;libavutil/.*;libswresample/.*;libswscale/.*;imgui.*\.h;cmake_pch\.hxx'
+  readability-function-cognitive-complexity.Threshold: 50
+  readability-function-cognitive-complexity.IgnoreMacros: true
+  readability-implicit-bool-conversion.AllowPointerConditions: true
+  readability-inconsistent-declaration-parameter-name.Strict: true
+  readability-simplify-boolean-expr.SimplifyDeMorgan: true
+  modernize-loop-convert.UseCxx20ReverseRanges: true
+  readability-identifier-naming.NamespaceCase: CamelCase
+  # Conventional alias for std::filesystem.
+  readability-identifier-naming.NamespaceIgnoredRegexp: '^fs$'
+  readability-identifier-naming.ClassCase: CamelCase
+  readability-identifier-naming.ClassIgnoredRegexp: '^(iterator|const_iterator)$'
+  readability-identifier-naming.StructCase: CamelCase
+  readability-identifier-naming.UnionCase: CamelCase
+  readability-identifier-naming.EnumCase: CamelCase
+  readability-identifier-naming.TypeAliasCase: CamelCase
+  # Standard-library protocol names required by containers, iterators and transparent lookup.
+  readability-identifier-naming.TypeAliasIgnoredRegexp: '^(is_transparent|iterator_category|value_type|difference_type|pointer|reference|iterator|const_iterator|size_type|element_type|key_type|mapped_type)$'
+  readability-identifier-naming.TypedefIgnoredRegexp: '^(is_transparent|value_type|iterator|const_iterator)$'
+  readability-identifier-naming.TypedefCase: CamelCase
+  readability-identifier-naming.TemplateParameterCase: CamelCase
+  readability-identifier-naming.EnumConstantCase: UPPER_CASE
+  readability-identifier-naming.FunctionCase: CamelCase
+  readability-identifier-naming.MethodCase: CamelCase
+  # Standard-library compatible names (containers, ranges, nlohmann ADL hooks).
+  readability-identifier-naming.MethodIgnoredRegexp: '^(begin|end|cbegin|cend|rbegin|rend|data|size|empty|swap)$'
+  # Generated names: rasterizer entry points (token pasting) and resource group extractors (Resources.cpp).
+  readability-identifier-naming.FunctionIgnoredRegexp: '^(begin|end|swap|to_json|from_json|main|(Tod)?DrawTriangle_[0-9A-Z_]+|Extract\w+Resources)$'
+  readability-identifier-naming.MemberCase: CamelCase
+  readability-identifier-naming.MemberPrefix: m
+  readability-identifier-naming.MemberIgnoredRegexp: '^[a-z]$'
+  readability-identifier-naming.ParameterCase: CamelCase
+  readability-identifier-naming.ParameterPrefix: the
+  readability-identifier-naming.ParameterIgnoredRegexp: '^[a-z][a-z0-9]?$'
+  readability-identifier-naming.LocalVariableCase: CamelCase
+  readability-identifier-naming.LocalVariablePrefix: a
+  readability-identifier-naming.LocalVariableIgnoredRegexp: '^([a-z][a-z0-9]{0,2}|an[A-Z][A-Za-z0-9]*)$'
+  readability-identifier-naming.GlobalVariableCase: CamelCase
+  readability-identifier-naming.GlobalVariablePrefix: g
+  # Generated resource handles (IMAGE_FOO, SOUND_FOO, ...) are treated as constants.
+  readability-identifier-naming.GlobalVariableIgnoredRegexp: '^[A-Z][A-Z0-9_]*$'
+  readability-identifier-naming.GlobalConstantCase: UPPER_CASE
+  readability-identifier-naming.StaticConstantCase: UPPER_CASE
+  readability-identifier-naming.ConstexprVariableCase: UPPER_CASE
+  readability-identifier-naming.ConstexprVariableIgnoredRegexp: '^[a-z][a-z0-9]{0,2}$'
+  readability-identifier-naming.MacroDefinitionCase: UPPER_CASE
+  # Calling-convention keyword stubbed out on non-Windows compilers.
+  readability-identifier-naming.MacroDefinitionIgnoredRegexp: '^__stdcall$'

@@ -1,0 +1,10 @@
+build/
+out/
+*.exe
+*.pdb
+.vscode/
+.vs/
+.cache/
+compile_commands.json
+
+Export/

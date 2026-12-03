@@ -1,0 +1,53 @@
+#include "Font.hpp"
+
+#include <iterator>
+#include <string>
+
+#include "Color.hpp"
+#include "Common.hpp"
+#include "Rect.hpp"
+
+using namespace Sexy;
+
+int Font::GetAscent() {
+  return mAscent;
+}
+
+int Font::GetAscentPadding() {
+  return mAscentPadding;
+}
+
+int Font::GetDescent() {
+  return mHeight - mAscent;
+}
+
+int Font::GetHeight() {
+  return mHeight;
+}
+
+int Font::GetLineSpacingOffset() {
+  return mLineSpacingOffset;
+}
+
+int Font::GetLineSpacing() {
+  return mHeight + mLineSpacingOffset;
+}
+
+int Font::StringWidth(const std::string & /*theString*/) {
+  return 0;
+}
+
+int Font::CharWidth(SexyChar theChar) {
+  // theChar is really a Codepoint (see derived class StringWidth implementations)
+  std::string aString;
+  utf8::append(theChar, std::back_inserter(aString));
+  return StringWidth(aString);
+}
+
+int Font::CharWidthKern(SexyChar theChar, SexyChar /*thePrevChar*/) {
+  return CharWidth(theChar);
+}
+
+void Font::DrawString(
+    Graphics *g, int theX, int theY, const std::string &theString, const Color &theColor, const Rect &theClipRect) {
+}

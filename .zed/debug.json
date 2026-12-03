@@ -1,0 +1,62 @@
+[
+  {
+    "label": "Debug LawnProject (GDB)",
+    "adapter": "GDB",
+    "request": "launch",
+    "build": {
+      "command": "sh",
+      "args": [
+        "-c",
+        "cmake --preset linux-x64-debug && cmake --build --preset linux-x64-debug"
+      ],
+      "cwd": "$ZED_WORKTREE_ROOT"
+    },
+    "program": "$ZED_WORKTREE_ROOT/Export/LawnProject",
+    "cwd": "$ZED_WORKTREE_ROOT/Export"
+  },
+  {
+    "label": "Debug LawnProject (CodeLLDB)",
+    "adapter": "CodeLLDB",
+    "request": "launch",
+    "build": {
+      "command": "sh",
+      "args": [
+        "-c",
+        "cmake --preset linux-x64-debug && cmake --build --preset linux-x64-debug"
+      ],
+      "cwd": "$ZED_WORKTREE_ROOT"
+    },
+    "program": "$ZED_WORKTREE_ROOT/Export/LawnProject",
+    "cwd": "$ZED_WORKTREE_ROOT/Export"
+  },
+  {
+    "label": "Debug ResoddedTools (GDB)",
+    "adapter": "GDB",
+    "request": "launch",
+    "build": {
+      "command": "sh",
+      "args": [
+        "-c",
+        "cmake --preset linux-x64-debug && cmake --build --preset linux-x64-debug --target ResoddedTools"
+      ],
+      "cwd": "$ZED_WORKTREE_ROOT"
+    },
+    "program": "$ZED_WORKTREE_ROOT/Export/ResoddedTools",
+    "cwd": "$ZED_WORKTREE_ROOT/Export"
+  },
+  {
+    "label": "Debug ResoddedTools (CodeLLDB)",
+    "adapter": "CodeLLDB",
+    "request": "launch",
+    "build": {
+      "command": "sh",
+      "args": [
+        "-c",
+        "cmake --preset linux-x64-debug && cmake --build --preset linux-x64-debug --target ResoddedTools"
+      ],
+      "cwd": "$ZED_WORKTREE_ROOT"
+    },
+    "program": "$ZED_WORKTREE_ROOT/Export/ResoddedTools",
+    "cwd": "$ZED_WORKTREE_ROOT/Export"
+  }
+]

@@ -1,0 +1,31 @@
+[SETTINGS_HEADER]
+Settings
+
+[SETTINGS_BACK]
+Back
+
+[SETTINGS_BUTTON]
+More
+
+[SETTINGS_VIDEO]
+Video Settings
+
+[SETTINGS_VSYNC]
+V-Sync
+
+[SETTINGS_FULLSCREEN]
+Fullscreen
+
+[SETTINGS_MISC]
+Miscellaneous Settings
+
+[SETTINGS_OPEN_USERDATA_FOLDER]
+Open User Data Folder
+
+[UPDATE_OUTDATED_MESSAGE]
+You are playing an outdated version of the mod.
+Your Version: %s | Latest Version: %s
+It is recommended you update the mod.
+
+[UPDATE_OUTDATED_HEADER]
+Outdated Version

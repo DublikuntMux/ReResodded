@@ -1,0 +1,49 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "dependencies": [
+    "cpptrace",
+    "curl",
+    {
+      "name": "ffmpeg",
+      "default-features": false,
+      "features": [
+        "avcodec",
+        "avformat",
+        "swresample",
+        "swscale"
+      ]
+    },
+    "freetype",
+    {
+      "name": "glad",
+      "features": [
+        "gl-api-46",
+        "loader"
+      ]
+    },
+    "glm",
+    {
+      "name": "imgui",
+      "features": [
+        "docking-experimental",
+        "opengl3-binding",
+        "sdl3-binding",
+        "sdl3-renderer-binding"
+      ]
+    },
+    "libopenmpt",
+    "nlohmann-json",
+    "sdl3",
+    {
+      "name": "sdl3-mixer",
+      "features": [
+        "libflac",
+        "libvorbis",
+        "mpg123"
+      ]
+    },
+    "stb",
+    "utfcpp",
+    "zlib"
+  ]
+}
