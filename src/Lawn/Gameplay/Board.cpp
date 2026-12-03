@@ -112,16 +112,6 @@ Board::Board(LawnApp *theApp) : mApp(theApp), mBoardRandSeed(theApp->mRandSeed) 
     mStoreButton->mBtnNoDraw = true;
     mStoreButton->mDisabled = true;
   }
-
-  if (mApp->mGameMode == GameMode::GAMEMODE_UPSELL) {
-    mMenuButton->SetLabel("[MAIN_MENU_BUTTON]");
-    mMenuButton->Resize(628, -10, 163, 46);
-
-    mStoreButton = std::make_unique<GameButton>(1);
-    mStoreButton->mDrawStoneButton = true;
-    mStoreButton->mBtnNoDraw = true;
-    mStoreButton->SetLabel("[GET_FULL_VERSION_BUTTON]");
-  }
 }
 
 /// @brief Dispose of the Board Widget
@@ -546,7 +536,7 @@ void Board::UpdateGame() {
   UpdateGameObjects();
   mFog.UpdateFogOffset();
 
-  if (mApp->mGameScene != GameScenes::SCENE_PLAYING && !mCutScene->ShouldRunUpsellBoard()) {
+  if (mApp->mGameScene != GameScenes::SCENE_PLAYING && !mApp->HasTrait(GameModeTraits::SCRIPTED_CUTSCENE)) {
     return;
   }
 

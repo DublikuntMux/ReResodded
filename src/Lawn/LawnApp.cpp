@@ -198,7 +198,6 @@ void LawnApp::Shutdown() {
     ReanimatorFreeDefinitions();
     TrailFreeDefinitions();
     TodFoleyDispose();
-    UpdateRegisterInfo();
     SexyAppBase::Shutdown();
   }
 }
@@ -879,10 +878,6 @@ void LawnApp::LoadProfiles() {
   if (mPlayerInfo == nullptr) {
     mPlayerInfo = mProfileMgr->GetAnyProfile();
   }
-
-  mMaxExecutions = mProperties.GetInteger("MaxExecutions", 0);
-  mMaxPlays = mProperties.GetInteger("MaxPlays", 0);
-  mMaxTime = mProperties.GetInteger("MaxTime", 60);
 }
 
 void LawnApp::ShowTitleScreen() {
@@ -1457,7 +1452,7 @@ bool LawnApp::IsFinalBossLevel() const {
 }
 
 bool LawnApp::IsNight() const {
-  if (IsIceDemo() || mPlayerInfo == nullptr) {
+  if (mPlayerInfo == nullptr) {
     return false;
   }
 
@@ -1511,10 +1506,6 @@ int LawnApp::GetSeedsAvailable() const {
 }
 
 bool LawnApp::HasSeedType(SeedType theSeedType) const {
-  if (IsTrialStageLocked() && theSeedType >= SeedType::Of<Plants::Jalapeno>()) {
-    return false;
-  }
-
   if (theSeedType >= SeedType::Of<Plants::GatlingPea>() && theSeedType <= SeedType::Of<Plants::Imitater>()) {
     return mPlayerInfo->mPurchases[theSeedType.GetIndex() - SeedType::Of<Plants::GatlingPea>().GetIndex()] != 0;
   }
@@ -1595,10 +1586,6 @@ std::string LawnApp::GetCrazyDaveText(int theMessageIndex) const {
 }
 
 bool LawnApp::CanShowAlmanac() const {
-  if (IsIceDemo()) {
-    return false;
-  }
-
   if (mPlayerInfo == nullptr) {
     return false;
   }
@@ -1607,23 +1594,15 @@ bool LawnApp::CanShowAlmanac() const {
 }
 
 bool LawnApp::CanShowStore() const {
-  if (IsIceDemo()) {
-    return false;
-  }
-
   if (mPlayerInfo == nullptr) {
     return false;
   }
 
-  return HasFinishedAdventure() || mPlayerInfo->mHasSeenUpsell || mPlayerInfo->mLevel >= 25;
+  return HasFinishedAdventure() || mPlayerInfo->mLevel >= 25;
 }
 
 bool LawnApp::CanShowZenGarden() const {
   if (mPlayerInfo == nullptr) {
-    return false;
-  }
-
-  if (IsTrialStageLocked()) {
     return false;
   }
 
@@ -1816,16 +1795,6 @@ int CountSpokenCharacters(const std::string &theMessage) {
   return aCount;
 }
 
-FoleyType GetCrazyDaveHandingFoley(const std::string &theMessage) {
-  if (theMessage.contains("{SHORT_SOUND}")) {
-    return FoleyType::FOLEY_CRAZY_DAVE_SHORT;
-  }
-  if (theMessage.contains("{SCREAM}")) {
-    return FoleyType::FOLEY_CRAZY_DAVE_SCREAM;
-  }
-  return FoleyType::FOLEY_CRAZY_DAVE_LONG;
-}
-
 } // namespace
 
 void LawnApp::CrazyDaveTalkMessage(const std::string &theMessage) {
@@ -1835,9 +1804,8 @@ void LawnApp::CrazyDaveTalkMessage(const std::string &theMessage) {
     return;
   }
 
-  if ((mCrazyDaveState == CrazyDaveState::CRAZY_DAVE_HANDING_TALKING ||
-       mCrazyDaveState == CrazyDaveState::CRAZY_DAVE_HANDING_IDLING) &&
-      !theMessage.contains("{HANDING}")) {
+  if (mCrazyDaveState == CrazyDaveState::CRAZY_DAVE_HANDING_TALKING ||
+      mCrazyDaveState == CrazyDaveState::CRAZY_DAVE_HANDING_IDLING) {
     CrazyDaveDoneHanding();
   }
 
@@ -1856,15 +1824,6 @@ void LawnApp::CrazyDaveTalkMessage(const std::string &theMessage) {
 }
 
 void LawnApp::CrazyDaveSpeak(Reanimation &theCrazyDaveReanim, const std::string &theMessage, bool theDoSound) {
-  if (theMessage.contains("{HANDING}")) {
-    theCrazyDaveReanim.PlayReanim("anim_talk_handing", ReanimLoopType::REANIM_LOOP, 50, 12.0f);
-    if (theDoSound) {
-      PlayFoley(GetCrazyDaveHandingFoley(theMessage));
-    }
-    mCrazyDaveState = CrazyDaveState::CRAZY_DAVE_HANDING_TALKING;
-    return;
-  }
-
   for (const CrazyDaveTalk &aTalk : CRAZY_DAVE_TALKS) {
     if (theMessage.contains(aTalk.mTag)) {
       CrazyDavePlayTalk(theCrazyDaveReanim, aTalk.mAnimName, aTalk.mFoleyType, theDoSound);
@@ -1931,11 +1890,7 @@ void LawnApp::CrazyDaveShowItem(Reanimation &theCrazyDaveReanim, const CrazyDave
 }
 
 void LawnApp::CrazyDaveStopTalking() {
-  bool aDoneHanding = true;
-  if (mGameMode == GameMode::GAMEMODE_UPSELL) {
-    aDoneHanding = false;
-  }
-  if (aDoneHanding && mCrazyDaveState == CrazyDaveState::CRAZY_DAVE_HANDING_TALKING) {
+  if (mCrazyDaveState == CrazyDaveState::CRAZY_DAVE_HANDING_TALKING) {
     CrazyDaveDoneHanding();
   }
 
@@ -1943,13 +1898,8 @@ void LawnApp::CrazyDaveStopTalking() {
   if (aCrazyDaveReanim) {
     aCrazyDaveReanim->SetImageOverride("Dave_mouths", nullptr);
   }
-  if (mCrazyDaveState == CrazyDaveState::CRAZY_DAVE_HANDING_TALKING && !aDoneHanding) {
-    if (aCrazyDaveReanim) {
-      aCrazyDaveReanim->PlayReanim("anim_idle_handing", ReanimLoopType::REANIM_LOOP, 20, 12.0f);
-    }
-    mCrazyDaveState = CrazyDaveState::CRAZY_DAVE_HANDING_IDLING;
-  } else if (mCrazyDaveState == CrazyDaveState::CRAZY_DAVE_TALKING ||
-             mCrazyDaveState == CrazyDaveState::CRAZY_DAVE_HANDING_TALKING) {
+  if (mCrazyDaveState == CrazyDaveState::CRAZY_DAVE_TALKING ||
+      mCrazyDaveState == CrazyDaveState::CRAZY_DAVE_HANDING_TALKING) {
     if (aCrazyDaveReanim) {
       aCrazyDaveReanim->PlayReanim("anim_idle", ReanimLoopType::REANIM_LOOP, 20, 12.0f);
     }
@@ -2035,9 +1985,6 @@ void LawnApp::DrawCrazyDave(Graphics *g) {
       aBubbleImage = IMAGE_STORE_SPEECHBUBBLE;
       aPosX -= 180;
       aPosY -= 78;
-    } else if (mGameMode == GameMode::GAMEMODE_UPSELL) {
-      aPosX += 130;
-      aPosY += 70;
     }
     g->DrawImage(aBubbleImage, aPosX, aPosY);
 
@@ -2052,9 +1999,7 @@ void LawnApp::DrawCrazyDave(Graphics *g) {
     }
 
     bool aClickToContinue = true;
-    if (mGameMode == GameMode::GAMEMODE_UPSELL) {
-      aClickToContinue = false;
-    } else if (aBubbleText.contains("{NO_CLICK}")) {
+    if (aBubbleText.contains("{NO_CLICK}")) {
       aBubbleText = TodReplaceString(aBubbleText, "{NO_CLICK}", "");
       aClickToContinue = false;
     }
@@ -2193,14 +2138,6 @@ void LawnApp::FinishZenGardenToturial() {
   PreNewGame(GameMode::GAMEMODE_ADVENTURE, false);
 }
 
-bool LawnApp::IsTrialStageLocked() const {
-  if (mDebugTrialLocked) {
-    return true;
-  }
-
-  return mTrialType == TrialType::TRIALTYPE_STAGELOCKED;
-}
-
 void LawnApp::InitHook() {
 }
 
@@ -2309,16 +2246,5 @@ void LawnApp::BetaRecordLevelStats() {
 
 /* #################################################################################################### */
 
-bool LawnApp::CanDoRegisterDialog() {
-  return false;
-}
-
 void LawnApp::FinishModelessDialogs() {
-}
-
-bool LawnApp::NeedRegister() {
-  return false;
-}
-
-void LawnApp::UpdateRegisterInfo() {
 }

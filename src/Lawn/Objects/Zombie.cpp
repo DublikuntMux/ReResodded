@@ -10,6 +10,7 @@
 #include "Gameplay/Board.hpp"
 #include "Gameplay/Challenge.hpp"
 #include "Gameplay/Cutscene.hpp"
+#include "Gameplay/GameModes.hpp"
 #include "Gameplay/LawnGridSize.hpp"
 #include "LawnApp.hpp"
 #include "Objects/CoinType.hpp"
@@ -421,7 +422,7 @@ void Zombie::Update() {
 
   mZombieAge++;
   bool const aDoUpdate = (mApp->mGameScene == GameScenes::SCENE_LEVEL_INTRO && HasTrait(ZombieTraits::UPDATES_DURING_INTRO)) ||
-                         (IsOnBoard() && mBoard->mCutScene->ShouldRunUpsellBoard()) ||
+                         (IsOnBoard() && mApp->HasTrait(GameModeTraits::SCRIPTED_CUTSCENE)) ||
                          mApp->mGameScene == GameScenes::SCENE_PLAYING || !IsOnBoard() || mFromWave == Zombie::ZOMBIE_WAVE_WINNER;
 
   if (aDoUpdate) {

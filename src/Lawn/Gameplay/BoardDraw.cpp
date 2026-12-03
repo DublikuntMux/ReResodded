@@ -475,15 +475,6 @@ void Board::DrawUITop(Graphics *g) {
     mStoreButton->Draw(g);
   }
 
-  if (mApp->HasTrait(GameModeTraits::SCRIPTED_CUTSCENE) &&
-      mCutScene->mUpsellHideBoard) {
-    g->SetColor(Color(0, 0, 0));
-    g->FillRect(mApp->mScreenBounds);
-  }
-
-  if (mApp->mGameMode == GameMode::GAMEMODE_UPSELL) {
-    mCutScene->DrawUpsell(g);
-  }
   if (mApp->mGameMode == GameMode::GAMEMODE_INTRO) {
     mCutScene->DrawIntro(g);
   }

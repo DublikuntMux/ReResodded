@@ -151,33 +151,17 @@ StoreScreen::StoreScreen(LawnApp *theApp) : Dialog(nullptr, nullptr, true, "Stor
     mNextButton->mDisabledImage = Sexy::IMAGE_STORE_NEXTBUTTONDISABLED;
     mNextButton->SetDisabled(true);
   }
-  mTrialLockedWhenStoreOpened = mApp->IsTrialStageLocked();
 }
 
 StoreScreen::~StoreScreen() = default;
 
 StoreItem StoreScreen::GetStoreItemType(int theSpotIndex) const {
   if (static_cast<int>(mPage) >= 0 && mPage < StorePages::NUM_STORE_PAGES && theSpotIndex >= 0 && theSpotIndex < MAX_PAGE_SPOTS) {
-    if (mPage == StorePages::STORE_PAGE_SLOT_UPGRADES && theSpotIndex == 6 && mApp->IsTrialStageLocked()) {
-      return StoreItem::STORE_ITEM_PVZ;
-    }
     return STORE_ITEM_SPOTS[mPage][theSpotIndex];
   }
 
   TOD_ASSERT(false);
   return StoreItem::STORE_ITEM_INVALID;
-}
-
-bool StoreScreen::IsFullVersionOnly(StoreItem theStoreItem) const {
-  if (!mApp->IsTrialStageLocked()) {
-    return false;
-  }
-
-  if (theStoreItem == StoreItem::STORE_ITEM_PACKET_UPGRADE && mApp->mPlayerInfo->mPurchases[StoreItem::STORE_ITEM_PACKET_UPGRADE] >= 2) {
-    return true;
-  }
-
-  return theStoreItem == StoreItem::STORE_ITEM_PLANT_TWINSUNFLOWER;
 }
 
 bool StoreScreen::IsPottedPlant(StoreItem theStoreItem) {
@@ -186,9 +170,6 @@ bool StoreScreen::IsPottedPlant(StoreItem theStoreItem) {
 }
 
 bool StoreScreen::IsComingSoon(StoreItem theStoreItem) const {
-  if (IsFullVersionOnly(theStoreItem)) {
-    return true;
-  }
   if (theStoreItem == StoreItem::STORE_ITEM_WHEEL_BARROW) {
     return (mApp->mPlayerInfo->mPurchases[StoreItem::STORE_ITEM_MUSHROOM_GARDEN] == 0) &&
            (mApp->mPlayerInfo->mPurchases[StoreItem::STORE_ITEM_AQUARIUM_GARDEN] == 0);
@@ -236,13 +217,13 @@ bool StoreScreen::IsItemUnavailable(StoreItem theStoreItem) const {
   }
 
   if (theStoreItem == StoreItem::STORE_ITEM_ROOF_CLEANER) {
-    return mApp->IsTrialStageLocked() || (!mApp->HasFinishedAdventure() && mApp->mPlayerInfo->GetLevel() < 42);
+    return !mApp->HasFinishedAdventure() && mApp->mPlayerInfo->GetLevel() < 42;
   }
   if (theStoreItem == StoreItem::STORE_ITEM_PLANT_GLOOMSHROOM) {
-    return mApp->IsTrialStageLocked() || (!mApp->HasFinishedAdventure() && mApp->mPlayerInfo->GetLevel() < 35);
+    return !mApp->HasFinishedAdventure() && mApp->mPlayerInfo->GetLevel() < 35;
   }
   if (theStoreItem == StoreItem::STORE_ITEM_PLANT_CATTAIL) {
-    return mApp->IsTrialStageLocked() || (!mApp->HasFinishedAdventure() && mApp->mPlayerInfo->GetLevel() < 35);
+    return !mApp->HasFinishedAdventure() && mApp->mPlayerInfo->GetLevel() < 35;
   }
   if (theStoreItem == StoreItem::STORE_ITEM_PLANT_SPIKEROCK) {
     return !mApp->HasFinishedAdventure() && mApp->mPlayerInfo->GetLevel() < 41;
@@ -306,8 +287,6 @@ void StoreScreen::DrawItemIcon(Graphics *g, int theItemPosition, StoreItem theIt
     g->DrawImage(Sexy::IMAGE_STORE_TREEOFWISDOMICON, aPosX - 8, aPosY + 2);
   } else if (theItemType == StoreItem::STORE_ITEM_FIRSTAID) {
     g->DrawImage(Sexy::IMAGE_STORE_FIRSTAIDWALLNUTICON, aPosX - 1, aPosY + 13);
-  } else if (theItemType == StoreItem::STORE_ITEM_PVZ) {
-    g->DrawImage(Sexy::IMAGE_STORE_PVZICON, aPosX, aPosY - 9);
   } else if (theItemType == StoreItem::STORE_ITEM_TREE_FOOD) {
     g->DrawImage(Sexy::IMAGE_TREEFOOD, aPosX - 11, aPosY - 2);
   } else if (theItemType == StoreItem::STORE_ITEM_STINKY_THE_SNAIL) {
@@ -346,16 +325,11 @@ void StoreScreen::DrawItem(Graphics *g, int theItemPosition, StoreItem theItemTy
   int aPosX = 0;
   int aPosY = 0;
   GetStorePosition(theItemPosition, aPosX, aPosY);
-  if (theItemType != StoreItem::STORE_ITEM_PVZ) {
-    g->DrawImage(Sexy::IMAGE_STORE_PRICETAG, aPosX - 3, aPosY + 70);
-    std::string const aCostString = LawnApp::GetMoneyString(GetItemCost(*mApp->mPlayerInfo, theItemType));
-    TodDrawString(g, aCostString, aPosX + 23, aPosY + 85, Sexy::FONT_BRIANNETOD12, Color::BLACK, DrawStringJustification::DS_ALIGN_CENTER);
-  }
+  g->DrawImage(Sexy::IMAGE_STORE_PRICETAG, aPosX - 3, aPosY + 70);
+  std::string const aCostString = LawnApp::GetMoneyString(GetItemCost(*mApp->mPlayerInfo, theItemType));
+  TodDrawString(g, aCostString, aPosX + 23, aPosY + 85, Sexy::FONT_BRIANNETOD12, Color::BLACK, DrawStringJustification::DS_ALIGN_CENTER);
   if (IsComingSoon(theItemType)) {
-    Rect aRect(aPosX, aPosY, 60, 70);
-    if (theItemType == StoreItem::STORE_ITEM_PLANT_TWINSUNFLOWER || theItemType == StoreItem::STORE_ITEM_PACKET_UPGRADE) {
-      aRect.mX -= 4;
-    }
+    Rect const aRect(aPosX, aPosY, 60, 70);
     TodDrawStringWrapped(g, "[COMING_SOON]", aRect, Sexy::FONT_HOUSEOFTERROR16, Color(255, 0, 0),
                          DrawStringJustification::DS_ALIGN_CENTER_VERTICAL_MIDDLE);
   } else if (IsItemSoldOut(theItemType)) {
@@ -476,7 +450,6 @@ constexpr auto ITEM_MESSAGES = std::to_array<ItemMessage>({
     {StoreItem::STORE_ITEM_TREE_OF_WISDOM, 2030},
     {StoreItem::STORE_ITEM_TREE_FOOD, 2031},
     {StoreItem::STORE_ITEM_FIRSTAID, 2033},
-    {StoreItem::STORE_ITEM_PVZ, 2034},
     {StoreItem::STORE_ITEM_CHOCOLATE, -1},
 });
 
@@ -538,8 +511,7 @@ bool StoreScreen::ShowItemMessage(StoreItem theStoreItem) {
     mBubbleCountDown = 100;
   }
 
-  return IsFullVersionOnly(theStoreItem) ||
-         (!IsItemSoldOut(theStoreItem) && !IsItemUnavailable(theStoreItem) && !IsComingSoon(theStoreItem));
+  return !IsItemSoldOut(theStoreItem) && !IsItemUnavailable(theStoreItem) && !IsComingSoon(theStoreItem);
 }
 
 void StoreScreen::StorePreload() const {
@@ -603,13 +575,8 @@ void StoreScreen::Update() {
   }
 
   UpdateMouse();
-  if (CanInteractWithButtons() && mTrialLockedWhenStoreOpened && !mApp->IsTrialStageLocked()) {
-    mPurchasedFullVersion = true;
-    SetResult(ID_OK);
-  } else {
-    Dialog::Update();
-    MarkDirty();
-  }
+  Dialog::Update();
+  MarkDirty();
 }
 
 // Crazy Dave's speech for buying every plant
@@ -720,9 +687,6 @@ void StoreScreen::ButtonPress(int theId) {
 }
 
 bool StoreScreen::IsPageShown(StorePages thePage) const {
-  if (mApp->IsTrialStageLocked()) {
-    return thePage == StorePages::STORE_PAGE_SLOT_UPGRADES;
-  }
   if (mApp->HasFinishedAdventure()) {
     return true;
   }
@@ -1021,21 +985,7 @@ void StoreScreen::MouseDown(int x, int y, int /*theClickCount*/) {
     int aItemY = 0;
     GetStorePosition(aItemPos, aItemX, aItemY);
     if (Rect(aItemX, aItemY, 50, 87).Contains(x, y)) {
-      if (IsFullVersionOnly(aItemType)) {
-        mWaitForDialog = true;
-        mApp->LawnMessageBox("[GET_FULL_VERSION_TITLE]", "[FULL_VERSION_TO_BUY]",
-                             "[DIALOG_BUTTON_OK]", "", BUTTONS_FOOTER);
-        mWaitForDialog = false;
-      } else if (aItemType == StoreItem::STORE_ITEM_PVZ) {
-        mWaitForDialog = true;
-        int const aResult = mApp->LawnMessageBox("[BUY_PVZ_TITLE]", "[BUY_PVZ_BODY]",
-                                                 "[GET_FULL_VERSION_YES_BUTTON]", "[GET_FULL_VERSION_NO_BUTTON]",
-                                                 BUTTONS_YES_NO);
-        mWaitForDialog = false;
-        if (aResult == ID_OK) {
-          // Can't really buy it. You know?
-        }
-      } else if (!IsItemSoldOut(aItemType) && !IsItemUnavailable(aItemType) && !IsComingSoon(aItemType)) {
+      if (!IsItemSoldOut(aItemType) && !IsItemUnavailable(aItemType) && !IsComingSoon(aItemType)) {
         PurchaseItem(aItemType);
       }
       break;

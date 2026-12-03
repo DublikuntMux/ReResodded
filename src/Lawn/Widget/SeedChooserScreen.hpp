@@ -83,7 +83,6 @@ public:
   void GetSeedPositionInBank(int theIndex, int &x, int &y);
   unsigned int SeedNotRecommendedToPick(SeedType theSeedType) const;
   bool SeedNotAllowedToPick(SeedType theSeedType) const;
-  bool SeedNotAllowedDuringTrial(SeedType theSeedType) const;
   void Draw(Sexy::Graphics *g) override;
   void UpdateViewLawn();
   void LandFlyingSeed(ChosenSeed &theChosenSeed);

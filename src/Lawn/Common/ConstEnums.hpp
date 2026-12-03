@@ -346,7 +346,6 @@ enum class GameMode : int {
   GAMEMODE_PUZZLE_I_ZOMBIE_8,
   GAMEMODE_PUZZLE_I_ZOMBIE_9,
   GAMEMODE_PUZZLE_I_ZOMBIE_ENDLESS,
-  GAMEMODE_UPSELL,
   GAMEMODE_INTRO,
   NUM_GAME_MODES,
 };
@@ -614,7 +613,6 @@ enum class ParticleEffect : int {
   PARTICLE_CREDITS_ZOMBIEHEADWIPE,
   PARTICLE_STARBURST,
   PARTICLE_CREDITS_FOG,
-  PARTICLE_PERSENT_PICK_UP_ARROW,
   NUM_PARTICLES,
 };
 enum class PlantPriority : int {
@@ -932,7 +930,6 @@ enum class StoreItem : int {
   STORE_ITEM_TREE_OF_WISDOM,
   STORE_ITEM_TREE_FOOD,
   STORE_ITEM_FIRSTAID,
-  STORE_ITEM_PVZ,
   NUM_STORE_ITEM_MAX,
 };
 enum class StorePages : int {
@@ -957,10 +954,6 @@ enum class TodCurves : int {
   CURVE_BOUNCE_SLOW_MIDDLE,
   CURVE_SIN_WAVE,
   CURVE_EASE_SIN_WAVE,
-};
-enum class TrialType : int {
-  TRIALTYPE_NONE,
-  TRIALTYPE_STAGELOCKED,
 };
 enum class TutorialState : int {
   TUTORIAL_OFF = 0,

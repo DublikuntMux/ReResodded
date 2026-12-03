@@ -4,7 +4,7 @@
 #include "Common/GameConstants.hpp"
 #include "Common/Resources.hpp"
 #include "Gameplay/Board.hpp"
-#include "Gameplay/Cutscene.hpp"
+#include "Gameplay/GameModes.hpp"
 #include "Gameplay/LawnGridSize.hpp"
 #include "Graphics/ReanimationLawn.hpp"
 #include "LawnApp.hpp"
@@ -150,7 +150,7 @@ void LawnMower::Update() {
     return;
   }
 
-  if (mApp->mGameScene != GameScenes::SCENE_PLAYING && !mBoard->mCutScene->ShouldRunUpsellBoard()) {
+  if (mApp->mGameScene != GameScenes::SCENE_PLAYING && !mApp->HasTrait(GameModeTraits::SCRIPTED_CUTSCENE)) {
     return;
   }
 

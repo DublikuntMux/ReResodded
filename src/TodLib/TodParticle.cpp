@@ -135,7 +135,6 @@ Sexy::EnumArray<ParticleParams, ParticleEffect::NUM_PARTICLES> gLawnParticleArra
             {ParticleEffect::PARTICLE_CREDITS_ZOMBIEHEADWIPE, "particles/Credits_ZombieHeadWipe.xml"},
             {ParticleEffect::PARTICLE_STARBURST, "particles/Starburst.xml"},
             {ParticleEffect::PARTICLE_CREDITS_FOG, "particles/Credits_fog.xml"},
-            {ParticleEffect::PARTICLE_PERSENT_PICK_UP_ARROW, "particles/UpsellArrow.xml"},
         },
     },
 };

@@ -68,7 +68,7 @@ NewOptionsDialog::NewOptionsDialog(LawnApp *theApp, bool theFromGameSelector)
   if (mFromGameSelector) {
     mRestartButton->SetVisible(false);
     mBackToGameButton->SetLabel("[DIALOG_BUTTON_OK]");
-    if (mApp->HasFinishedAdventure() && !mApp->IsTrialStageLocked()) {
+    if (mApp->HasFinishedAdventure()) {
       mBackToMainButton->SetLabel("[CREDITS]");
     } else {
       mBackToMainButton->SetVisible(false);
@@ -277,9 +277,6 @@ void NewOptionsDialog::ButtonDepress(int theId) {
     break;
   }
 
-  case NewOptionsDialog::NEW_OPTIONS_DIALOG_UPDATE:
-    LawnApp::CheckForUpdates();
-    break;
   default:
     break;
   }

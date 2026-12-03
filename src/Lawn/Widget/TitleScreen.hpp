@@ -24,19 +24,15 @@ class LawnApp;
 class TitleScreen : public Sexy::ButtonListenerWidget {
 public:
   static constexpr int TITLE_SCREEN_START = 0;
-  static constexpr int TITLE_SCREEN_REGISTER = 1;
 
   std::unique_ptr<Sexy::HyperlinkWidget> mStartButton;
   float mCurBarWidth = 0.0f;
   float mTotalBarWidth = 314.0f;
   float mBarVel = 0.2f;
   float mBarStartProgress = 0.0f;
-  bool mRegisterClicked = false;
   bool mLoadingThreadComplete = false;
   int mTitleAge = 0;
   Sexy::KeyCode mQuickLoadKey = Sexy::KeyCode::KEYCODE_UNKNOWN;
-  bool mNeedRegister = false;
-  bool mNeedShowRegisterBox = false;
   bool mDrawnYet = false;
   bool mNeedToInit = true;
   float mPrevLoadingPercent = 0.0f;
@@ -58,7 +54,6 @@ public:
   void ButtonDepress(int theId) override;
   void MouseDown(int x, int y, int theClickCount) override;
   void KeyDown(Sexy::KeyCode theKey) override;
-  void SetRegistered();
   static void DrawToPreload(Sexy::Graphics *g);
 
 private:

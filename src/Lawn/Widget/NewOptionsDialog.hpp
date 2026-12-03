@@ -22,7 +22,6 @@ protected:
   static constexpr int NEW_OPTIONS_DIALOG_ALMANAC = 0;
   static constexpr int NEW_OPTIONS_DIALOG_MAIN_MENU = 1;
   static constexpr int NEW_OPTIONS_DIALOG_RESTART = 2;
-  static constexpr int NEW_OPTIONS_DIALOG_UPDATE = 3;
   static constexpr int NEW_OPTIONS_DIALOG_MUSIC_VOLUME = 4;
   static constexpr int NEW_OPTIONS_DIALOG_SOUND_VOLUME = 5;
   static constexpr int NEW_OPTIONS_DIALOG_SETTINGS = 6;

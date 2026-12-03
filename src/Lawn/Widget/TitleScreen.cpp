@@ -326,10 +326,6 @@ bool TitleScreen::QuickLoad() {
     LoadPastGameSelector();
     mApp->ShowChallengeScreen(ChallengePage::CHALLENGE_PAGE_CHALLENGE);
     return true;
-  case 'U':
-    LoadPastGameSelector();
-    mApp->PreNewGame(GameMode::GAMEMODE_UPSELL, false);
-    return true;
   case 'I':
     LoadPastGameSelector();
     mApp->PreNewGame(GameMode::GAMEMODE_INTRO, false);
@@ -419,16 +415,8 @@ void TitleScreen::ButtonPress(int /*theId*/) {
 }
 
 void TitleScreen::ButtonDepress(int theId) {
-  switch (theId) {
-  case TitleScreen::TITLE_SCREEN_START:
+  if (theId == TitleScreen::TITLE_SCREEN_START) {
     mApp->LoadingCompleted();
-    break;
-
-  case TitleScreen::TITLE_SCREEN_REGISTER:
-    mRegisterClicked = true;
-    break;
-  default:
-    break;
   }
 }
 

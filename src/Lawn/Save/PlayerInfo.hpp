@@ -102,7 +102,6 @@ public:
   bool mNeedsMessageOnGameSelector = false;
   bool mNeedsMagicTacoReward = false;
   bool mHasSeenStinky = false;
-  bool mHasSeenUpsell = false;
   bool mAcceptedZombatarTOS = false;
   int mNumPottedPlants = 0;
   int mZombatarIndex = -1;

@@ -77,8 +77,7 @@ void Board::PlayBoardButtonSound(int theClickCount) const {
   } else if (mStoreButton && mStoreButton->IsMouseOver() && CanInteractWithBoardButtons() && theClickCount > 0) {
     if (mApp->HasTrait(GameModeTraits::GARDEN)) {
       mApp->PlaySample(Sexy::SOUND_TAP);
-    } else if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_LAST_STAND ||
-               mApp->mGameMode == GameMode::GAMEMODE_UPSELL) {
+    } else if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_LAST_STAND) {
       mApp->PlaySample(Sexy::SOUND_GRAVEBUTTON);
     }
   }
@@ -99,7 +98,7 @@ bool Board::CanInteractWithBoardButtons() const {
     return false;
   }
 
-  return mApp->mGameMode == GameMode::GAMEMODE_UPSELL || mApp->mCrazyDaveState == CrazyDaveState::CRAZY_DAVE_OFF;
+  return mApp->mCrazyDaveState == CrazyDaveState::CRAZY_DAVE_OFF;
 }
 
 void Board::MouseUp(int x, int y, int theClickCount) {
@@ -119,7 +118,7 @@ void Board::MouseUp(int x, int y, int theClickCount) {
       mTools.ClearCursor();
       if (mTutorial.mTutorialState == TutorialState::TUTORIAL_ZEN_GARDEN_COMPLETED) {
         mApp->FinishZenGardenToturial();
-      } else if (!mApp->HasTrait(GameModeTraits::GARDEN) && mApp->mGameMode != GameMode::GAMEMODE_UPSELL) {
+      } else if (!mApp->HasTrait(GameModeTraits::GARDEN)) {
         mApp->PlaySample(Sexy::SOUND_PAUSE);
         mApp->DoNewOptions(false);
       } else {
@@ -127,11 +126,7 @@ void Board::MouseUp(int x, int y, int theClickCount) {
         mApp->DoBackToMain();
       }
     } else if (mStoreButton && mStoreButton->IsMouseOver()) {
-      if (mApp->mGameMode == GameMode::GAMEMODE_UPSELL) {
-        mApp->DoBackToMain();
-      } else {
-        mChallenge->GetMinigame().StoreButtonClicked();
-      }
+      mChallenge->GetMinigame().StoreButtonClicked();
     }
   }
 }

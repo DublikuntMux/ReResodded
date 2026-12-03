@@ -769,7 +769,6 @@
 <Image id="STORE_AQUARIUMGARDENICON" path="Store_AquariumGardenIcon" />
 <Image id="STORE_TREEOFWISDOMICON" path="Store_TreeOfWisdomIcon" />
 <Image id="STORE_FIRSTAIDWALLNUTICON" path="Store_FirstAidWallnutIcon" />  
-<Image id="STORE_PVZICON" path="Store_PvZIcon" />  
 </Resources>
 
 <Resources id="DelayLoad_ZombieNote">

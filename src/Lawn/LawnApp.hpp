@@ -94,7 +94,6 @@ public:
   ButtonList mControlButtonList;
   ImageList mCreatedImageList;
   std::string mMod;
-  bool mRegisterResourcesLoaded = false;
 #ifdef _DEBUG
   bool mTodCheatKeys = true;
 #else
@@ -104,10 +103,6 @@ public:
   GameScenes mGameScene = GameScenes::SCENE_LOADING;
   bool mLoadingZombiesThreadCompleted = true;
   bool mFirstTimeGameSelector = true;
-  int mGamesPlayed = 0;
-  int mMaxExecutions = 0;
-  int mMaxPlays = 0;
-  int mMaxTime = 0;
   bool mEasyPlantingCheat = false;
   std::unique_ptr<PoolEffect> mPoolEffect;
   std::unique_ptr<ZenGarden> mZenGarden;
@@ -156,8 +151,6 @@ public:
   bool mDanceMode = false;
   bool mDaisyMode = false;
   bool mSukhbirMode = false;
-  TrialType mTrialType = TrialType::TRIALTYPE_NONE;
-  bool mDebugTrialLocked = false;
   bool mMuteSoundsForCutscene = false;
 
   LawnApp();
@@ -223,11 +216,6 @@ public:
 
   /// @brief Confirm the user wants to quit
   void ConfirmQuit();
-
-  /// @brief Check for a new update (Unimplemented)
-  static void CheckForUpdates() {
-    ;
-  }
 
   /// @brief Create a profile dialog
   void DoUserDialog();
@@ -297,10 +285,6 @@ public:
   /// @param theFromGameSelector Did we open from the GameSelector
   void DoNewOptions(bool theFromGameSelector);
 
-  /// @brief Can open the Registering Dialog (Unimplemented)
-  /// @return True if we can register, false otherwise
-  static bool CanDoRegisterDialog();
-
   /// @brief Write the PlayerInfo to Disk
   /// @return Always true
   bool WriteCurrentUserConfig() const;
@@ -349,13 +333,6 @@ public:
   /// @brief Execute extra code before changing the working directory
   /// @return True if we abort the changing of the working directory, false otherwise
   bool ChangeDirHook(const char *theIntendedPath) override;
-
-  /// @brief Do we need to register the game (Unimplemented)
-  /// @return True if the game needs to be registered, false otherwise
-  virtual bool NeedRegister();
-
-  /// @brief Update the registering info (Unimplemented)
-  virtual void UpdateRegisterInfo();
 
   /// @brief Run an application update
   bool UpdateApp() override;
@@ -518,12 +495,6 @@ public:
   /// @brief End the Level
   void EndLevel();
 
-  /// @brief Are we playing an Ice Demo
-  /// @return True if the game is an Ice Demo, false otherwise
-  static bool IsIceDemo() {
-    return false;
-  }
-
   /// @brief Is the current level CanYouDigIt
   /// @return True if the GameMode is CanYouDigIt, false otherwise
   bool IsShovelLevel() const;
@@ -676,24 +647,6 @@ public:
   /// @return True if we met the requirements to earn it, false otherwise
   bool EarnedGoldTrophy() const;
 
-  /// @brief Is the game registered
-  /// @return True if it was registered (always false)
-  static bool IsRegistered() {
-    return false;
-  }
-
-  /// @brief Has the free-trial expired
-  /// @return True if it has expired (always false)
-  static bool IsExpired() {
-    return false;
-  }
-
-  /// @brief Is the DRM System Connected
-  /// @return True if it is connected (always false)
-  static bool IsDRMConnected() {
-    return false;
-  }
-
   /// @brief Is the current level a Vasebreaker
   /// @return True if we are playing a Vasebreaker level, false otherwise
   bool IsScaryPotterLevel() const;
@@ -779,10 +732,6 @@ public:
 
   /// @brief Stop Crazy Dave's current sounds
   void CrazyDaveStopSound() const;
-
-  /// @brief Is the current game TrailStage locked
-  /// @return True if we are TrialLocked, false otherwise
-  bool IsTrialStageLocked() const;
 
   /// @brief End the Zen Garden tutorial
   void FinishZenGardenToturial();

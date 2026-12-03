@@ -2,14 +2,10 @@
 
 #include <algorithm>
 #include <array>
-#include <charconv>
-#include <cstddef>
 #include <format>
 #include <memory>
 #include <optional>
 #include <span>
-#include <string_view>
-#include <system_error>
 
 #include "Common/ConstEnums.hpp"
 #include "Common/GameConstants.hpp"
@@ -302,9 +298,6 @@ void CutScene::PreloadResources() {
   PreloadWaveZombies();
   PreloadPlants();
   PreloadLevelReanims();
-  if (mApp->mGameMode == GameMode::GAMEMODE_UPSELL) {
-    PreloadUpsellResources();
-  }
   if (mApp->mGameMode == GameMode::GAMEMODE_INTRO) {
     PreloadIntroResources();
   }
@@ -372,51 +365,6 @@ void CutScene::PreloadLevelReanims() const {
   }
   for (ReanimationType const aReanim : mApp->GetLevelDefinition().mReanims) {
     ReanimatorEnsureDefinitionLoaded(aReanim, true);
-  }
-}
-
-void CutScene::PreloadUpsellResources() {
-  for (const char *aGroup : {
-           "DelayLoad_Background3",
-           "DelayLoad_Background4",
-           "DelayLoad_Background5",
-           "DelayLoad_ChallengeScreen",
-       }) {
-    TodLoadResources(aGroup);
-  }
-  for (ZombieType const aZombieType : {
-           ZombieType::Of<Zombies::Normal>(),
-           ZombieType::Of<Zombies::Conehead>(),
-           ZombieType::Of<Zombies::Buckethead>(),
-           ZombieType::Of<Zombies::Zamboni>(),
-           ZombieType::Of<Zombies::Pogo>(),
-           ZombieType::Of<Zombies::Balloon>(),
-           ZombieType::Of<Zombies::Catapult>(),
-       }) {
-    Zombie::PreloadZombieResources(aZombieType);
-  }
-  for (SeedType const aSeedType : {
-           SeedType::Of<Plants::Squash>(),
-           SeedType::Of<Plants::Threepeater>(),
-           SeedType::Of<Plants::MagnetShroom>(),
-           SeedType::Of<Plants::LilyPad>(),
-           SeedType::Of<Plants::Torchwood>(),
-           SeedType::Of<Plants::Spikeweed>(),
-           SeedType::Of<Plants::TangleKelp>(),
-           SeedType::Of<Plants::Sunflower>(),
-           SeedType::Of<Plants::Peashooter>(),
-           SeedType::Of<Plants::SunShroom>(),
-           SeedType::Of<Plants::FlowerPot>(),
-           SeedType::Of<Plants::Plantern>(),
-           SeedType::Of<Plants::FumeShroom>(),
-           SeedType::Of<Plants::Cactus>(),
-           SeedType::Of<Plants::PuffShroom>(),
-           SeedType::Of<Plants::SeaShroom>(),
-           SeedType::Of<Plants::CabbagePult>(),
-           SeedType::Of<Plants::Wallnut>(),
-           SeedType::Of<Plants::Chomper>(),
-       }) {
-    Plant::PreloadPlantResources(aSeedType);
   }
 }
 
@@ -663,9 +611,6 @@ void CutScene::InitCrazyDaveDialog() {
       mBoard->mChallenge->mWallnutBowling.mShowLine = true;
     }
     mBoard->mTools.mShowShovel = true;
-  } else if (mApp->mGameMode == GameMode::GAMEMODE_UPSELL) {
-    mUpsellHideBoard = true;
-    mBoard->mMenuButton->mBtnNoDraw = false;
   } else if (mApp->mGameMode == GameMode::GAMEMODE_TREE_OF_WISDOM && aDialogStart != -1) {
     mBoard->mStoreButton->mBtnNoDraw = true;
   }
@@ -738,9 +683,6 @@ int CutScene::GetChallengeDaveDialog() const {
   switch (mApp->mGameMode) {
   case GameMode::GAMEMODE_PUZZLE_I_ZOMBIE_1:
     return 2200;
-
-  case GameMode::GAMEMODE_UPSELL:
-    return 3300;
 
   case GameMode::GAMEMODE_SCARY_POTTER_1:
     return mApp->HasBeatenChallenge(GameMode::GAMEMODE_SCARY_POTTER_1) ? -1 : 3000;
@@ -958,13 +900,6 @@ void CutScene::AnimateBoard() {
 void CutScene::AnimateCrazyDave(int theTimePanLeftEnd) {
   if (mCutsceneTime == TIME_EARLY_DAVE_ENTER_START) {
     mApp->CrazyDaveEnter();
-    if (mApp->mGameMode == GameMode::GAMEMODE_UPSELL) {
-      Reanimation *aDaveReanim = mApp->ReanimationTryToGet(mApp->mCrazyDaveReanimID);
-      if (aDaveReanim) {
-        aDaveReanim->PlayReanim("anim_enterup", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 0, 12);
-        aDaveReanim->SetPosition(150, 70);
-      }
-    }
   }
 
   if (mCutsceneTime == TIME_EARLY_DAVE_ENTER_END && mCrazyDaveDialogStart != -1) {
@@ -1151,7 +1086,7 @@ void CutScene::Update() {
     return;
   }
 
-  if (IsShowingCrazyDave() && (!mBoard->mPaused || mApp->mGameMode != GameMode::GAMEMODE_UPSELL)) {
+  if (IsShowingCrazyDave()) {
     mApp->UpdateCrazyDave();
   }
 
@@ -1182,13 +1117,6 @@ void CutScene::Update() {
   bool aCutsceneTimeStop = false;
   if (mSeedChoosing || mApp->mCrazyDaveMessageIndex != -1 || IsInShovelTutorial()) {
     aCutsceneTimeStop = true;
-  }
-  if (mApp->mGameMode == GameMode::GAMEMODE_UPSELL) {
-    UpdateUpsell();
-    if (mApp->mCrazyDaveState != CrazyDaveState::CRAZY_DAVE_OFF &&
-        mApp->mCrazyDaveState != CrazyDaveState::CRAZY_DAVE_ENTERING) {
-      aCutsceneTimeStop = true;
-    }
   }
   if (mApp->mGameMode == GameMode::GAMEMODE_INTRO) {
     mCutsceneTime += 10;
@@ -1287,7 +1215,7 @@ void CutScene::ZombieWonClick() const {
 }
 
 void CutScene::AdvanceCrazyDaveDialog(bool theJustSkipping) const {
-  if (mApp->mGameMode == GameMode::GAMEMODE_UPSELL || mApp->mCrazyDaveMessageIndex == -1) {
+  if (mApp->mCrazyDaveMessageIndex == -1) {
     return;
   }
 
@@ -1371,67 +1299,23 @@ void CutScene::AdvanceCrazyDaveDialog(bool theJustSkipping) const {
 }
 
 void CutScene::MouseDown(int /*theX*/, int /*theY*/) {
-  if (mApp->mTodCheatKeys && mApp->mGameMode == GameMode::GAMEMODE_UPSELL) {
-    mCrazyDaveCountDown = std::min(mCrazyDaveCountDown, 1);
-  } else {
-    if (IsShowingCrazyDave()) {
-      AdvanceCrazyDaveDialog(false);
-    } else if (mApp->mTodCheatKeys) {
-      CancelIntro();
-    }
+  if (IsShowingCrazyDave()) {
+    AdvanceCrazyDaveDialog(false);
+  } else if (mApp->mTodCheatKeys) {
+    CancelIntro();
   }
 }
 
 void CutScene::KeyDown(KeyCode theKey) {
-  if (mApp->mGameMode == GameMode::GAMEMODE_UPSELL) {
-    if (mApp->mTodCheatKeys && theKey == KeyCode::KEYCODE_ESCAPE) {
-      mCrazyDaveLastTalkIndex = 3316;
-      mCrazyDaveCountDown = 1;
-    } else if (theKey == KeyCode::KEYCODE_SPACE || theKey == KeyCode::KEYCODE_RETURN ||
-               theKey == KeyCode::KEYCODE_ESCAPE) {
-      mApp->CrazyDaveStopSound();
-      mApp->PlaySample(SOUND_PAUSE);
-      mApp->mMusic->GameMusicPause(true);
-
-      int const aResult = mApp->LawnMessageBox("[UPSELL_PAUSE_HEADER]", "[UPSELL_PAUSE_BODY]",
-                                               "[UPSELL_RESUME_BUTTON]", "[MAIN_MENU_BUTTON]", Dialog::BUTTONS_YES_NO);
-      if (aResult == Dialog::ID_NO) {
-        mApp->KillCreditScreen();
-        mApp->DoBackToMain();
-      }
-
-      mApp->mMusic->GameMusicPause(false);
-    }
-  } else {
-    if ((theKey == KeyCode::KEYCODE_SPACE || theKey == KeyCode::KEYCODE_RETURN) && IsShowingCrazyDave()) {
-      AdvanceCrazyDaveDialog(false);
-    } else if (mApp->mTodCheatKeys && (theKey == KeyCode::KEYCODE_SPACE || theKey == KeyCode::KEYCODE_RETURN ||
-                                       theKey == KeyCode::KEYCODE_ESCAPE)) {
-      CancelIntro();
-    }
+  if ((theKey == KeyCode::KEYCODE_SPACE || theKey == KeyCode::KEYCODE_RETURN) && IsShowingCrazyDave()) {
+    AdvanceCrazyDaveDialog(false);
+  } else if (mApp->mTodCheatKeys && (theKey == KeyCode::KEYCODE_SPACE || theKey == KeyCode::KEYCODE_RETURN ||
+                                     theKey == KeyCode::KEYCODE_ESCAPE)) {
+    CancelIntro();
   }
 }
 
-int CutScene::GetMessageDuration(std::string_view theTag) const {
-  constexpr int DEFAULT_DURATION = 100;
-  std::string const aCrazyDaveText = mApp->GetCrazyDaveText(mCrazyDaveLastTalkIndex);
-  size_t const aTagStart = aCrazyDaveText.find(theTag);
-  if (aTagStart == std::string::npos) {
-    return DEFAULT_DURATION;
-  }
-  size_t const aValueStart = aTagStart + theTag.size();
-  size_t const aValueEnd = aCrazyDaveText.find('}', aValueStart);
-  if (aValueEnd == std::string::npos) {
-    return DEFAULT_DURATION;
-  }
-
-  int aDuration = DEFAULT_DURATION;
-  const char *aValueEndPtr = aCrazyDaveText.data() + aValueEnd;
-  const auto aParseResult = std::from_chars(aCrazyDaveText.data() + aValueStart, aValueEndPtr, aDuration);
-  return aParseResult.ec == std::errc{} && aParseResult.ptr == aValueEndPtr && aDuration > 0 ? aDuration : DEFAULT_DURATION;
-}
-
-void CutScene::ClearUpsellBoard() {
+void CutScene::ClearIntroBoard() const {
   for (int i = 0; i < MAX_GRID_SIZE_Y; i++) {
     mBoard->mIce.mIceTimer[i] = 0;
     mBoard->mIce.mIceMinX[i] = BOARD_WIDTH;
@@ -1454,11 +1338,9 @@ void CutScene::ClearUpsellBoard() {
     }
   }
   mBoard->mScenery.mPoolSparklyParticleID = ParticleSystemID::PARTICLESYSTEMID_NULL;
-
-  mUpsellChallengeScreen.reset();
 }
 
-void CutScene::AddUpsellZombie(ZombieType theZombieType, int thePixelX, int theGridY) const {
+void CutScene::AddIntroZombie(ZombieType theZombieType, int thePixelX, int theGridY) const {
   Zombie *aZombie = mBoard->AddZombieInRow(theZombieType, theGridY, 0);
   if (aZombie == nullptr) {
     return;
@@ -1472,7 +1354,7 @@ void CutScene::AddUpsellZombie(ZombieType theZombieType, int thePixelX, int theG
 }
 
 void CutScene::LoadIntroBoard() {
-  ClearUpsellBoard();
+  ClearIntroBoard();
   mApp->mMuteSoundsForCutscene = true;
 
   mBoard->NewPlant(0, 1, SeedType::Of<Plants::Threepeater>(), SeedType());
@@ -1503,410 +1385,28 @@ void CutScene::LoadIntroBoard() {
   mBoard->NewPlant(6, 0, SeedType::Of<Plants::Spikeweed>(), SeedType());
   mBoard->NewPlant(6, 4, SeedType::Of<Plants::Spikeweed>(), SeedType());
   mBoard->NewPlant(7, 1, SeedType::Of<Plants::Spikeweed>(), SeedType());
-  AddUpsellZombie(ZombieType::Of<Zombies::Normal>(), 460, 0);
-  AddUpsellZombie(ZombieType::Of<Zombies::Football>(), 680, 0);
-  AddUpsellZombie(ZombieType::Of<Zombies::Conehead>(), 730, 0);
-  AddUpsellZombie(ZombieType::Of<Zombies::Normal>(), 810, 0);
-  AddUpsellZombie(ZombieType::Of<Zombies::Conehead>(), 670, 1);
-  AddUpsellZombie(ZombieType::Of<Zombies::Normal>(), 740, 1);
-  AddUpsellZombie(ZombieType::Of<Zombies::Normal>(), 880, 1);
-  AddUpsellZombie(ZombieType::Of<Zombies::Normal>(), 500, 2);
-  AddUpsellZombie(ZombieType::Of<Zombies::Conehead>(), 680, 2);
-  AddUpsellZombie(ZombieType::Of<Zombies::Buckethead>(), 604, 3);
-  AddUpsellZombie(ZombieType::Of<Zombies::Snorkel>(), 880, 3);
-  AddUpsellZombie(ZombieType::Of<Zombies::Normal>(), 600, 4);
-  AddUpsellZombie(ZombieType::Of<Zombies::Buckethead>(), 690, 4);
-  AddUpsellZombie(ZombieType::Of<Zombies::Normal>(), 780, 4);
-  AddUpsellZombie(ZombieType::Of<Zombies::Catapult>(), 730, 5);
-  AddUpsellZombie(ZombieType::Of<Zombies::Normal>(), 590, 5);
+  AddIntroZombie(ZombieType::Of<Zombies::Normal>(), 460, 0);
+  AddIntroZombie(ZombieType::Of<Zombies::Football>(), 680, 0);
+  AddIntroZombie(ZombieType::Of<Zombies::Conehead>(), 730, 0);
+  AddIntroZombie(ZombieType::Of<Zombies::Normal>(), 810, 0);
+  AddIntroZombie(ZombieType::Of<Zombies::Conehead>(), 670, 1);
+  AddIntroZombie(ZombieType::Of<Zombies::Normal>(), 740, 1);
+  AddIntroZombie(ZombieType::Of<Zombies::Normal>(), 880, 1);
+  AddIntroZombie(ZombieType::Of<Zombies::Normal>(), 500, 2);
+  AddIntroZombie(ZombieType::Of<Zombies::Conehead>(), 680, 2);
+  AddIntroZombie(ZombieType::Of<Zombies::Buckethead>(), 604, 3);
+  AddIntroZombie(ZombieType::Of<Zombies::Snorkel>(), 880, 3);
+  AddIntroZombie(ZombieType::Of<Zombies::Normal>(), 600, 4);
+  AddIntroZombie(ZombieType::Of<Zombies::Buckethead>(), 690, 4);
+  AddIntroZombie(ZombieType::Of<Zombies::Normal>(), 780, 4);
+  AddIntroZombie(ZombieType::Of<Zombies::Catapult>(), 730, 5);
+  AddIntroZombie(ZombieType::Of<Zombies::Normal>(), 590, 5);
 
   mPreUpdatingBoard = true;
   for (int i = 0; i < 100; i++) {
     mBoard->Update();
   }
   mPreUpdatingBoard = false;
-}
-
-void CutScene::LoadUpsellBoardPool() {
-  ClearUpsellBoard();
-  mApp->mMuteSoundsForCutscene = true;
-
-  mBoard->NewPlant(0, 1, SeedType::Of<Plants::Threepeater>(), SeedType());
-  mBoard->NewPlant(0, 2, SeedType::Of<Plants::LilyPad>(), SeedType());
-  mBoard->NewPlant(0, 2, SeedType::Of<Plants::Peashooter>(), SeedType());
-  mBoard->NewPlant(0, 3, SeedType::Of<Plants::LilyPad>(), SeedType());
-  mBoard->NewPlant(0, 3, SeedType::Of<Plants::Peashooter>(), SeedType());
-  mBoard->NewPlant(0, 4, SeedType::Of<Plants::Sunflower>(), SeedType());
-  mBoard->NewPlant(1, 0, SeedType::Of<Plants::Threepeater>(), SeedType());
-  mBoard->NewPlant(1, 1, SeedType::Of<Plants::Sunflower>(), SeedType());
-  mBoard->NewPlant(1, 2, SeedType::Of<Plants::LilyPad>(), SeedType());
-  mBoard->NewPlant(1, 2, SeedType::Of<Plants::Sunflower>(), SeedType());
-  mBoard->NewPlant(1, 4, SeedType::Of<Plants::Threepeater>(), SeedType());
-  mBoard->NewPlant(1, 5, SeedType::Of<Plants::Threepeater>(), SeedType());
-  mBoard->NewPlant(2, 0, SeedType::Of<Plants::Sunflower>(), SeedType());
-  mBoard->NewPlant(2, 1, SeedType::Of<Plants::Peashooter>(), SeedType());
-  mBoard->NewPlant(2, 3, SeedType::Of<Plants::LilyPad>(), SeedType());
-  mBoard->NewPlant(2, 3, SeedType::Of<Plants::Peashooter>(), SeedType());
-  mBoard->NewPlant(2, 4, SeedType::Of<Plants::Sunflower>(), SeedType());
-  mBoard->NewPlant(2, 5, SeedType::Of<Plants::Sunflower>(), SeedType());
-  mBoard->NewPlant(3, 4, SeedType::Of<Plants::Threepeater>(), SeedType());
-  mBoard->NewPlant(4, 0, SeedType::Of<Plants::Torchwood>(), SeedType());
-  mBoard->NewPlant(4, 2, SeedType::Of<Plants::LilyPad>(), SeedType());
-  mBoard->NewPlant(4, 2, SeedType::Of<Plants::Torchwood>(), SeedType());
-  mBoard->NewPlant(5, 1, SeedType::Of<Plants::Torchwood>(), SeedType());
-  mBoard->NewPlant(5, 4, SeedType::Of<Plants::Torchwood>(), SeedType());
-  mBoard->NewPlant(5, 5, SeedType::Of<Plants::Torchwood>(), SeedType());
-  mBoard->NewPlant(6, 0, SeedType::Of<Plants::Spikeweed>(), SeedType());
-  mBoard->NewPlant(6, 3, SeedType::Of<Plants::TangleKelp>(), SeedType());
-  mBoard->NewPlant(6, 4, SeedType::Of<Plants::Spikeweed>(), SeedType());
-  mBoard->NewPlant(6, 5, SeedType::Of<Plants::Squash>(), SeedType());
-  mBoard->NewPlant(7, 1, SeedType::Of<Plants::Spikeweed>(), SeedType());
-  AddUpsellZombie(ZombieType::Of<Zombies::Normal>(), 460, 0);
-  AddUpsellZombie(ZombieType::Of<Zombies::Zamboni>(), 680, 0);
-  AddUpsellZombie(ZombieType::Of<Zombies::Conehead>(), 670, 1);
-  AddUpsellZombie(ZombieType::Of<Zombies::Normal>(), 740, 1);
-  AddUpsellZombie(ZombieType::Of<Zombies::Normal>(), 500, 2);
-  AddUpsellZombie(ZombieType::Of<Zombies::Conehead>(), 680, 2);
-  AddUpsellZombie(ZombieType::Of<Zombies::Normal>(), 604, 3);
-  AddUpsellZombie(ZombieType::Of<Zombies::Normal>(), 690, 4);
-  AddUpsellZombie(ZombieType::Of<Zombies::Normal>(), 740, 4);
-  AddUpsellZombie(ZombieType::Of<Zombies::Buckethead>(), 730, 5);
-  AddUpsellZombie(ZombieType::Of<Zombies::Normal>(), 590, 5);
-
-  mPreUpdatingBoard = true;
-  for (int i = 0; i < 100; i++) {
-    mBoard->Update();
-  }
-  mPreUpdatingBoard = false;
-  mApp->mMuteSoundsForCutscene = false;
-}
-
-void CutScene::LoadUpsellBoardFog() {
-  ClearUpsellBoard();
-  mApp->mMuteSoundsForCutscene = true;
-
-  mBoard->mScenery.mBackground = BackgroundType::BACKGROUND_4_FOG;
-  mBoard->mScenery.LoadBackgroundImages();
-
-  mBoard->NewPlant(0, 1, SeedType::Of<Plants::SunShroom>(), SeedType());
-  mBoard->NewPlant(0, 4, SeedType::Of<Plants::SunShroom>(), SeedType());
-  mBoard->NewPlant(1, 0, SeedType::Of<Plants::SunShroom>(), SeedType());
-  mBoard->NewPlant(1, 1, SeedType::Of<Plants::SunShroom>(), SeedType());
-  mBoard->NewPlant(1, 2, SeedType::Of<Plants::LilyPad>(), SeedType());
-  mBoard->NewPlant(1, 2, SeedType::Of<Plants::Cactus>(), SeedType());
-  mBoard->NewPlant(1, 4, SeedType::Of<Plants::SunShroom>(), SeedType());
-  mBoard->NewPlant(1, 5, SeedType::Of<Plants::SunShroom>(), SeedType());
-  mBoard->NewPlant(2, 0, SeedType::Of<Plants::Cactus>(), SeedType());
-  mBoard->NewPlant(2, 4, SeedType::Of<Plants::Cactus>(), SeedType());
-  mBoard->NewPlant(2, 5, SeedType::Of<Plants::FumeShroom>(), SeedType());
-  mBoard->NewPlant(3, 1, SeedType::Of<Plants::FumeShroom>(), SeedType());
-  mBoard->NewPlant(3, 2, SeedType::Of<Plants::LilyPad>(), SeedType());
-  mBoard->NewPlant(3, 3, SeedType::Of<Plants::LilyPad>(), SeedType());
-  mBoard->NewPlant(3, 3, SeedType::Of<Plants::Cactus>(), SeedType());
-  mBoard->NewPlant(3, 5, SeedType::Of<Plants::PuffShroom>(), SeedType());
-  mBoard->NewPlant(4, 0, SeedType::Of<Plants::PuffShroom>(), SeedType());
-  mBoard->NewPlant(4, 1, SeedType::Of<Plants::MagnetShroom>(), SeedType());
-  mBoard->NewPlant(4, 2, SeedType::Of<Plants::SeaShroom>(), SeedType());
-  mBoard->NewPlant(4, 5, SeedType::Of<Plants::PuffShroom>(), SeedType());
-  mBoard->NewPlant(5, 1, SeedType::Of<Plants::PuffShroom>(), SeedType());
-  mBoard->NewPlant(5, 2, SeedType::Of<Plants::LilyPad>(), SeedType());
-  mBoard->NewPlant(5, 2, SeedType::Of<Plants::Plantern>(), SeedType());
-  mBoard->NewPlant(5, 3, SeedType::Of<Plants::SeaShroom>(), SeedType());
-  mBoard->NewPlant(6, 2, SeedType::Of<Plants::SeaShroom>(), SeedType());
-  mBoard->NewPlant(6, 3, SeedType::Of<Plants::SeaShroom>(), SeedType());
-  AddUpsellZombie(ZombieType::Of<Zombies::Normal>(), 460, 0);
-  AddUpsellZombie(ZombieType::Of<Zombies::Normal>(), 680, 0);
-  AddUpsellZombie(ZombieType::Of<Zombies::Balloon>(), 780, 0);
-  AddUpsellZombie(ZombieType::Of<Zombies::Conehead>(), 670, 1);
-  AddUpsellZombie(ZombieType::Of<Zombies::Balloon>(), 640, 1);
-  AddUpsellZombie(ZombieType::Of<Zombies::Buckethead>(), 640, 2);
-  AddUpsellZombie(ZombieType::Of<Zombies::Conehead>(), 780, 3);
-  AddUpsellZombie(ZombieType::Of<Zombies::Balloon>(), 704, 4);
-  AddUpsellZombie(ZombieType::Of<Zombies::Normal>(), 690, 4);
-  AddUpsellZombie(ZombieType::Of<Zombies::Buckethead>(), 590, 5);
-  AddUpsellZombie(ZombieType::Of<Zombies::Normal>(), 740, 5);
-
-  mPreUpdatingBoard = true;
-  for (int i = 0; i < 100; i++) {
-    mBoard->Update();
-  }
-  mPreUpdatingBoard = false;
-  mApp->mMuteSoundsForCutscene = false;
-}
-
-void CutScene::LoadUpsellChallengeScreen() {
-  ClearUpsellBoard();
-  mUpsellChallengeScreen = std::make_unique<ChallengeScreen>(mApp, ChallengePage::CHALLENGE_PAGE_CHALLENGE);
-  mUpsellChallengeScreen->mWidgetManager = mApp->mWidgetManager.get();
-}
-
-void CutScene::LoadUpsellBoardRoof() {
-  ClearUpsellBoard();
-  mApp->mMuteSoundsForCutscene = true;
-
-  mBoard->mScenery.mBackground = BackgroundType::BACKGROUND_5_ROOF;
-  mBoard->mScenery.LoadBackgroundImages();
-  mBoard->mGrid.mPlantRow[0] = PlantRowType::PLANTROW_NORMAL;
-  mBoard->mGrid.mPlantRow[1] = PlantRowType::PLANTROW_NORMAL;
-  mBoard->mGrid.mPlantRow[2] = PlantRowType::PLANTROW_NORMAL;
-  mBoard->mGrid.mPlantRow[3] = PlantRowType::PLANTROW_NORMAL;
-  mBoard->mGrid.mPlantRow[4] = PlantRowType::PLANTROW_NORMAL;
-  mBoard->mGrid.mPlantRow[5] = PlantRowType::PLANTROW_DIRT;
-  for (int x = 0; x < MAX_GRID_SIZE_X; x++) {
-    for (int y = 0; y < MAX_GRID_SIZE_Y; y++) {
-      if (mBoard->mGrid.mPlantRow[y] == PlantRowType::PLANTROW_DIRT) {
-        mBoard->mGrid.mGridSquareType[x][y] = GridSquareType::GRIDSQUARE_DIRT;
-      } else {
-        mBoard->mGrid.mGridSquareType[x][y] = GridSquareType::GRIDSQUARE_GRASS;
-      }
-    }
-  }
-
-  mBoard->NewPlant(0, 0, SeedType::Of<Plants::FlowerPot>(), SeedType());
-  mBoard->NewPlant(0, 0, SeedType::Of<Plants::CabbagePult>(), SeedType());
-  mBoard->NewPlant(0, 1, SeedType::Of<Plants::FlowerPot>(), SeedType());
-  mBoard->NewPlant(0, 1, SeedType::Of<Plants::CabbagePult>(), SeedType());
-  mBoard->NewPlant(0, 2, SeedType::Of<Plants::FlowerPot>(), SeedType());
-  mBoard->NewPlant(0, 2, SeedType::Of<Plants::Sunflower>(), SeedType());
-  mBoard->NewPlant(0, 3, SeedType::Of<Plants::FlowerPot>(), SeedType());
-  mBoard->NewPlant(0, 3, SeedType::Of<Plants::Sunflower>(), SeedType());
-  mBoard->NewPlant(0, 4, SeedType::Of<Plants::FlowerPot>(), SeedType());
-  mBoard->NewPlant(0, 4, SeedType::Of<Plants::CabbagePult>(), SeedType());
-  mBoard->NewPlant(1, 0, SeedType::Of<Plants::FlowerPot>(), SeedType());
-  mBoard->NewPlant(1, 0, SeedType::Of<Plants::CabbagePult>(), SeedType());
-  mBoard->NewPlant(1, 1, SeedType::Of<Plants::FlowerPot>(), SeedType());
-  mBoard->NewPlant(1, 1, SeedType::Of<Plants::Sunflower>(), SeedType());
-  mBoard->NewPlant(1, 2, SeedType::Of<Plants::FlowerPot>(), SeedType());
-  mBoard->NewPlant(1, 2, SeedType::Of<Plants::CabbagePult>(), SeedType());
-  mBoard->NewPlant(1, 3, SeedType::Of<Plants::FlowerPot>(), SeedType());
-  mBoard->NewPlant(1, 3, SeedType::Of<Plants::CabbagePult>(), SeedType());
-  mBoard->NewPlant(1, 4, SeedType::Of<Plants::FlowerPot>(), SeedType());
-  mBoard->NewPlant(1, 4, SeedType::Of<Plants::Sunflower>(), SeedType());
-  mBoard->NewPlant(2, 0, SeedType::Of<Plants::FlowerPot>(), SeedType());
-  mBoard->NewPlant(2, 0, SeedType::Of<Plants::CabbagePult>(), SeedType());
-  mBoard->NewPlant(2, 1, SeedType::Of<Plants::FlowerPot>(), SeedType());
-  mBoard->NewPlant(2, 1, SeedType::Of<Plants::CabbagePult>(), SeedType());
-  mBoard->NewPlant(2, 2, SeedType::Of<Plants::FlowerPot>(), SeedType());
-  mBoard->NewPlant(2, 2, SeedType::Of<Plants::CabbagePult>(), SeedType());
-  mBoard->NewPlant(2, 3, SeedType::Of<Plants::FlowerPot>(), SeedType());
-  mBoard->NewPlant(2, 3, SeedType::Of<Plants::Sunflower>(), SeedType());
-  mBoard->NewPlant(2, 4, SeedType::Of<Plants::FlowerPot>(), SeedType());
-  mBoard->NewPlant(2, 4, SeedType::Of<Plants::CabbagePult>(), SeedType());
-  mBoard->NewPlant(3, 1, SeedType::Of<Plants::FlowerPot>(), SeedType());
-  mBoard->NewPlant(3, 1, SeedType::Of<Plants::CabbagePult>(), SeedType());
-  mBoard->NewPlant(3, 2, SeedType::Of<Plants::FlowerPot>(), SeedType());
-  mBoard->NewPlant(3, 2, SeedType::Of<Plants::CabbagePult>(), SeedType());
-  mBoard->NewPlant(3, 3, SeedType::Of<Plants::FlowerPot>(), SeedType());
-  mBoard->NewPlant(3, 3, SeedType::Of<Plants::Sunflower>(), SeedType());
-  mBoard->NewPlant(3, 4, SeedType::Of<Plants::FlowerPot>(), SeedType());
-  mBoard->NewPlant(3, 4, SeedType::Of<Plants::CabbagePult>(), SeedType());
-  mBoard->NewPlant(4, 0, SeedType::Of<Plants::FlowerPot>(), SeedType());
-  mBoard->NewPlant(4, 0, SeedType::Of<Plants::Chomper>(), SeedType());
-  mBoard->NewPlant(4, 1, SeedType::Of<Plants::FlowerPot>(), SeedType());
-  mBoard->NewPlant(4, 1, SeedType::Of<Plants::Chomper>(), SeedType());
-  mBoard->NewPlant(4, 2, SeedType::Of<Plants::FlowerPot>(), SeedType());
-  mBoard->NewPlant(4, 2, SeedType::Of<Plants::Repeater>(), SeedType());
-  mBoard->NewPlant(4, 3, SeedType::Of<Plants::FlowerPot>(), SeedType());
-  mBoard->NewPlant(5, 2, SeedType::Of<Plants::FlowerPot>(), SeedType());
-  mBoard->NewPlant(5, 2, SeedType::Of<Plants::Wallnut>(), SeedType());
-  mBoard->NewPlant(5, 3, SeedType::Of<Plants::FlowerPot>(), SeedType());
-  mBoard->NewPlant(5, 3, SeedType::Of<Plants::Threepeater>(), SeedType());
-  mBoard->NewPlant(5, 4, SeedType::Of<Plants::FlowerPot>(), SeedType());
-  mBoard->NewPlant(5, 4, SeedType::Of<Plants::Wallnut>(), SeedType());
-  AddUpsellZombie(ZombieType::Of<Zombies::Normal>(), 460, 0);
-  AddUpsellZombie(ZombieType::Of<Zombies::Normal>(), 680, 0);
-  AddUpsellZombie(ZombieType::Of<Zombies::Catapult>(), 780, 1);
-  AddUpsellZombie(ZombieType::Of<Zombies::Conehead>(), 670, 1);
-  AddUpsellZombie(ZombieType::Of<Zombies::Normal>(), 580, 0);
-  AddUpsellZombie(ZombieType::Of<Zombies::Normal>(), 540, 1);
-  AddUpsellZombie(ZombieType::Of<Zombies::Buckethead>(), 500, 1);
-  AddUpsellZombie(ZombieType::Of<Zombies::Buckethead>(), 640, 2);
-  AddUpsellZombie(ZombieType::Of<Zombies::Conehead>(), 780, 3);
-  AddUpsellZombie(ZombieType::Of<Zombies::Normal>(), 380, 3);
-  AddUpsellZombie(ZombieType::Of<Zombies::Catapult>(), 704, 4);
-  AddUpsellZombie(ZombieType::Of<Zombies::Normal>(), 690, 4);
-  AddUpsellZombie(ZombieType::Of<Zombies::Normal>(), 590, 4);
-
-  mPreUpdatingBoard = true;
-  for (int k = 0; k < 100; k++) {
-    mBoard->Update();
-  }
-  mPreUpdatingBoard = false;
-  mApp->mMuteSoundsForCutscene = false;
-}
-
-void CutScene::UpdateUpsell() {
-  if (!mBoard->mMenuButton->mIsOver && !mBoard->mStoreButton->mIsOver) {
-    mApp->SetCursor(CURSOR_POINTER);
-  }
-  if (mApp->mCrazyDaveState == CrazyDaveState::CRAZY_DAVE_OFF ||
-      mApp->mCrazyDaveState == CrazyDaveState::CRAZY_DAVE_ENTERING) {
-    return;
-  }
-
-  if (mCrazyDaveLastTalkIndex == -1) {
-    mApp->CrazyDaveTalkIndex(mCrazyDaveDialogStart);
-    mCrazyDaveLastTalkIndex = mCrazyDaveDialogStart;
-    mCrazyDaveCountDown = GetMessageDuration("{TIME_");
-    return;
-  }
-
-  if (mCrazyDaveCountDown > 0) {
-    mCrazyDaveCountDown--;
-  }
-
-  if (mCrazyDaveLastTalkIndex == 3317) {
-    if (mCrazyDaveCountDown == 0) {
-      mBoard->mStoreButton->Resize(510, 420, 210, 46);
-      mBoard->mMenuButton->Resize(510, 480, 210, 46);
-      mBoard->mMenuButton->mBtnNoDraw = false;
-      mBoard->mStoreButton->mBtnNoDraw = false;
-    }
-    return;
-  }
-  if (mCrazyDaveLastTalkIndex == 3311 && mCrazyDaveCountDown == 90) {
-    mApp->mMusic->MakeSureMusicIsPlaying(MusicTune::MUSIC_TUNE_MINIGAME_LOONBOON);
-  }
-
-  if (mCrazyDaveCountDown != 0) {
-    return;
-  }
-
-  if (mApp->mCrazyDaveMessageIndex != -1) {
-    mCrazyDaveCountDown = GetMessageDuration("{DELAY_");
-    mApp->CrazyDaveStopTalking();
-    return;
-  }
-
-  mApp->CrazyDaveTalkIndex(mCrazyDaveLastTalkIndex + 1);
-  ++mCrazyDaveLastTalkIndex;
-  mCrazyDaveCountDown = GetMessageDuration("{TIME_");
-
-  if (Reanimation *aCrazyDaveReanim = mApp->ReanimationTryToGet(mApp->mCrazyDaveReanimID)) {
-    UpdateUpsellDaveProps(*aCrazyDaveReanim);
-  }
-  UpdateUpsellScene();
-}
-
-// Puts plants in Crazy Dave's hands as they are mentioned.
-void CutScene::UpdateUpsellDaveProps(Reanimation &theDaveReanim) {
-  switch (mCrazyDaveLastTalkIndex) {
-  case 3305:
-    AttachSquashToDave(theDaveReanim);
-    break;
-
-  case 3306:
-    AttachThreepeaterToDave(theDaveReanim);
-    break;
-
-  case 3307:
-    AttachMagnetshroomToDave(theDaveReanim);
-    break;
-
-  case 3309:
-    theDaveReanim.FindSubReanim(ReanimationType::REANIM_THREEPEATER)->ReanimationDie();
-    theDaveReanim.FindSubReanim(ReanimationType::REANIM_MAGNETSHROOM)->ReanimationDie();
-    break;
-  }
-}
-
-void CutScene::AttachSquashToDave(Reanimation &theDaveReanim) const {
-  Reanimation *aReanimSquash = mApp->AddReanimation(0, 0, 0, ReanimationType::REANIM_SQUASH);
-  aReanimSquash->PlayReanim("anim_idle", ReanimLoopType::REANIM_LOOP, 0, 15.0f);
-  AttachEffect *anAttachEffect = AttachReanim(
-      theDaveReanim.GetTrackInstanceByName("Dave_handinghand")->mAttachmentID, aReanimSquash, 92.0f, 387.0f);
-  anAttachEffect->mOffset.m11 = 1.2f;
-  anAttachEffect->mOffset.m22 = 1.2f;
-  theDaveReanim.Update();
-}
-
-void CutScene::AttachThreepeaterToDave(Reanimation &theDaveReanim) const {
-  Reanimation *aReanimThreepeater = mApp->AddReanimation(0, 0, 0, ReanimationType::REANIM_THREEPEATER);
-  aReanimThreepeater->PlayReanim("anim_idle", ReanimLoopType::REANIM_LOOP, 0, 15.0f);
-  for (int i = 1; i < 4; i++) {
-    Reanimation *aReanimHead = mApp->AddReanimation(0, 0, 0, ReanimationType::REANIM_THREEPEATER);
-    aReanimHead->mLoopType = ReanimLoopType::REANIM_LOOP;
-    aReanimHead->mAnimRate = aReanimThreepeater->mAnimRate;
-    aReanimHead->SetFramesForLayer(std::format("anim_head_idle{}", i).c_str());
-    aReanimHead->AttachToAnotherReanimation(aReanimThreepeater, std::format("anim_head{}", i).c_str());
-  }
-  AttachEffect *anAttachEffect = AttachReanim(
-      theDaveReanim.GetTrackInstanceByName("Dave_body1")->mAttachmentID, aReanimThreepeater, 0.0f, 0.0f);
-  TodScaleRotateTransformMatrix(anAttachEffect->mOffset, -50, 230, 0.5f, 1.2f, 1.2f);
-  theDaveReanim.Update();
-  aReanimThreepeater->Update();
-}
-
-void CutScene::AttachMagnetshroomToDave(Reanimation &theDaveReanim) const {
-  Reanimation *aReanimMagnet = mApp->AddReanimation(0, 0, 0, ReanimationType::REANIM_MAGNETSHROOM);
-  aReanimMagnet->PlayReanim("anim_idle", ReanimLoopType::REANIM_LOOP, 0, 15.0f);
-  TodScaleRotateTransformMatrix(aReanimMagnet->mOverlayMatrix, 0, 0, 0.3f, 1, 1);
-  AttachEffect *anAttachEffect = AttachReanim(theDaveReanim.GetTrackInstanceByName("Dave_pot")->mAttachmentID,
-                                              aReanimMagnet, 49.0f, 25.0f);
-  anAttachEffect->mOffset.m11 = 1.2f;
-  anAttachEffect->mOffset.m22 = 1.2f;
-  theDaveReanim.Update();
-}
-
-// Switches to the board or screen that Crazy Dave is talking about.
-void CutScene::UpdateUpsellScene() {
-  switch (mCrazyDaveLastTalkIndex) {
-  case 3312:
-    mApp->mMusic->MakeSureMusicIsPlaying(MusicTune::MUSIC_TUNE_MINIGAME_LOONBOON);
-    LoadUpsellBoardPool();
-    mApp->PlaySample(SOUND_FINALWAVE);
-    mUpsellHideBoard = false;
-    break;
-
-  case 3313:
-    LoadUpsellBoardFog();
-    mApp->PlaySample(SOUND_HUGE_WAVE);
-    mUpsellHideBoard = false;
-    break;
-
-  case 3314:
-    LoadUpsellChallengeScreen();
-    mApp->PlaySample(SOUND_FINALWAVE);
-    mUpsellHideBoard = false;
-    break;
-
-  case 3315:
-    ClearUpsellBoard();
-    mApp->PlaySample(SOUND_FINALWAVE);
-    mUpsellHideBoard = true;
-    mApp->AddTodParticle(592, 240, Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_SCREEN_FADE, 0, 0),
-                         ParticleEffect::PARTICLE_PERSENT_PICK_UP_ARROW);
-    break;
-
-  case 3316:
-    LoadUpsellBoardRoof();
-    mApp->PlaySample(SOUND_HUGE_WAVE);
-    mUpsellHideBoard = false;
-    break;
-
-  case 3317:
-    ClearUpsellBoard();
-    mBoard->mMenuButton->mBtnNoDraw = true;
-    mUpsellHideBoard = true;
-    break;
-  }
-}
-
-void CutScene::DrawUpsell(Graphics *g) const {
-  if (mCrazyDaveLastTalkIndex == 3315) {
-    Reanimation aReanim;
-    aReanim.ReanimationInitializeType(565, 360, ReanimationType::REANIM_FLOWER_POT);
-    aReanim.SetFramesForLayer("anim_zengarden");
-    aReanim.OverrideScale(1.3f, 1.3f);
-    aReanim.Draw(g);
-    mBoard->mMenuButton->Draw(g);
-    aReanim.ReanimationDie();
-  }
-
-  if (mUpsellChallengeScreen) {
-    mUpsellChallengeScreen->Draw(g);
-    mBoard->mMenuButton->Draw(g);
-  }
 }
 
 void CutScene::UpdateIntro() {
@@ -1978,11 +1478,6 @@ void CutScene::DrawIntro(Graphics *g) const {
         TodAnimateCurve(TIME_INTRO_FADE_OUT, TIME_INTRO_FADE_OUT_END, mCutsceneTime, 0, 255, TodCurves::CURVE_LINEAR)));
     g->FillRect(mApp->mScreenBounds.mX - mBoard->mX, -mBoard->mY, mApp->mScreenBounds.mWidth, BOARD_HEIGHT);
   }
-}
-
-bool CutScene::ShouldRunUpsellBoard() const {
-  return mApp->HasTrait(GameModeTraits::SCRIPTED_CUTSCENE) &&
-         !mUpsellHideBoard;
 }
 
 bool CutScene::IsAfterSeedChooser() const {

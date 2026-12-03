@@ -55,7 +55,6 @@ constexpr auto PROFILE_FLAGS = std::to_array<ProfileFlag>({
     {"needs_message_on_gameselector", &PlayerInfo::mNeedsMessageOnGameSelector},
     {"needs_magic_taco_reward", &PlayerInfo::mNeedsMagicTacoReward},
     {"seen_stinky", &PlayerInfo::mHasSeenStinky},
-    {"seen_upsell", &PlayerInfo::mHasSeenUpsell},
     {"accepted_zombatar_tos", &PlayerInfo::mAcceptedZombatarTOS},
 });
 
@@ -581,7 +580,6 @@ void PlayerInfo::Reset() {
   mNeedsMessageOnGameSelector = false;
   mNeedsMagicTacoReward = false;
   mHasSeenStinky = false;
-  mHasSeenUpsell = false;
   mAcceptedZombatarTOS = false;
   mPottedPlant = {};
   mEarnedAchievements = {};

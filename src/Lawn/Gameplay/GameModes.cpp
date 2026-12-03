@@ -1002,14 +1002,6 @@ constexpr auto GAME_MODE_ROWS = std::to_array<GameModeRow>({
         .mDefinition = IZombie(5, I_ZOMBIE_ENDLESS_SEEDS, GameModeTraits::ENDLESS),
     },
     {
-        .mGameMode = GameMode::GAMEMODE_UPSELL,
-        .mDefinition = {
-            .mTraits = STORY_TRAITS | GameModeTraits::NO_STREET_INTRO,
-            .mBackground = BackgroundType::BACKGROUND_3_POOL,
-            .mIntroMusic = MusicTune::MUSIC_TUNE_NONE,
-        },
-    },
-    {
         .mGameMode = GameMode::GAMEMODE_INTRO,
         .mDefinition = {
             .mTraits = STORY_TRAITS,

@@ -96,7 +96,6 @@ std::array<ChallengeDefinition, NUM_CHALLENGE_MODES> gChallengeDefs = {
         {GameMode::GAMEMODE_PUZZLE_I_ZOMBIE_8, 11, ChallengePage::CHALLENGE_PAGE_PUZZLE, 3, 2, "[I_ZOMBIE_8]"},
         {GameMode::GAMEMODE_PUZZLE_I_ZOMBIE_9, 11, ChallengePage::CHALLENGE_PAGE_PUZZLE, 3, 3, "[I_ZOMBIE_9]"},
         {GameMode::GAMEMODE_PUZZLE_I_ZOMBIE_ENDLESS, 11, ChallengePage::CHALLENGE_PAGE_PUZZLE, 3, 4, "[I_ZOMBIE_ENDLESS]"},
-        {GameMode::GAMEMODE_UPSELL, 10, ChallengePage::CHALLENGE_PAGE_LIMBO, 3, 4, "Upsell"},
         {GameMode::GAMEMODE_INTRO, 10, ChallengePage::CHALLENGE_PAGE_LIMBO, 2, 3, "Intro"},
     },
 };
@@ -158,9 +157,7 @@ ChallengeScreen::ChallengeScreen(LawnApp *theApp, ChallengePage thePage) : mApp(
   mToolTip->mVisible = false;
   UpdateButtons();
 
-  if (mApp->mGameMode != GameMode::GAMEMODE_UPSELL || mApp->mGameScene != GameScenes::SCENE_LEVEL_INTRO) {
-    mApp->mMusic->MakeSureMusicIsPlaying(MusicTune::MUSIC_TUNE_CHOOSE_YOUR_SEEDS);
-  }
+  mApp->mMusic->MakeSureMusicIsPlaying(MusicTune::MUSIC_TUNE_CHOOSE_YOUR_SEEDS);
 
   if (mPageIndex == ChallengePage::CHALLENGE_PAGE_SURVIVAL && mApp->mPlayerInfo->mHasNewSurvival) {
     SetUnlockChallengeIndex(mPageIndex, false);
@@ -217,22 +214,6 @@ void ChallengeScreen::SetUnlockChallengeIndex(ChallengePage thePage, bool theIsI
 
 int ChallengeScreen::MoreTrophiesNeeded(int theChallengeIndex) {
   ChallengeDefinition const &aDef = GetChallengeDefinition(theChallengeIndex);
-  if (mApp->mGameMode == GameMode::GAMEMODE_UPSELL && mApp->mGameScene == GameScenes::SCENE_LEVEL_INTRO) {
-    return aDef.mChallengeMode == GameMode::GAMEMODE_CHALLENGE_FINAL_BOSS ? 1 : 0;
-  }
-
-  if (mApp->IsTrialStageLocked()) {
-    if (mPageIndex == ChallengePage::CHALLENGE_PAGE_PUZZLE && aDef.mChallengeMode >= GameMode::GAMEMODE_SCARY_POTTER_4) {
-      return aDef.mChallengeMode == GameMode::GAMEMODE_SCARY_POTTER_4 ? 1 : 2;
-    }
-    if (mPageIndex == ChallengePage::CHALLENGE_PAGE_CHALLENGE && aDef.mChallengeMode >= GameMode::GAMEMODE_CHALLENGE_RAINING_SEEDS) {
-      return aDef.mChallengeMode == GameMode::GAMEMODE_CHALLENGE_RAINING_SEEDS ? 1 : 2;
-    }
-    if (mPageIndex == ChallengePage::CHALLENGE_PAGE_SURVIVAL && aDef.mChallengeMode >= GameMode::GAMEMODE_SURVIVAL_NORMAL_STAGE_4) {
-      return aDef.mChallengeMode == GameMode::GAMEMODE_SURVIVAL_NORMAL_STAGE_4 ? 1 : 2;
-    }
-  }
-
   if (aDef.mPage == ChallengePage::CHALLENGE_PAGE_PUZZLE) {
     if (IsScaryPotterLevel(aDef.mChallengeMode)) {
       return PuzzleTrophiesNeeded(aDef.mChallengeMode, GameMode::GAMEMODE_SCARY_POTTER_1,
@@ -307,8 +288,7 @@ int ChallengeScreen::AccomplishmentsNeeded(int theChallengeIndex) {
   int aTrophiesNeeded = MoreTrophiesNeeded(theChallengeIndex);
   GameMode const aGameMode = GetChallengeDefinition(theChallengeIndex).mChallengeMode;
   if (LawnApp::IsSurvivalEndless(aGameMode) && aTrophiesNeeded <= 3 &&
-      mApp->GetNumTrophies(ChallengePage::CHALLENGE_PAGE_SURVIVAL) < 10 && mApp->HasFinishedAdventure() &&
-      !mApp->IsTrialStageLocked()) {
+      mApp->GetNumTrophies(ChallengePage::CHALLENGE_PAGE_SURVIVAL) < 10 && mApp->HasFinishedAdventure()) {
     aTrophiesNeeded = 1;
   }
   return mCheatEnableChallenges ? 0 : aTrophiesNeeded;
@@ -578,7 +558,7 @@ void ChallengeScreen::UpdateToolTip() {
               aLabel = "[ONE_MORE_IZOMBIE_TOOLTIP]";
             }
           }
-        } else if (!mApp->HasFinishedAdventure() || mApp->IsTrialStageLocked()) {
+        } else if (!mApp->HasFinishedAdventure()) {
           aLabel = "[FINISH_ADVENTURE_TOOLTIP]";
         } else if (LawnApp::IsSurvivalEndless(aDef.mChallengeMode)) {
           aLabel = "[10_SURVIVAL_TOOLTIP]";

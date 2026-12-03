@@ -193,11 +193,6 @@ void AwardScreen::SetUpButtons() {
   }
 
   SetUpStartButton();
-
-  if (mApp->IsFirstTimeAdventureMode() && aLevel == 25 && mApp->IsTrialStageLocked() &&
-      !mApp->mPlayerInfo->mHasSeenUpsell) {
-    mMenuButton->Hide();
-  }
 }
 
 void AwardScreen::SetUpStartButton() {
@@ -265,12 +260,7 @@ void AwardScreen::DrawBottom(Graphics *g,
 void AwardScreen::DrawAwardSeed(Graphics *g) const {
   SeedType const aSeedType = GetAdventureLevel(mApp->mPlayerInfo->GetLevel() - 1).GetAwardSeed();
   std::string const aAward = Plant::GetNameString(aSeedType, SeedType());
-  std::string aMessage;
-  if (mApp->IsTrialStageLocked() && aSeedType >= SeedType::Of<Plants::Squash>() && aSeedType != SeedType::Of<Plants::TangleKelp>()) {
-    aMessage = "[AVAILABLE_IN_FULL_VERSION]";
-  } else {
-    aMessage = Plant::GetToolTip(aSeedType);
-  }
+  std::string const aMessage = Plant::GetToolTip(aSeedType);
   DrawBottom(g, "[NEW_PLANT]", aAward, aMessage);
 
   g->SetScale(2, 2, 350, 129);
@@ -476,21 +466,6 @@ void AwardScreen::StartButtonPressed() const {
         StoreScreen *aStore = mApp->ShowStoreScreen();
         aStore->SetupForIntro(301);
         aStore->WaitForResult(true);
-
-        if (aStore->mPurchasedFullVersion) {
-          mApp->KillAwardScreen();
-          mApp->ShowGameSelector();
-          return;
-        }
-        if (mApp->IsTrialStageLocked()) {
-          mApp->KillAwardScreen();
-          mApp->PreNewGame(GameMode::GAMEMODE_UPSELL, false);
-          if (!mApp->mPlayerInfo->mHasSeenUpsell) {
-            mApp->mBoard->mStoreButton->mBtnNoDraw = true;
-            mApp->mPlayerInfo->mHasSeenUpsell = true;
-          }
-          return;
-        }
       } else if (aLevel == 35) {
         StoreScreen *aStore = mApp->ShowStoreScreen();
         aStore->SetupForIntro(601);
@@ -573,11 +548,6 @@ void AwardScreen::MouseUp(int x, int y, int theClickCount) {
         mStartButton->SetLabel("[NEXT_LEVEL_BUTTON]");
       }
 
-      if (mApp->IsFirstTimeAdventureMode() && aLevel == 25 && mApp->IsTrialStageLocked() &&
-          !mApp->mPlayerInfo->mHasSeenUpsell) {
-        mMenuButton->mBtnNoDraw = true;
-        mMenuButton->mDisabled = true;
-      }
       if (mAwardType == AwardType::AWARD_ACHIEVEMENTONLY) {
         StartButtonPressed();
       }

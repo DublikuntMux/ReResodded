@@ -307,10 +307,6 @@ bool SeedChooserScreen::SeedNotAllowedToPick(SeedType theSeedType) const {
           theSeedType == SeedType::Of<Plants::SeaShroom>() || theSeedType == SeedType::Of<Plants::PuffShroom>());
 }
 
-bool SeedChooserScreen::SeedNotAllowedDuringTrial(SeedType theSeedType) const {
-  return mApp->IsTrialStageLocked() && (theSeedType == SeedType::Of<Plants::Squash>() || theSeedType == SeedType::Of<Plants::Threepeater>());
-}
-
 void SeedChooserScreen::Draw(Graphics *g) {
   if (mApp->GetDialog(StoreScreen::KEY) || mApp->GetDialog(AlmanacDialog::KEY)) {
     return;
@@ -363,9 +359,8 @@ void SeedChooserScreen::Draw(Graphics *g) {
         aSeedState != ChosenSeedState::SEED_FLYING_TO_CHOOSER && aSeedState != ChosenSeedState::SEED_PACKET_HIDDEN &&
         (aSeedState == ChosenSeedState::SEED_IN_CHOOSER || mBoard->mCutScene->mSeedChoosing)) {
       bool aGrayed = false;
-      if ((((SeedNotRecommendedToPick(aSeedType) != 0u) || SeedNotAllowedToPick(aSeedType)) &&
-           aSeedState == ChosenSeedState::SEED_IN_CHOOSER) ||
-          SeedNotAllowedDuringTrial(aSeedType)) {
+      if (((SeedNotRecommendedToPick(aSeedType) != 0u) || SeedNotAllowedToPick(aSeedType)) &&
+          aSeedState == ChosenSeedState::SEED_IN_CHOOSER) {
         aGrayed = true;
       }
 
@@ -457,7 +452,7 @@ void SeedChooserScreen::LandFlyingSeed(ChosenSeed &theChosenSeed) {
 }
 
 void SeedChooserScreen::UpdateCursor() {
-  if ((mApp->GetDialogCount() != 0) || mBoard->mCutScene->IsInShovelTutorial() || mApp->mGameMode == GameMode::GAMEMODE_UPSELL) {
+  if ((mApp->GetDialogCount() != 0) || mBoard->mCutScene->IsInShovelTutorial()) {
     return;
   }
   SeedType aMouseSeedType = SeedHitTest(mLastMouseX, mLastMouseY);
@@ -783,8 +778,6 @@ void SeedChooserScreen::ShowToolTip() {
         unsigned int const aRecFlags = SeedNotRecommendedToPick(aSeedType);
         if (SeedNotAllowedToPick(aSeedType)) {
           mToolTip->SetWarningText("[NOT_ALLOWED_ON_THIS_LEVEL]");
-        } else if (SeedNotAllowedDuringTrial(aSeedType)) {
-          mToolTip->SetWarningText("[FULL_VERSION_ONLY]");
         } else if (aChosenSeed.mSeedState == ChosenSeedState::SEED_IN_BANK && aChosenSeed.mCrazyDavePicked) {
           mToolTip->SetWarningText("[CRAZY_DAVE_WANTS]");
         } else if (aRecFlags != 0U) {
@@ -905,25 +898,16 @@ void SeedChooserScreen::MouseDown(int x, int y, int theClickCount) {
 
     SeedType const aSeedType = SeedHitTest(x, y);
     if (aSeedType != SeedType() && !SeedNotAllowedToPick(aSeedType)) {
-      if (SeedNotAllowedDuringTrial(aSeedType)) {
-        mApp->PlaySample(Sexy::SOUND_TAP);
-        if (mApp->LawnMessageBox("[GET_FULL_VERSION_TITLE]", "[GET_FULL_VERSION_BODY]",
-                                 "[GET_FULL_VERSION_YES_BUTTON]", "[GET_FULL_VERSION_NO_BUTTON]",
-                                 Dialog::BUTTONS_YES_NO) == Dialog::ID_YES) {
-          mApp->DoBackToMain();
+      ChosenSeed &aChosenSeed = mChosenSeeds[aSeedType];
+      if (aChosenSeed.mSeedState == ChosenSeedState::SEED_IN_BANK) {
+        if (aChosenSeed.mCrazyDavePicked) {
+          mApp->PlaySample(Sexy::SOUND_BUZZER);
+          mToolTip->FlashWarning();
+        } else {
+          ClickedSeedInBank(aChosenSeed);
         }
-      } else {
-        ChosenSeed &aChosenSeed = mChosenSeeds[aSeedType];
-        if (aChosenSeed.mSeedState == ChosenSeedState::SEED_IN_BANK) {
-          if (aChosenSeed.mCrazyDavePicked) {
-            mApp->PlaySample(Sexy::SOUND_BUZZER);
-            mToolTip->FlashWarning();
-          } else {
-            ClickedSeedInBank(aChosenSeed);
-          }
-        } else if (aChosenSeed.mSeedState == ChosenSeedState::SEED_IN_CHOOSER) {
-          ClickedSeedInChooser(aChosenSeed);
-        }
+      } else if (aChosenSeed.mSeedState == ChosenSeedState::SEED_IN_CHOOSER) {
+        ClickedSeedInChooser(aChosenSeed);
       }
     }
   }

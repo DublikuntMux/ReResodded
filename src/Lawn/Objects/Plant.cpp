@@ -340,7 +340,7 @@ bool Plant::IsInPlay() {
 void Plant::Update() {
   if (!IsOnBoard() || mApp->mGameScene == GameScenes::SCENE_PLAYING ||
       (mApp->mGameScene == GameScenes::SCENE_LEVEL_INTRO && mApp->IsWallnutBowlingLevel()) ||
-      mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN || mBoard->mCutScene->ShouldRunUpsellBoard()) {
+      mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN || mApp->HasTrait(GameModeTraits::SCRIPTED_CUTSCENE)) {
     UpdateAbilities();
     Animate();
 

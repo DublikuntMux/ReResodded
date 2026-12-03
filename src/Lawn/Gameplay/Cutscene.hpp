@@ -1,9 +1,7 @@
 #pragma once
 
 #include <array>
-#include <memory>
 #include <string>
-#include <string_view>
 
 #include "Common/ConstEnums.hpp"
 #include "Objects/ZombieType.hpp"
@@ -12,8 +10,6 @@
 
 class LawnApp;
 class Board;
-class ChallengeScreen;
-class Reanimation;
 
 class CutScene {
 public:
@@ -33,10 +29,6 @@ public:
   bool mPreloaded = false;
   bool mPlacedZombies = false;
   bool mPlacedLawnItems = false;
-  int mCrazyDaveCountDown = 0;
-  int mCrazyDaveLastTalkIndex = -1;
-  bool mUpsellHideBoard = false;
-  std::unique_ptr<ChallengeScreen> mUpsellChallengeScreen;
   bool mPreUpdatingBoard = false;
 
   CutScene();
@@ -187,39 +179,17 @@ public:
   /// @return True if a second upgrade is available, false otherwise
   bool CanGetSecondPacketUpgrade() const;
 
-  /// @brief Reads the duration in ticks for a tag in the current Crazy Dave message.
-  int GetMessageDuration(std::string_view theTag) const;
-
-  /// @brief Clears and resets all state associated with the upsell board
-  void ClearUpsellBoard();
+  /// @brief Clears and resets all state associated with the intro board
+  void ClearIntroBoard() const;
 
   /// @brief Loads and initializes the intro board layout
   void LoadIntroBoard();
 
-  /// @brief Adds a zombie to the upsell screen at the specified position
-  /// @param theZombieType Type of zombie to add to the upsell display
+  /// @brief Adds a zombie to the intro board at the specified position
+  /// @param theZombieType Type of zombie to add to the intro display
   /// @param thePixelX Pixel X coordinate to place the zombie at
   /// @param theGridY Grid Y row to place the zombie in
-  void AddUpsellZombie(ZombieType theZombieType, int thePixelX, int theGridY) const;
-
-  /// @brief Loads the pool upsell board layout
-  void LoadUpsellBoardPool();
-
-  /// @brief Loads the fog upsell board layout
-  void LoadUpsellBoardFog();
-
-  /// @brief Loads the challenge screen upsell layout
-  void LoadUpsellChallengeScreen();
-
-  /// @brief Loads the roof upsell board layout
-  void LoadUpsellBoardRoof();
-
-  /// @brief Updates the upsell screen logic each tick
-  void UpdateUpsell();
-
-  /// @brief Draws the upsell screen
-  /// @param g Graphics context to draw to
-  void DrawUpsell(Sexy::Graphics *g) const;
+  void AddIntroZombie(ZombieType theZombieType, int thePixelX, int theGridY) const;
 
   /// @brief Updates the intro sequence logic each tick
   void UpdateIntro();
@@ -228,15 +198,10 @@ public:
   /// @param g Graphics context to draw to
   void DrawIntro(Sexy::Graphics *g) const;
 
-  /// @brief Checks whether the upsell board sequence should run for the current session
-  /// @return True if the upsell board should be shown, false otherwise
-  bool ShouldRunUpsellBoard() const;
-
 private:
   void PreloadWaveZombies() const;
   void PreloadPlants() const;
   void PreloadLevelReanims() const;
-  static void PreloadUpsellResources();
   static void PreloadIntroResources();
   void InitSod();
   int GetGraveStoneDuration() const;
@@ -256,9 +221,4 @@ private:
   void AddSodRollParticle(int theX, int theY) const;
   void AnimateLawnMowers() const;
   void AnnounceReadySetPlant() const;
-  void UpdateUpsellDaveProps(Reanimation &theDaveReanim);
-  void AttachSquashToDave(Reanimation &theDaveReanim) const;
-  void AttachThreepeaterToDave(Reanimation &theDaveReanim) const;
-  void AttachMagnetshroomToDave(Reanimation &theDaveReanim) const;
-  void UpdateUpsellScene();
 };

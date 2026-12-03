@@ -53,15 +53,12 @@ public:
   ObjectPool<Coin, CoinID> mCoins{1024U, "coins"};
   bool mDrawnOnce = false;
   bool mGoToTreeNow = false;
-  bool mPurchasedFullVersion = false;
-  bool mTrialLockedWhenStoreOpened;
   bool mInCutscene = false;
 
   explicit StoreScreen(LawnApp *theApp);
   ~StoreScreen() override;
 
   StoreItem GetStoreItemType(int theSpotIndex) const;
-  bool IsFullVersionOnly(StoreItem theStoreItem) const;
   static bool IsPottedPlant(StoreItem theStoreItem);
   bool IsComingSoon(StoreItem theStoreItem) const;
   bool IsItemSoldOut(StoreItem theStoreItem) const;

@@ -686,7 +686,7 @@ bool AlmanacDialog::ZombieHasSilhouette(ZombieType theZombieType) {
 }
 
 bool AlmanacDialog::ZombieIsShown(ZombieType theZombieType) {
-  if (!theZombieType || (mApp->IsTrialStageLocked() && theZombieType > ZombieType::Of<Zombies::Snorkel>())) {
+  if (!theZombieType) {
     return false;
   }
 

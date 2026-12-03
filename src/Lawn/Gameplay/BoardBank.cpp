@@ -244,7 +244,7 @@ CoinType BoardBank::PickLootCoinType(int theDropHit, int theDropFactor) const {
 }
 
 bool BoardBank::CanDropLoot() const {
-  return !mBoard.mCutScene->ShouldRunUpsellBoard() && (!mBoard.mApp->IsFirstTimeAdventureMode() || mBoard.mLevel >= 11);
+  return !mBoard.mApp->HasTrait(GameModeTraits::SCRIPTED_CUTSCENE) && (!mBoard.mApp->IsFirstTimeAdventureMode() || mBoard.mLevel >= 11);
 }
 
 bool BoardBank::PlantUsesAcceleratedPricing(SeedType theSeedType) const {

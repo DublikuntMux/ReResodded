@@ -1597,9 +1597,6 @@ I choose... these three!
 [CRAZY_DAVE_2033]
 {NO_SOUND}{NO_CLICK}Wall-nut First Aid lets you plant fresh new wall-nuts over damaged ones!  Works for tall-nuts and pumpkins too!
 
-[CRAZY_DAVE_2034]
-{NO_SOUND}{NO_CLICK}Get more levels, more plants, and more zombies in the full version of this game!
-
 [CRAZY_DAVE_2100]
 Hey, check it out, you found a watering can!
 [CRAZY_DAVE_2101]
@@ -1717,43 +1714,6 @@ Hey neighbor! Got some new items for sale!
 
 [CRAZY_DAVE_3200]
 {SHOW_TREE_FOOD}Hey {PLAYER_NAME}! This here is your Tree of Wisdom! I brought you some tree food to get you started.
-
-[CRAZY_DAVE_3300]
-{TIME_275}End of the line, buddy!{DELAY_50}
-[CRAZY_DAVE_3301]
-{TIME_275}Yup, you knew this talk was coming.{DELAY_50}
-[CRAZY_DAVE_3302]
-{TIME_325}You wanna go further? You gotta get the FULL VERSION.{DELAY_50}
-[CRAZY_DAVE_3303]
-{TIME_275}Ok, I'll level with ya, sassafras...{DELAY_50}
-[CRAZY_DAVE_3304]
-{TIME_325}If you get the FULL VERSION, I'll give you more PLANTS!{DELAY_25}
-[CRAZY_DAVE_3305]
-{TIME_175}{SCREAM}{HANDING}LIKE THIS ONE!{DELAY_50}
-[CRAZY_DAVE_3306]
-{TIME_175}{SCREAM}{HANDING}AND THIS ONE!{DELAY_50}
-[CRAZY_DAVE_3307]
-{TIME_275}{HANDING}and later on, I'll even throw in THIS ONE!{DELAY_50}
-[CRAZY_DAVE_3308]
-{TIME_125}{SHORT_SOUND}{HANDING}Why?{DELAY_50}
-[CRAZY_DAVE_3309]
-{TIME_225}{SHAKE}Because I'm CRAAAZY!!!!!{MOUTH_BIG_SMILE}{DELAY_150}
-[CRAZY_DAVE_3310]
-{TIME_150}And hey...{DELAY_50}
-[CRAZY_DAVE_3311]
-{TIME_175}You want action?{DELAY_50}
-[CRAZY_DAVE_3312]
-{TIME_200}{SCREAM}I'LL GIVE YOU ACTION!{DELAY_300}
-[CRAZY_DAVE_3313]
-{TIME_300}{SCREAM2}25 MORE LEVELS OF ACTION!{DELAY_300}
-[CRAZY_DAVE_3314]
-{TIME_300}{SCREAM}40 MINI-GAMES & PUZZLES!{DELAY_50}
-[CRAZY_DAVE_3315]
-{TIME_200}TERRA COTTA!!!{DELAY_100}
-[CRAZY_DAVE_3316]
-{TIME_300}{SCREAM2}IT'S ENOUGH TO BLOW YOUR MIND TO MARS AND BACK!!{DELAY_300}
-[CRAZY_DAVE_3317]
-{TIME_150}Well, what are you waiting for?
 
 [CRAZY_DAVE_3400]
 {NO_CLICK}To use Wall-nut First Aid, simply plant a fresh new Wall-nut over the damaged one!
@@ -2312,9 +2272,6 @@ LEAVE
 [QUIT_BUTTON]
 Quit
 
-[REGISTER_BUTTON]
-Register
-
 [QUIT_MESSAGE]
 Are you sure you wish to 
 quit the game?
@@ -2744,32 +2701,6 @@ Choose a Seed to Copy
 
 [NOT_ALLOWED_ON_THIS_LEVEL]
 Not allowed on this level
-
-[FULL_VERSION_ONLY]
-Full version only
-
-[GET_FULL_VERSION_BODY]
-Get the full version of this game 
-to use this awesome plant!
-
-[GET_FULL_VERSION_TITLE]
-Full Version Only
-
-[BUY_PVZ_TITLE]
-Get Full Version
-
-[BUY_PVZ_BODY]
-Would you like the purchase the full version?
-
-[GET_FULL_VERSION_YES_BUTTON]
-Get Full Version
-
-[GET_FULL_VERSION_NO_BUTTON]
-Maybe Later
-
-[FULL_VERSION_TO_BUY]
-This item is only available in the 
-full version of the game!
 
 [CRAZY_DAVE_WANTS]
 Crazy Dave chose this
@@ -3399,18 +3330,6 @@ from the options on the main menu.
 [CREDITS_RESUME_BUTTON]
 Resume Credits
 
-[GET_FULL_VERSION_BUTTON]
-Get Full Version
-
-[UPSELL_PAUSE_HEADER]
-PAUSED
-
-[UPSELL_PAUSE_BODY]
-Click to resume to continue. 
-
-[UPSELL_RESUME_BUTTON]
-Resume
-
 [INTRO_PRESENTS]
 PopCap Games Presents
 
@@ -3426,15 +3345,6 @@ More Mini-Games, Puzzle, and Survival Modes have been unlocked! Also, check out 
 [ADVICE_NEED_WHEELBARROW]
 To move your plants between gardens,
 purchase a wheelbarrow from the shop!
-
-[AVAILABLE_IN_FULL_VERSION]
-This plant is only available in the FULL VERSION!
-
-[REPLAY_LEVEL_HEADER]
-Replay level?
-
-[REPLAY_LEVEL_BODY]
-Do you wish to replay level 3-4?
 
 [RENAME_BUTTON]
 Rename
@@ -3456,14 +3366,6 @@ Click to resume game
 
 [RESUME_GAME]
 Resume Game
-
-[INVALID_CODE]
-Invalid Code
-
-[INVALID_CODE_MESSAGE]
-The license code you entered is not valid for that name.
-
-Make sure the name and registration number are entered correctly.
 
 [USER_ERROR_MESSAGE]
 Please enter your name to create a new user profile for storing high score data and game progress.
@@ -3569,15 +3471,6 @@ to the main menu?
 
 Your game will be saved.
 
-[REGISTER_HEADER]
-PLEASE REGISTER!
-
-[REGISTER]
-Your trial version of ZomBotany has expired!
-
-You must register your copy
-to continue playing.
-
 [OPTIONS_MUSIC_LABEL]
 Music
 
@@ -3625,9 +3518,6 @@ Squirrel
 
 [TREE_OF_WISDOM]
 Tree of Wisdom
-
-[UPSELL]
-Upsell
 
 [INTRO]
 Intro

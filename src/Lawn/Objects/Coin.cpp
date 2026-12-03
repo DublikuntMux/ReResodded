@@ -11,7 +11,7 @@
 #include "Gameplay/Board.hpp"
 #include "Gameplay/Challenge.hpp"
 #include "Gameplay/CursorObject.hpp"
-#include "Gameplay/Cutscene.hpp"
+#include "Gameplay/GameModes.hpp"
 #include "Gameplay/MessageWidget.hpp"
 #include "LawnApp.hpp"
 #include "Objects/CoinType.hpp"
@@ -312,7 +312,7 @@ void Coin::FlyTowards(Point theDest) {
 void Coin::Update() {
   mCoinAge++;
   if (mApp->mGameScene != GameScenes::SCENE_PLAYING && mApp->mGameScene != GameScenes::SCENE_AWARD && mBoard &&
-      !mBoard->mCutScene->ShouldRunUpsellBoard()) {
+      !mApp->HasTrait(GameModeTraits::SCRIPTED_CUTSCENE)) {
     return;
   }
 

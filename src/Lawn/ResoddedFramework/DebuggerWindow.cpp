@@ -1088,7 +1088,6 @@ bool DebuggerWindow::DrawProfileInfo(PlayerInfo &theProfile, bool &theProgressCh
   ImGui::BeginDisabled(anAdventureBoardActive);
   theProgressChanged |= InputProfileInt("Adventure Level", theProfile.mLevel, 1, NUM_LEVELS);
   theProgressChanged |= InputProfileInt("Finished Adventure", theProfile.mFinishedAdventure);
-  theProgressChanged |= ImGui::Checkbox("Store Access via Upsell", &theProfile.mHasSeenUpsell);
   ImGui::Text("Almanac: %s   Store: %s   Gold Trophy: %s",
               mApp->CanShowAlmanac() ? "open" : "locked", mApp->CanShowStore() ? "open" : "locked",
               mApp->EarnedGoldTrophy() ? "earned" : "unearned");
