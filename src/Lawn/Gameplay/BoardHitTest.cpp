@@ -8,8 +8,8 @@
 #include "Gameplay/GameModes.hpp"
 #include "Gameplay/ZenGarden.hpp"
 #include "LawnApp.hpp"
+#include "Objects/Plant.hpp"
 #include "Objects/PlantDefinition.hpp"
-#include "Objects/Plants/AllPlants.hpp"
 #include "Objects/SeedPacket.hpp"
 #include "TodLib/TodCommon.hpp"
 #include "Widget/ContinueDialog.hpp"
@@ -37,20 +37,11 @@ Zombie *BoardHitTest::ZombieHitTest(int theMouseX, int theMouseY) {
   return aRecord;
 }
 
-Plant *BoardHitTest::ToolHitTestHelper(HitResult *theHitResult) const {
-  theHitResult->mObjectType = GameObjectType::OBJECT_TYPE_PLANT;
-  auto *aPlant = static_cast<Plant *>(theHitResult->mObject);
-  return (!aPlant->Is<Plants::GraveBuster>() ||
-          mBoard.mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN)
-             ? aPlant
-             : nullptr;
-}
-
 Plant *BoardHitTest::ToolHitTest(int theX, int theY) {
   HitResult aHitResult;
   MouseHitTest(theX, theY, &aHitResult);
   if (aHitResult.mObjectType == GameObjectType::OBJECT_TYPE_PLANT) {
-    return ToolHitTestHelper(&aHitResult);
+    return static_cast<Plant *>(aHitResult.mObject);
   }
   return nullptr;
 }

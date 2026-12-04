@@ -8,6 +8,7 @@
 #include "Gameplay/Board.hpp"
 #include "LawnApp.hpp"
 #include "Objects/Plant.hpp"
+#include "Objects/Plants/Helpers.hpp"
 #include "Objects/Projectile.hpp"
 #include "Objects/Zombie.hpp"
 #include "Save/SaveContext.hpp"
@@ -126,7 +127,7 @@ void Basketball::CheckLobCollision() {
 }
 
 void Basketball::LobOntoPlant(Plant &thePlant) {
-  Plant *aUmbrellaPlant = mBoard->mGrid.FindUmbrellaPlant(thePlant.mPlantCol, thePlant.mRow);
+  Plants::UmbrellaLeaf *aUmbrellaPlant = mBoard->mGrid.FindUmbrellaPlant(thePlant.mPlantCol, thePlant.mRow);
   if (aUmbrellaPlant == nullptr) {
     thePlant.mPlantHealth -= DEFINITION.mDamage;
     thePlant.mEatenFlashCountdown = std::max(thePlant.mEatenFlashCountdown, 25);
@@ -136,6 +137,7 @@ void Basketball::LobOntoPlant(Plant &thePlant) {
     mApp->PlayFoley(FoleyType::FOLEY_SPLAT);
     int const aRenderPosition = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 1);
     mApp->AddTodParticle(mPosX + 20.0f, mPosY + 20.0f, aRenderPosition, ParticleEffect::PARTICLE_UMBRELLA_REFLECT);
+    aUmbrellaPlant->TakeBlockDamage(5);
     Die();
   } else if (aUmbrellaPlant->mState != PlantState::STATE_UMBRELLA_TRIGGERED) {
     mApp->PlayFoley(FoleyType::FOLEY_UMBRELLA);

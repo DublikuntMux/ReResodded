@@ -18,7 +18,7 @@
 
 using namespace Sexy;
 
-static constexpr int SAVE_VERSION = 1002;
+static constexpr int SAVE_VERSION = 1003;
 
 // A saved game is one CBOR document: { version, board }.
 bool LawnLoadGame(Board *theBoard, const std::string &theFilePath) {

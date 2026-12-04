@@ -80,6 +80,7 @@ public:
   static const PlantDefinition DEFINITION;
 
   void DoSpecial() override;
+  void TakeBlockDamage(int theDamage);
 
 protected:
   void UpdateBehavior() override;

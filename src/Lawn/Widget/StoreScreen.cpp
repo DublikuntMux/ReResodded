@@ -496,7 +496,7 @@ int StoreScreen::GetItemMessage(StoreItem theStoreItem) const {
     return aNumUpgrades < 4 ? aNumUpgrades + 2011 : 2014;
   }
 
-  const auto *aMessage = std::ranges::find(ITEM_MESSAGES, theStoreItem, &ItemMessage::mStoreItem);
+  const auto aMessage = std::ranges::find(ITEM_MESSAGES, theStoreItem, &ItemMessage::mStoreItem);
   if (aMessage == ITEM_MESSAGES.end()) {
     TOD_ASSERT(false);
     return -1;

@@ -108,18 +108,18 @@ int BoardWaves::PickNumWaves() const {
 // @return The points to spend on the wave's zombies, before any multiplier
 int BoardWaves::GetBaseZombiePoints(int theWave) const {
   if (mBoard.mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_LAST_STAND) {
-    return (mBoard.mChallenge->mSurvivalStage * GetNumWavesPerSurvivalStage() + theWave + 10) * 2 / 5 + 1;
+    return mBoard.mChallenge->mSurvivalStage * GetNumWavesPerSurvivalStage() + theWave + 11;
   }
 
-  if (mBoard.mApp->IsSurvivalMode() && mBoard.mChallenge->mSurvivalStage > 0) {
-    return (mBoard.mChallenge->mSurvivalStage * GetNumWavesPerSurvivalStage() + theWave) * 2 / 5 + 1;
+  if (mBoard.mApp->IsSurvivalMode()) {
+    return mBoard.mChallenge->mSurvivalStage * GetNumWavesPerSurvivalStage() + theWave + 1;
   }
 
-  if (mBoard.mApp->IsAdventureMode() && mBoard.mApp->HasFinishedAdventure() && mBoard.mLevel != 5) {
-    return theWave * 2 / 5 + 1;
+  if (mBoard.mApp->IsAdventureMode() && mBoard.mApp->HasFinishedAdventure()) {
+    return theWave + 1;
   }
 
-  return theWave / 3 + 1;
+  return std::max(theWave, 1);
 }
 
 int BoardWaves::GetZombiePointsMultiplier() const {
@@ -338,6 +338,7 @@ ZombieType BoardWaves::PickGraveRisingZombieType(int /*theZombiePoints*/) {
 }
 
 ZombieType BoardWaves::PickZombieType(int theZombiePoints, int theWaveIndex, ZombiePicker *theZombiePicker) {
+  const bool aIsFlagWave = IsFlagWave(theWaveIndex);
   std::vector<TodWeightedItem<ZombieType>> aPicks;
   for (ZombieType const aZombieType : ZombieType::All()) {
     if (!mZombieAllowed[aZombieType]) {
@@ -348,7 +349,7 @@ ZombieType BoardWaves::PickZombieType(int theZombiePoints, int theWaveIndex, Zom
 
     const bool aIsSurvivalEndless = LawnApp::IsSurvivalEndless(mBoard.mApp->mGameMode);
     if (aZombieType == ZombieType::Of<Zombies::Bungee>() && aIsSurvivalEndless) {
-      if (!IsFlagWave(theWaveIndex)) {
+      if (!aIsFlagWave) {
         continue;
       }
     } else if (!mBoard.mApp->HasTrait(GameModeTraits::ALL_ZOMBIES_FROM_START)) {
@@ -363,7 +364,8 @@ ZombieType BoardWaves::PickZombieType(int theZombiePoints, int theWaveIndex, Zom
       }
     }
 
-    int aPickWeight = aZombieDef.mPickWeight;
+    const bool aIsGigaGargantuar = aZombieType == ZombieType::Of<Zombies::RedeyeGargantuar>();
+    int aPickWeight = aIsGigaGargantuar && aIsFlagWave ? 6000 : aZombieDef.mPickWeight;
     if (mBoard.mApp->IsSurvivalMode()) {
       int const aFlags = mBoard.mCompletion.GetSurvivalFlagsCompleted();
       if (aZombieType == ZombieType::Of<Zombies::Gargantuar>() || aZombieType == ZombieType::Of<Zombies::Zamboni>()) {
@@ -371,8 +373,8 @@ ZombieType BoardWaves::PickZombieType(int theZombiePoints, int theWaveIndex, Zom
             TodAnimateCurve(10, 50, aFlags, 2, 50, TodCurves::CURVE_LINEAR)) {
           continue;
         }
-      } else if (aZombieType == ZombieType::Of<Zombies::RedeyeGargantuar>()) {
-        if (IsFlagWave(theWaveIndex)) {
+      } else if (aIsGigaGargantuar) {
+        if (aIsFlagWave) {
           if (theZombiePicker->mZombieTypeCount[aZombieType] >=
               TodAnimateCurve(14, 100, aFlags, 1, 50, TodCurves::CURVE_LINEAR)) {
             continue;
@@ -382,7 +384,6 @@ ZombieType BoardWaves::PickZombieType(int theZombiePoints, int theWaveIndex, Zom
               TodAnimateCurve(10, 110, aFlags, 1, 50, TodCurves::CURVE_LINEAR)) {
             continue;
           }
-          aPickWeight = 1000;
         }
       } else if (aZombieType == ZombieType::Of<Zombies::Normal>()) {
         aPickWeight = TodAnimateCurve(10, 50, aFlags, aPickWeight, aPickWeight / 10, TodCurves::CURVE_LINEAR);
@@ -864,8 +865,7 @@ int BoardWaves::NumberZombiesInWave(int theWaveIndex) {
     }
   }
 
-  TOD_ASSERT(false);
-  return 0;
+  return MAX_ZOMBIES_IN_WAVE;
 }
 
 bool BoardWaves::IsZombieTypeSpawnedOnly(ZombieType theZombieType) {

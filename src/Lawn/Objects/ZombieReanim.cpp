@@ -369,7 +369,7 @@ void Zombie::AnimateChewEffect() {
 
   Plant *aPlant = FindPlantTarget(ZombieAttackType::ATTACKTYPE_CHEW);
   if (aPlant) {
-    if (aPlant->HasTrait(PlantTraits::REPAIRABLE_NUT)) {
+    if (aPlant->Is<Plants::Wallnut>() || aPlant->Is<Plants::TallNut>()) {
       int const aRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_PROJECTILE, mRow, 0);
       ZombieDrawPosition aDrawPos;
       ZombieRenderer::GetDrawPos(*this, aDrawPos);

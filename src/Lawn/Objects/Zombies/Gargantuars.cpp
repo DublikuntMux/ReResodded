@@ -268,7 +268,7 @@ constinit const ZombieDefinition RedeyeGargantuar::DEFINITION = {
     .mReanimationType = ReanimationType::REANIM_GARGANTUAR,
     .mZombieValue = 10,
     .mFirstAllowedWave = 15,
-    .mPickWeight = 6000,
+    .mPickWeight = 1000,
     .mZombieName = "REDEYED_GARGANTUAR",
     .mTraits = ZombieTraits::GARGANTUAR | ZombieTraits::TARGETS_SPIKY_PLANTS |
                ZombieTraits::DOES_NOT_EAT | ZombieTraits::KEEPS_BODY_PARTS |

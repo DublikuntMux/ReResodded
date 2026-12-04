@@ -152,7 +152,23 @@ void MagnetShroom::AttractZombieItem(Zombie *theZombie) {
   mApp->PlayFoley(FoleyType::FOLEY_MAGNETSHROOM);
 
   MagnetItem *aMagnetItem = mMagnetItems.data();
-  if (theZombie->mArmor.mHelmType == HelmType::HELMTYPE_PAIL) {
+  if (theZombie->mArmor.mShieldType == ShieldType::SHIELDTYPE_DOOR) {
+    int const aDamageIndex = theZombie->mArmor.GetShieldDamageIndex();
+
+    theZombie->mArmor.DetachShield(*theZombie);
+    theZombie->mZombiePhase = ZombiePhase::PHASE_ZOMBIE_NORMAL;
+    if (!theZombie->mIsEating) {
+      TOD_ASSERT(theZombie->mZombieHeight == ZombieHeight::HEIGHT_ZOMBIE_NORMAL);
+      theZombie->StartWalkAnim(0);
+    }
+    theZombie->GetTrackPosition("anim_screendoor", aMagnetItem->mPosX, aMagnetItem->mPosY);
+
+    aMagnetItem->mPosX -= IMAGE_REANIM_ZOMBIE_SCREENDOOR1->GetWidth() / 2.0f;
+    aMagnetItem->mPosY -= IMAGE_REANIM_ZOMBIE_SCREENDOOR1->GetHeight() / 2.0f;
+    aMagnetItem->mDestOffsetX = RandRangeFloat(-10.0f, 10.0f) + 30.0f;
+    aMagnetItem->mDestOffsetY = RandRangeFloat(-10.0f, 10.0f);
+    aMagnetItem->mItemType = static_cast<MagnetItemType>(static_cast<int>(MagnetItemType::MAGNET_ITEM_DOOR_1) + aDamageIndex);
+  } else if (theZombie->mArmor.mHelmType == HelmType::HELMTYPE_PAIL) {
     int const aDamageIndex = theZombie->mArmor.GetHelmDamageIndex();
 
     theZombie->mArmor.mHelmHealth = 0;
@@ -180,22 +196,6 @@ void MagnetShroom::AttractZombieItem(Zombie *theZombie) {
     aMagnetItem->mDestOffsetX = RandRangeFloat(-10.0f, 10.0f) + 20.0f;
     aMagnetItem->mDestOffsetY = RandRangeFloat(-10.0f, 10.0f) + 20.0f;
     aMagnetItem->mItemType = static_cast<MagnetItemType>(static_cast<int>(MagnetItemType::MAGNET_ITEM_FOOTBALL_HELMET_1) + aDamageIndex);
-  } else if (theZombie->mArmor.mShieldType == ShieldType::SHIELDTYPE_DOOR) {
-    int const aDamageIndex = theZombie->mArmor.GetShieldDamageIndex();
-
-    theZombie->mArmor.DetachShield(*theZombie);
-    theZombie->mZombiePhase = ZombiePhase::PHASE_ZOMBIE_NORMAL;
-    if (!theZombie->mIsEating) {
-      TOD_ASSERT(theZombie->mZombieHeight == ZombieHeight::HEIGHT_ZOMBIE_NORMAL);
-      theZombie->StartWalkAnim(0);
-    }
-    theZombie->GetTrackPosition("anim_screendoor", aMagnetItem->mPosX, aMagnetItem->mPosY);
-
-    aMagnetItem->mPosX -= IMAGE_REANIM_ZOMBIE_SCREENDOOR1->GetWidth() / 2.0f;
-    aMagnetItem->mPosY -= IMAGE_REANIM_ZOMBIE_SCREENDOOR1->GetHeight() / 2.0f;
-    aMagnetItem->mDestOffsetX = RandRangeFloat(-10.0f, 10.0f) + 30.0f;
-    aMagnetItem->mDestOffsetY = RandRangeFloat(-10.0f, 10.0f);
-    aMagnetItem->mItemType = static_cast<MagnetItemType>(static_cast<int>(MagnetItemType::MAGNET_ITEM_DOOR_1) + aDamageIndex);
   } else if (theZombie->mArmor.mShieldType == ShieldType::SHIELDTYPE_LADDER) {
     int const aDamageIndex = theZombie->mArmor.GetShieldDamageIndex();
 
@@ -300,6 +300,9 @@ void MagnetShroom::FinishCharging() {
 Zombie *MagnetShroom::FindZombie() {
   float aClosestDistance = 0.0f;
   Zombie *aClosestZombie = nullptr;
+  float aClosestNonBucketDistance = 0.0f;
+  Zombie *aClosestNonBucketZombie = nullptr;
+  bool aScreenDoorInRange = false;
 
   for (Zombie *aZombie : mBoard->Zombies()) {
     int const aDiffY = aZombie->mRow - mRow;
@@ -341,9 +344,16 @@ Zombie *MagnetShroom::FindZombie() {
       aClosestZombie = aZombie;
       aClosestDistance = aDistance;
     }
+    bool const aHasScreenDoor = aZombie->mArmor.mShieldType == ShieldType::SHIELDTYPE_DOOR;
+    aScreenDoorInRange |= aHasScreenDoor;
+    if ((aHasScreenDoor || aZombie->mArmor.mHelmType != HelmType::HELMTYPE_PAIL) &&
+        (aClosestNonBucketZombie == nullptr || aDistance < aClosestNonBucketDistance)) {
+      aClosestNonBucketZombie = aZombie;
+      aClosestNonBucketDistance = aDistance;
+    }
   }
 
-  return aClosestZombie;
+  return aScreenDoorInRange ? aClosestNonBucketZombie : aClosestZombie;
 }
 
 GridItem *MagnetShroom::FindLadder() {
@@ -406,7 +416,7 @@ constinit const PlantDefinition GoldMagnet::DEFINITION = {
 };
 
 MagnetItem *GoldMagnet::GetFreeMagnetItem() {
-  auto *const anItem = std::ranges::find(mMagnetItems, MagnetItemType::MAGNET_ITEM_NONE, &MagnetItem::mItemType);
+  const auto anItem = std::ranges::find(mMagnetItems, MagnetItemType::MAGNET_ITEM_NONE, &MagnetItem::mItemType);
   return anItem != mMagnetItems.end() ? &*anItem : nullptr;
 }
 

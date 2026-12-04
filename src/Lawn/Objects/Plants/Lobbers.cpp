@@ -141,7 +141,7 @@ void KernelPult::Setup(Reanimation *theBodyReanim) {
 constinit const PlantDefinition CobCannon::DEFINITION = {
     .mReanimationType = ReanimationType::REANIM_COBCANNON,
     .mPacketIndex = 16,
-    .mSeedCost = 500,
+    .mSeedCost = 900,
     .mRefreshTime = 5000,
     .mLaunchRate = 600,
     .mPlantName = "COB_CANNON",

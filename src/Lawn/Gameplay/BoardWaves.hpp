@@ -14,7 +14,7 @@ namespace Sexy {
 class Graphics;
 }
 
-inline constexpr int MAX_ZOMBIES_IN_WAVE = 50;
+inline constexpr int MAX_ZOMBIES_IN_WAVE = 400;
 inline constexpr int MAX_ZOMBIE_WAVES = 100;
 inline constexpr int PROGRESS_METER_COUNTER = 150;
 

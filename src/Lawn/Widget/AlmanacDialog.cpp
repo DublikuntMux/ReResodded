@@ -70,7 +70,7 @@ constexpr auto ALMANAC_ZOMBIES = [] {
   static_assert(FIRST_REORDERED.GetIndex() + std::size(TAIL) == ZombieType::GetCount());
 
   std::array<ZombieType, ZombieType::GetCount()> aRoster;
-  auto *anEnd = std::ranges::copy(ZombieType::Range(ZombieType::Of<Normal>(), FIRST_REORDERED), aRoster.begin()).out;
+  const auto anEnd = std::ranges::copy(ZombieType::Range(ZombieType::Of<Normal>(), FIRST_REORDERED), aRoster.begin()).out;
   std::ranges::copy(TAIL, anEnd);
   return aRoster;
 }();
@@ -441,7 +441,7 @@ void AlmanacDialog::DrawPlantCard(Graphics *g) {
     const char *aWaitTime = "[WAIT_TIME_VERY_LONG]";
     if (aPlantDef.mRefreshTime == 750) {
       aWaitTime = "[WAIT_TIME_SHORT]";
-    } else if (aPlantDef.mRefreshTime == 3000) {
+    } else if (aPlantDef.mRefreshTime <= 3000) {
       aWaitTime = "[WAIT_TIME_LONG]";
     }
     std::string aRechargeStr = TodReplaceString("{KEYWORD}{WAIT_TIME}:{STAT} {WAIT_TIME_LENGTH}",

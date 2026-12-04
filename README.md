@@ -7,8 +7,8 @@ Also maked easly to extend with new content and easly to spot a bugs.
 
 - Harderned codebase to prevent bad modding practices.
 - Removed legacy code.
-- Easy to extend with new content.
 - Widescreen support.
+- Gameplay changes (see [DIFFERENCE.md](DIFFERENCE.md))
 
 ## Build and run
 

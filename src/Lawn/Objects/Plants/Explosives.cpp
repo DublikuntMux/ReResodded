@@ -201,7 +201,7 @@ int PotatoMine::DistanceToClosestZombie() {
 constinit const PlantDefinition IceShroom::DEFINITION = {
     .mReanimationType = ReanimationType::REANIM_ICESHROOM,
     .mPacketIndex = 36,
-    .mSeedCost = 75,
+    .mSeedCost = 100,
     .mRefreshTime = 5000,
     .mPlantName = "ICE_SHROOM",
     .mTraits = PlantTraits::NOCTURNAL | PlantTraits::SPECIAL_WHEN_SQUISHED | PlantTraits::DRIVE_OVER_ONLY_ASLEEP | PlantTraits::CHEW_IMMUNE_WHEN_AWAKE,
@@ -234,7 +234,7 @@ void IceShroom::IceZombies() {
 constinit const PlantDefinition DoomShroom::DEFINITION = {
     .mReanimationType = ReanimationType::REANIM_DOOMSHROOM,
     .mPacketIndex = 20,
-    .mSeedCost = 125,
+    .mSeedCost = 325,
     .mRefreshTime = 5000,
     .mPlantName = "DOOM_SHROOM",
     .mTraits = PlantTraits::NOCTURNAL | PlantTraits::SPECIAL_WHEN_SQUISHED | PlantTraits::DRIVE_OVER_ONLY_ASLEEP | PlantTraits::CHEW_IMMUNE_WHEN_AWAKE,
@@ -276,7 +276,7 @@ void DoomShroom::KillAllPlantsNearDoom() {
 constinit const PlantDefinition Squash::DEFINITION = {
     .mReanimationType = ReanimationType::REANIM_SQUASH,
     .mPacketIndex = 21,
-    .mSeedCost = 50,
+    .mSeedCost = 75,
     .mRefreshTime = 3000,
     .mPlantName = "SQUASH",
     .mTraits = PlantTraits::DRIVE_OVER_IGNORED | PlantTraits::IMITATED_LESS_WASHED_OUT,
@@ -508,7 +508,9 @@ void DoomShroom::DoSpecial() {
   KillAllPlantsNearDoom();
 
   mApp->AddTodParticle(aPosX, aPosY, static_cast<int>(RenderLayer::RENDER_LAYER_TOP), ParticleEffect::PARTICLE_DOOM);
-  mBoard->mGrid.AddACrater(mPlantCol, mRow)->mGridItemCounter = 18000;
+  if (GridItem *aCrater = mBoard->mGrid.AddACrater(mPlantCol, mRow)) {
+    aCrater->mGridItemCounter = 30000;
+  }
   mBoard->ShakeBoard(3, -4);
 
   Die();

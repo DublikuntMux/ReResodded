@@ -1293,7 +1293,7 @@ void ZenGarden::UpdateStinkyMotionTrail(GridItem *theStinky, bool theStinkyHighO
 
   theStinky->mMotionTrailCount = ClampInt(theStinky->mMotionTrailCount, 0, NUM_MOTION_TRAIL_FRAMES - 1);
   if (theStinky->mMotionTrailCount > 0) {
-    auto *aFrames = theStinky->mMotionTrailFrames.begin();
+    const auto aFrames = theStinky->mMotionTrailFrames.begin();
     std::shift_right(aFrames, aFrames + theStinky->mMotionTrailCount + 1, 1);
   }
 
@@ -1939,11 +1939,11 @@ void ZenGarden::PlantUpdateProduction(Plant *thePlant) const {
     PlantSetLaunchCounter(thePlant);
     mApp->PlayFoley(FoleyType::FOLEY_SPAWN_SUN);
 
-    int aCoinHit = Rand(1000);
-    aCoinHit += TodAnimateCurve(5, 30, PlantGetMinutesSinceHappy(thePlant), 0, 80, TodCurves::CURVE_LINEAR);
-    CoinType aCoinType = CoinType::Of<Coins::Silver>();
-    if (aCoinHit < 100) {
-      aCoinType = CoinType::Of<Coins::Gold>();
+    CoinType aCoinType = thePlant->GetDefinition().mProduction.mCoinType;
+    if (!aCoinType) {
+      int aCoinHit = Rand(1000);
+      aCoinHit += TodAnimateCurve(5, 30, PlantGetMinutesSinceHappy(thePlant), 0, 80, TodCurves::CURVE_LINEAR);
+      aCoinType = aCoinHit < 100 ? CoinType::Of<Coins::Gold>() : CoinType::Of<Coins::Silver>();
     }
     mBoard->AddCoin(thePlant->mX, thePlant->mY, aCoinType, CoinMotion::COIN_MOTION_COIN);
   }

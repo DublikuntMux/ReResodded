@@ -150,8 +150,8 @@ void MessageWidget::LayoutReanimText() {
     int aCurLine = 0;
     std::string aLine;
 
-    auto *it = mLabel.begin();
-    auto *const end = mLabel.begin() + aLabelByteLen;
+    auto it = mLabel.begin();
+    const auto end = mLabel.begin() + aLabelByteLen;
     while (it != end) {
       uint32_t const aCodepoint = utf8::next(it, end);
       aCodepointCount++;
@@ -179,8 +179,8 @@ void MessageWidget::LayoutReanimText() {
   int aCurLine = 0;
   float aCurPosY = 0.0f;
   float aCurPosX = -aLineWidth[0] * 0.5f;
-  auto *it = mLabel.begin();
-  auto *const end = mLabel.begin() + aLabelByteLen;
+  auto it = mLabel.begin();
+  const auto end = mLabel.begin() + aLabelByteLen;
   size_t aReanimIdx = 0;
   while (it != end && aReanimIdx < mTextReanimID.size()) {
     Reanimation *aReanimText = mApp->AddReanimation(aCurPosX, aCurPosY, 0, mReanimType);
@@ -249,8 +249,8 @@ void MessageWidget::Update() {
 }
 
 void MessageWidget::DrawReanimatedText(Graphics *g, Font *theFont, const Color &theColor, float thePosY) {
-  auto *it = mLabel.begin();
-  auto *const end = mLabel.begin() + strlen(mLabel.data());
+  auto it = mLabel.begin();
+  const auto end = mLabel.begin() + strlen(mLabel.data());
   for (size_t aPos = 0; it != end && aPos < mTextReanimID.size(); aPos++) {
     if (mTextReanimID[aPos] == ReanimationID::REANIMATIONID_NULL) {
       break;

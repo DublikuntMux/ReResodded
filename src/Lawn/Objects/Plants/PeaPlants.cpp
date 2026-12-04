@@ -179,7 +179,7 @@ bool SplitPea::ReturnToIdleAfterShooting() {
 constinit const PlantDefinition Threepeater::DEFINITION = {
     .mReanimationType = ReanimationType::REANIM_THREEPEATER,
     .mPacketIndex = 12,
-    .mSeedCost = 325,
+    .mSeedCost = 300,
     .mRefreshTime = 750,
     .mIsShooter = true,
     .mLaunchRate = 150,

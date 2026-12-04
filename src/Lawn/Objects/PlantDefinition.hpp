@@ -41,7 +41,7 @@ enum class PlantTraits : unsigned long long {
   SURVIVES_CRUSHING = 1ull << 18U,
   IS_PLANTING_BASE = 1ull << 19U,
   FAST_GARDEN_IDLE = 1ull << 20U,
-  REPAIRABLE_NUT = 1ull << 21U,
+  FIRST_AID_REPAIRABLE = 1ull << 21U,
   FACES_LEFT = 1ull << 22U,
   TARGETS_ANY_ROW = 1ull << 23U,
   TARGETS_ADJACENT_ROWS = 1ull << 24U,
@@ -131,7 +131,7 @@ struct PlantMuzzle {
 
 struct PlantProduction {
   int mSunCount = 0;
-  bool mProducesCoins = false;
+  CoinType mCoinType{};
   CoinType mBigTimeBonus = CoinType::FromIndex(-1);
   int mIZombieSunHealthStep = 0;
 };

@@ -225,12 +225,13 @@ void Bungee::Land() {
     return;
   }
 
-  Plant *aPlant = mBoard->mGrid.FindUmbrellaPlant(mTargetCol, mRow);
+  Plants::UmbrellaLeaf *aPlant = mBoard->mGrid.FindUmbrellaPlant(mTargetCol, mRow);
   if (aPlant) {
     mApp->PlaySample(SOUND_BOING);
     mApp->PlayFoley(FoleyType::FOLEY_UMBRELLA);
 
     aPlant->DoSpecial();
+    aPlant->TakeBlockDamage(20);
 
     mZombiePhase = ZombiePhase::PHASE_BUNGEE_RISING;
     mRenderOrder = Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_TOP, 0, 1);

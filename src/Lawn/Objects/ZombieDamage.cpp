@@ -145,7 +145,7 @@ void Zombie::DropSunglasses(Reanimation *theBodyReanim, float thePosX, float the
   };
 
   Image *aHeadImage = theBodyReanim->GetImageOverride("anim_head1");
-  const auto *aSunglasses = std::ranges::find(aSunglassesHeads, aHeadImage);
+  const auto aSunglasses = std::ranges::find(aSunglassesHeads, aHeadImage);
   if (aHeadImage == nullptr || aSunglasses == aSunglassesHeads.end()) {
     return;
   }

@@ -49,7 +49,7 @@ void Bobsled::Setup(ZombieSetup &theSetup) {
 
   if (theSetup.mParentZombie) {
     auto &aLeader = static_cast<Bobsled &>(*theSetup.mParentZombie);
-    auto *const aFreePlace = std::ranges::find(aLeader.mFollowerIDs, ZombieID::ZOMBIEID_NULL);
+    const auto aFreePlace = std::ranges::find(aLeader.mFollowerIDs, ZombieID::ZOMBIEID_NULL);
     TOD_ASSERT(aFreePlace != aLeader.mFollowerIDs.end());
     const int aPosition = static_cast<int>(aFreePlace - aLeader.mFollowerIDs.begin());
     if (aFreePlace != aLeader.mFollowerIDs.end()) {
@@ -259,7 +259,7 @@ int Bobsled::GetPosition() const {
     return -1;
   }
 
-  const auto *const aPlace = std::ranges::find(aLeader->mFollowerIDs, mBoard->ZombieGetID(this));
+  const auto aPlace = std::ranges::find(aLeader->mFollowerIDs, mBoard->ZombieGetID(this));
   TOD_ASSERT(aPlace != aLeader->mFollowerIDs.end());
   return aPlace != aLeader->mFollowerIDs.end() ? static_cast<int>(aPlace - aLeader->mFollowerIDs.begin()) + 1 : -1;
 }

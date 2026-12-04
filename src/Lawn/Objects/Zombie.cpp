@@ -646,7 +646,7 @@ bool Zombie::CanTargetPlant(Plant *thePlant, ZombieAttackType theAttackType) {
 
   if (mZombiePhase == ZombiePhase::PHASE_LADDER_CARRYING || mZombiePhase == ZombiePhase::PHASE_LADDER_PLACING) {
     bool aPlaceLadder = false;
-    if (thePlant->HasTrait(PlantTraits::TOUGH_DEFENSE)) {
+    if (thePlant->HasTrait(PlantTraits::TOUGH_DEFENSE) || thePlant->Is<Plants::Garlic>()) {
       aPlaceLadder = true;
     }
 

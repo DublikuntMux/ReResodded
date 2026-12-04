@@ -30,7 +30,7 @@ void Producer::UpdateBehavior() {
   }
 
   const auto &aProduction = GetDefinition().mProduction;
-  if (aProduction.mProducesCoins && mBoard->mWaves.mCurrentWave == mBoard->mWaves.mNumWaves) {
+  if (aProduction.mCoinType && mBoard->mWaves.mCurrentWave == mBoard->mWaves.mNumWaves) {
     if (mState != PlantState::STATE_MARIGOLD_ENDING) {
       mState = PlantState::STATE_MARIGOLD_ENDING;
       mStateCountdown = 6000;
@@ -56,12 +56,11 @@ void Producer::UpdateBehavior() {
     for (int i = 0; i < aProduction.mSunCount; i++) {
       mBoard->AddCoin(mX, mY, GetSunType(), CoinMotion::COIN_MOTION_FROM_PLANT);
     }
-    if (aProduction.mProducesCoins) {
-      mBoard->AddCoin(mX, mY, (Sexy::Rand(100) < 10) ? CoinType::Of<Coins::Gold>() : CoinType::Of<Coins::Silver>(),
-                      CoinMotion::COIN_MOTION_COIN);
+    if (aProduction.mCoinType) {
+      mBoard->AddCoin(mX, mY, aProduction.mCoinType, CoinMotion::COIN_MOTION_COIN);
     }
     if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_BIG_TIME && aProduction.mBigTimeBonus) {
-      CoinMotion const aMotion = aProduction.mProducesCoins ? CoinMotion::COIN_MOTION_COIN : CoinMotion::COIN_MOTION_FROM_PLANT;
+      CoinMotion const aMotion = aProduction.mCoinType ? CoinMotion::COIN_MOTION_COIN : CoinMotion::COIN_MOTION_FROM_PLANT;
       mBoard->AddCoin(mX, mY, aProduction.mBigTimeBonus, aMotion);
     }
   }
@@ -159,7 +158,7 @@ constinit const PlantDefinition Marigold::DEFINITION = {
     .mLaunchRate = 2500,
     .mPlantName = "MARIGOLD",
     .mTraits = PlantTraits::BIG_TIME_GROWTH | PlantTraits::FAST_GARDEN_IDLE,
-    .mProduction = {.mProducesCoins = true, .mBigTimeBonus = CoinType::Of<Coins::Silver>()},
+    .mProduction = {.mCoinType = CoinType::Of<Coins::Gold>(), .mBigTimeBonus = CoinType::Of<Coins::Gold>()},
     .mPotOffset = {.mScaleFix = -8.0f},
 };
 

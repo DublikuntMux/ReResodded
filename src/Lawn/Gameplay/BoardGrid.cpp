@@ -498,7 +498,7 @@ PlantingReason BoardGrid::CanPlantOver(Plant &theNormalPlant, SeedType theSeedTy
   }
 
   bool const aAidPurchased = mBoard.mApp->mPlayerInfo->mPurchases[StoreItem::STORE_ITEM_FIRSTAID] > 0;
-  bool const aIsRepairable = Plant::HasTrait(theSeedType, PlantTraits::REPAIRABLE_NUT);
+  bool const aIsRepairable = Plant::HasTrait(theSeedType, PlantTraits::FIRST_AID_REPAIRABLE);
   return OkIf(aAidPurchased && aIsRepairable && CanRepairWith(theNormalPlant, theSeedType),
               PlantingReason::PLANTING_NOT_HERE);
 }
@@ -892,11 +892,12 @@ int BoardGrid::CountEmptyPotsOrLilies(SeedType theSeedType) {
   return aCount;
 }
 
-Plant *BoardGrid::FindUmbrellaPlant(int theGridX, int theGridY) {
+Plants::UmbrellaLeaf *BoardGrid::FindUmbrellaPlant(int theGridX, int theGridY) {
   for (Plant *aPlant : mBoard.Plants()) {
-    if (aPlant->Is<Plants::UmbrellaLeaf>() && !aPlant->NotOnGround() &&
-        GridInRange(theGridX, theGridY, aPlant->mPlantCol, aPlant->mRow, 1, 1)) {
-      return aPlant;
+    auto *anUmbrella = aPlant->As<Plants::UmbrellaLeaf>();
+    if (anUmbrella && !anUmbrella->NotOnGround() &&
+        GridInRange(theGridX, theGridY, anUmbrella->mPlantCol, anUmbrella->mRow, 1, 1)) {
+      return anUmbrella;
     }
   }
   return nullptr;

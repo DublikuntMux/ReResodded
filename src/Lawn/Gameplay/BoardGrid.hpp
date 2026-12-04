@@ -114,7 +114,7 @@ public:
   /// @param theGridX The grid X Coordinate
   /// @param theGridY	The grid Y Coordinate
   /// @return UmbrellaLeaf or nullptr if it doesn't exist
-  Plant *FindUmbrellaPlant(int theGridX, int theGridY);
+  Plants::UmbrellaLeaf *FindUmbrellaPlant(int theGridX, int theGridY);
   /// @brief Pick a random GraveStone to be special
   void PickSpecialGraveStone();
   /// @return Y Offset for the row

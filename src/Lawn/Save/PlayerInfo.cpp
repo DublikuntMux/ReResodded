@@ -389,7 +389,7 @@ void ReadProfile(const nlohmann::json &j, PlayerInfo &thePlayer) {
         continue;
       }
       std::string const aName = aFlagNode.get<std::string>();
-      const auto *const aFound = std::ranges::find(PROFILE_FLAGS, aName, &ProfileFlag::mName);
+      const auto aFound = std::ranges::find(PROFILE_FLAGS, aName, &ProfileFlag::mName);
       if (aFound != PROFILE_FLAGS.end()) {
         thePlayer.*aFound->mMember = true;
       }

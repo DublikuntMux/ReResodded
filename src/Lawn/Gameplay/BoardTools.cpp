@@ -1031,8 +1031,7 @@ BoardTools::ReplacedPlantSleep BoardTools::RemovePlantsReplacedBy(int theGridX, 
     }
     aNormalPlant->Die();
   }
-  if ((theSeedType == SeedType::Of<Plants::Wallnut>() || theSeedType == SeedType::Of<Plants::TallNut>()) && aNormalPlant &&
-      aNormalPlant->GetType() == theSeedType) {
+  if (aNormalPlant && aNormalPlant->GetType() == theSeedType && aNormalPlant->HasTrait(PlantTraits::FIRST_AID_REPAIRABLE)) {
     aNormalPlant->Die();
   }
   if (theSeedType == SeedType::Of<Plants::Pumpkin>() && aPumpkinPlant &&
@@ -1091,7 +1090,7 @@ void BoardTools::PlantRestOfColumn(int theGridX, int thePlantedGridY, SeedType t
       continue;
     }
 
-    if (theSeedType == SeedType::Of<Plants::Wallnut>() || theSeedType == SeedType::Of<Plants::TallNut>()) {
+    if (Plant::HasTrait(theSeedType, PlantTraits::FIRST_AID_REPAIRABLE)) {
       Plant *aNormalPlant = mBoard.mGrid.GetTopPlantAt(theGridX, aRow, PlantPriority::TOPPLANT_ONLY_NORMAL_POSITION);
       if (aNormalPlant && aNormalPlant->GetType() == theSeedType) {
         aNormalPlant->Die();

@@ -248,7 +248,7 @@ void CoffeeBean::UpdateBehavior() {
 constinit const PlantDefinition UmbrellaLeaf::DEFINITION = {
     .mReanimationType = ReanimationType::REANIM_UMBRELLALEAF,
     .mPacketIndex = 23,
-    .mSeedCost = 100,
+    .mSeedCost = 150,
     .mRefreshTime = 750,
     .mPlantName = "UMBRELLA_LEAF",
     .mShadow = {.mOffsetX = -7.0f, .mOffsetY = 52.0f, .mScale = 0.5f},
@@ -366,6 +366,13 @@ void UmbrellaLeaf::DoSpecial() {
     mStateCountdown = 5;
 
     PlayBodyReanim("anim_block", ReanimLoopType::REANIM_PLAY_ONCE_AND_HOLD, 0, 22.0f);
+  }
+}
+
+void UmbrellaLeaf::TakeBlockDamage(int theDamage) {
+  mPlantHealth -= theDamage;
+  if (mPlantHealth <= 0) {
+    Die();
   }
 }
 } // namespace Plants

@@ -41,10 +41,6 @@ public:
 private:
   Board &mBoard;
   Plant *SpecialPlantHitTest(int x, int y);
-  /// @brief Setup the Plant mouse hover
-  /// @param theHitResult Object containing mouse hit information
-  /// @return Plant or nullptr if none was found
-  Plant *ToolHitTestHelper(HitResult *theHitResult) const;
   bool MouseHitTestCoin(int x, int y, HitResult &theHitResult);
   bool MouseHitTestStinky(int x, int y, HitResult &theHitResult) const;
   bool MouseHitTestZenTool(int x, int y, HitResult &theHitResult);

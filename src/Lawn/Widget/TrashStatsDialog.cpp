@@ -72,7 +72,7 @@ constexpr auto STATS_ZOMBIES = [] {
   static_assert(FIRST_REORDERED.GetIndex() + std::size(TAIL) == ZombieType::GetCount());
 
   std::array<ZombieType, ZombieType::GetCount()> aRoster;
-  auto *anEnd = std::ranges::copy(ZombieType::Range(ZombieType::Of<Normal>(), FIRST_REORDERED), aRoster.begin()).out;
+  const auto anEnd = std::ranges::copy(ZombieType::Range(ZombieType::Of<Normal>(), FIRST_REORDERED), aRoster.begin()).out;
   std::ranges::copy(TAIL, anEnd);
   return aRoster;
 }();
