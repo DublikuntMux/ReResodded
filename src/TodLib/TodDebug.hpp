@@ -6,6 +6,10 @@
 #include <string_view>
 #include <utility>
 
+#ifdef _DEBUG
+#include "SexyAppFramework/Platform.hpp"
+#endif
+
 // Traces how long a scope took and logs it when it exceeds mTraceDuration milliseconds.
 class TodHesitationBracket {
 public:

@@ -15,7 +15,6 @@
 #include "Gameplay/ToolTipWidget.hpp"
 #include "Gameplay/ZenGarden.hpp"
 #include "LawnApp.hpp"
-#include "ResoddedFramework/UpdateChecker.hpp"
 #include "Save/PlayerInfo.hpp"
 #include "Save/ProfileMgr.hpp"
 #include "SexyAppFramework/Common.hpp"
@@ -104,10 +103,6 @@ GameSelector::GameSelector(LawnApp *theApp) : mApp(theApp) {
 
   SyncProfile(false);
   mApp->PlaySample(Sexy::SOUND_ROLL_IN);
-
-  if (UpdateChecker::gIsOutdated) {
-    ShowUpdateNotice();
-  }
 }
 
 std::unique_ptr<NewLawnButton> GameSelector::MakeMenuButton(int theId, Image *theImage, Image *theOverImage, const Rect &theRect) {
@@ -231,12 +226,6 @@ void GameSelector::CreateLeafReanim() {
   aLeafReanim->PlayReanim("anim_grass", ReanimLoopType::REANIM_LOOP, 0, 6.0f);
   aLeafReanim->mAnimRate = 0.0f;
   mLeafReanimID = mApp->ReanimationGetID(aLeafReanim);
-}
-
-void GameSelector::ShowUpdateNotice() const {
-  std::string const aDialogText =
-      StrFormat(TodStringTranslate("[UPDATE_OUTDATED_MESSAGE]").c_str(), LawnApp::gVersion.ToString().c_str(), UpdateChecker::gLatestVersion.ToString().c_str());
-  mApp->ShowDialog("[UPDATE_OUTDATED_HEADER]", aDialogText, "[DIALOG_BUTTON_OK]", Dialog::BUTTONS_FOOTER);
 }
 
 GameSelector::~GameSelector() = default;

@@ -135,7 +135,6 @@ private:
   void CreateCloudReanims();
   void CreateFlowerReanims(Reanimation *theSelectorReanim);
   void CreateLeafReanim();
-  void ShowUpdateNotice() const;
 
   void DrawLevelNumber(Sexy::Graphics *g) const;
   void DrawGardenNeeds(Sexy::Graphics *g) const;

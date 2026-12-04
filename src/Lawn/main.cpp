@@ -1,6 +1,8 @@
 #include <memory>
 #include <string>
 
+#include <SDL3/SDL_filesystem.h>
+
 #include "LawnApp.hpp"
 #include "SexyAppFramework/Common.hpp"
 #include "SexyAppFramework/Platform.hpp"
@@ -39,8 +41,14 @@ int LawnMain() {
 
   auto anApp = std::make_unique<LawnApp>();
   gLawnApp = anApp.get();
-  anApp->mChangeDirTo =
-      (!Sexy::FileExists("properties/resources.xml") && Sexy::FileExists("../properties/resources.xml")) ? ".." : ".";
+  anApp->mChangeDirTo = ".";
+  if (!Sexy::FileExists("main.pak") && !Sexy::FileExists("properties/resources.xml")) {
+    if (Sexy::FileExists("../main.pak") || Sexy::FileExists("../properties/resources.xml")) {
+      anApp->mChangeDirTo = "..";
+    } else if (const char *anExecutableDir = SDL_GetBasePath()) {
+      anApp->mChangeDirTo = anExecutableDir;
+    }
+  }
 
   anApp->Init();
   anApp->Start();

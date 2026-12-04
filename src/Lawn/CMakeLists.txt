@@ -53,9 +53,23 @@ set(export_dir "${PROJECT_SOURCE_DIR}/Export")
 # Keep the executable beside the assets with multi-config generators too.
 set_target_properties(LawnProject PROPERTIES RUNTIME_OUTPUT_DIRECTORY "$<1:${export_dir}>")
 
-add_custom_target(copy_assets
-    COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different "${PROJECT_SOURCE_DIR}/assets" "${export_dir}"
-    COMMENT "Copying assets"
+set(asset_dir "${PROJECT_SOURCE_DIR}/assets")
+set(asset_pack "${export_dir}/main.pak")
+string(SHA256 asset_build_id "${CMAKE_CURRENT_BINARY_DIR}")
+set(asset_pack_tmp "${asset_pack}.${asset_build_id}.$<CONFIG>.tmp")
+file(GLOB_RECURSE asset_files LIST_DIRECTORIES false CONFIGURE_DEPENDS "${asset_dir}/*")
+# Track additions and removals as well as edits to existing assets.
+list(JOIN asset_files "\n" asset_list)
+set(asset_manifest "${CMAKE_CURRENT_BINARY_DIR}/packed-assets.txt")
+file(GENERATE OUTPUT "${asset_manifest}" CONTENT "${asset_list}\n")
+
+add_custom_command(
+    OUTPUT "${asset_pack}"
+    COMMAND ResoddedTools pak pack "${asset_dir}" "${asset_pack_tmp}"
+    COMMAND "${CMAKE_COMMAND}" -E rename "${asset_pack_tmp}" "${asset_pack}"
+    DEPENDS ResoddedTools "${asset_manifest}" ${asset_files}
+    COMMENT "Packing game assets into main.pak"
     VERBATIM
 )
-add_dependencies(LawnProject copy_assets)
+add_custom_target(pack_assets DEPENDS "${asset_pack}")
+add_dependencies(LawnProject pack_assets)

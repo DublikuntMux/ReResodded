@@ -1,0 +1,95 @@
+name: C++ checks
+
+on:
+  push:
+    branches: ['**']
+    tags: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: Linux x64
+            runner: ubuntu-24.04
+            arch: x64
+            configure: linux-x64-debug
+            build: linux-x64-debug
+          - platform: Windows x64
+            runner: windows-2025
+            arch: x64
+            configure: windows-x64-debug-msvc
+            build: windows-x64-debug
+          - platform: Windows x86
+            runner: windows-2025
+            arch: x86
+            configure: windows-x86-debug-msvc
+            build: windows-x86-debug
+
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-cpp
+        with:
+          arch: ${{ matrix.arch }}
+
+      - name: Install clang-format
+        shell: pwsh
+        run: |
+          python -m venv "$env:RUNNER_TEMP/format"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $bin = if ($IsWindows) { "$env:RUNNER_TEMP/format/Scripts" } else { "$env:RUNNER_TEMP/format/bin" }
+          & "$bin/python" -m pip install 'clang-format==21.1.8'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $formatter = if ($IsWindows) { "$bin/clang-format.exe" } else { "$bin/clang-format" }
+          "CLANG_FORMAT_EXE=$formatter" >> $env:GITHUB_ENV
+
+      - name: Install Linux clang-tidy
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          curl --fail --silent --show-error https://apt.llvm.org/llvm-snapshot.gpg.key |
+            sudo tee /usr/share/keyrings/llvm-archive-keyring.asc > /dev/null
+          echo 'deb [signed-by=/usr/share/keyrings/llvm-archive-keyring.asc] https://apt.llvm.org/noble/ llvm-toolchain-noble-23 main' |
+            sudo tee /etc/apt/sources.list.d/llvm.list > /dev/null
+          sudo apt-get update
+          sudo apt-get install -y clang-tidy-23
+          echo /usr/lib/llvm-23/bin >> "$GITHUB_PATH"
+
+      - name: Set up Windows clang-tidy
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $llvmBin = "$env:ProgramFiles/LLVM/bin"
+          $llvmBin >> $env:GITHUB_PATH
+          $script = "$env:RUNNER_TEMP/run-clang-tidy.py"
+          Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-20.1.8/clang-tools-extra/clang-tidy/tool/run-clang-tidy.py' -OutFile $script
+          "RUN_CLANG_TIDY_EXE=$script" >> $env:GITHUB_ENV
+
+      - name: Configure
+        id: configure
+        shell: pwsh
+        env:
+          CONFIGURE_PRESET: ${{ matrix.configure }}
+        run: |
+          $options = @('-DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON', "-DCLANG_FORMAT_EXE=$env:CLANG_FORMAT_EXE")
+          if ($IsWindows) {
+            $options += "-DRUN_CLANG_TIDY_EXE=$env:RUN_CLANG_TIDY_EXE"
+          }
+          cmake --preset $env:CONFIGURE_PRESET @options
+
+      - name: Check formatting
+        run: cmake --build --preset ${{ matrix.build }} --target format-check
+
+      - name: Run clang-tidy
+        if: ${{ !cancelled() && steps.configure.outcome == 'success' }}
+        run: cmake --build --preset ${{ matrix.build }} --target tidy

@@ -1,10 +1,7 @@
 cmake_minimum_required(VERSION 3.28)
 
-set(version_file "${CMAKE_CURRENT_SOURCE_DIR}/LawnVersion.txt")
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${version_file}")
-file(READ "${version_file}" lawn_version)
-string(STRIP "${lawn_version}" lawn_version)
-project(ResoddedFramework VERSION "${lawn_version}" LANGUAGES C CXX)
+set(LAWN_VERSION "0.0.0" CACHE STRING "Version embedded in the game")
+project(ReResodded VERSION "${LAWN_VERSION}" LANGUAGES C CXX)
 
 set(CMAKE_C_STANDARD 23)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -69,8 +66,8 @@ add_subdirectory(src/Shared)
 add_subdirectory(src/ImageLib)
 add_subdirectory(src/PakLib)
 add_subdirectory(src/SexyAppFramework)
-add_subdirectory(src/Lawn)
 add_subdirectory(src/Tools)
+add_subdirectory(src/Lawn)
 
 find_program(CLANG_FORMAT_EXE clang-format)
 if(CLANG_FORMAT_EXE)
@@ -97,9 +94,21 @@ endif()
 
 find_program(CLANG_TIDY_EXE clang-tidy)
 find_program(RUN_CLANG_TIDY_EXE NAMES run-clang-tidy run-clang-tidy.py)
-if(CLANG_TIDY_EXE AND RUN_CLANG_TIDY_EXE AND CMAKE_GENERATOR MATCHES "Ninja|Makefiles")
+set(tidy_runner "${RUN_CLANG_TIDY_EXE}")
+if(WIN32 AND RUN_CLANG_TIDY_EXE MATCHES "[.]py$")
+    find_package(Python3 QUIET COMPONENTS Interpreter)
+    if(Python3_Interpreter_FOUND)
+        set(tidy_runner "${Python3_EXECUTABLE}" "${RUN_CLANG_TIDY_EXE}")
+    else()
+        unset(tidy_runner)
+    endif()
+endif()
+if(CLANG_TIDY_EXE AND tidy_runner AND CMAKE_GENERATOR MATCHES "Ninja|Makefiles")
+    if(MSVC AND CMAKE_SIZEOF_VOID_P EQUAL 4)
+        set(tidy_target -extra-arg=--target=i686-pc-windows-msvc)
+    endif()
     add_custom_target(tidy
-        COMMAND "${RUN_CLANG_TIDY_EXE}" -quiet -clang-tidy-binary "${CLANG_TIDY_EXE}" -p "${CMAKE_BINARY_DIR}"
+        COMMAND ${tidy_runner} -quiet -clang-tidy-binary "${CLANG_TIDY_EXE}" -p "${CMAKE_BINARY_DIR}" ${tidy_target}
             "[/\\\\]src[/\\\\].*[.]cpp$"
         WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
         COMMENT "Running clang-tidy"

@@ -1202,18 +1202,10 @@ void SexyAppBase::Init() {
   curl_global_init(CURL_GLOBAL_DEFAULT);
 
   InitDataFolder();
-  InitPropertiesHook();
-  ReadFromRegistry();
 
   if (!mCmdLineParsed) {
     DoParseCmdLine();
   }
-
-  if (IsScreenSaver()) {
-    mOnlyAllowOneCopyToRun = false;
-  }
-
-  InitInputDevices();
 
   // Change directory
   if (!mChangeDirTo.empty() && !ChangeDirHook(mChangeDirTo.c_str())) {
@@ -1225,6 +1217,14 @@ void SexyAppBase::Init() {
   }
 
   gPakInterface.AddPakFile("main.pak");
+  InitPropertiesHook();
+  ReadFromRegistry();
+
+  if (IsScreenSaver()) {
+    mOnlyAllowOneCopyToRun = false;
+  }
+
+  InitInputDevices();
 
   if (mOnlyAllowOneCopyToRun) {
     mSingleInstanceLock = Sexy::Platform::AcquireSingleInstanceLock(mProdName);

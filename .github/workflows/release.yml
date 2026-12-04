@@ -1,0 +1,199 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release. Leave blank to increment the latest patch.'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.resolve.outputs.version }}
+      previous_tag: ${{ steps.resolve.outputs.previous_tag }}
+    steps:
+      - name: Resolve version from GitHub Releases
+        id: resolve
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED_VERSION: ${{ inputs.version }}
+        run: |
+          component='(0|[1-9][0-9]*)'
+          version_pattern="^${component}\.${component}\.${component}(\.[1-9][0-9]*)?$"
+          response="$RUNNER_TEMP/latest-release.json"
+          status=$(curl --silent --show-error --output "$response" --write-out '%{http_code}' \
+            --header "Authorization: Bearer $GH_TOKEN" \
+            --header 'Accept: application/vnd.github+json' \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases/latest")
+          previous_tag=
+          previous_version=
+          case "$status" in
+            200)
+              previous_tag=$(jq -er '.tag_name' "$response")
+              previous_version=${previous_tag#v}
+              if [[ ! "$previous_version" =~ $version_pattern ]]; then
+                echo "Latest release tag $previous_tag has an unsupported version format." >&2
+                exit 1
+              fi
+              ;;
+            404) ;;
+            *)
+              echo "GitHub Releases API returned HTTP $status." >&2
+              exit 1
+              ;;
+          esac
+
+          if [[ -n "$REQUESTED_VERSION" ]]; then
+            version=${REQUESTED_VERSION#v}
+          elif [[ -n "$previous_version" ]]; then
+            IFS=. read -r major minor patch _ <<< "$previous_version"
+            version="$major.$minor.$((patch + 1))"
+          else
+            version=0.0.1
+          fi
+          if [[ ! "$version" =~ $version_pattern ]]; then
+            echo 'Expected a numeric version such as 1.2.3 or 1.2.3.4.' >&2
+            exit 1
+          fi
+          if [[ -n "$previous_version" ]] &&
+             [[ "$version" == "$previous_version" ||
+                $(printf '%s\n%s\n' "$previous_version" "$version" | sort -V | tail -1) != "$version" ]]; then
+            echo "Version $version must be newer than $previous_tag." >&2
+            exit 1
+          fi
+          printf 'version=%s\nprevious_tag=%s\n' "$version" "$previous_tag" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: version
+    name: Build ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux-x64
+            runner: ubuntu-24.04
+            arch: x64
+            configure: linux-x64-release
+            build: linux-x64-release
+            archive: ReResodded-linux-x64.tar.gz
+          - platform: windows-x64
+            runner: windows-2025
+            arch: x64
+            configure: windows-x64-release-msvc
+            build: windows-x64-release
+            archive: ReResodded-windows-x64.zip
+          - platform: windows-x86
+            runner: windows-2025
+            arch: x86
+            configure: windows-x86-release-msvc
+            build: windows-x86-release
+            archive: ReResodded-windows-x86.zip
+
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          lfs: true
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-cpp
+        with:
+          arch: ${{ matrix.arch }}
+
+      - name: Configure
+        env:
+          LAWN_VERSION: ${{ needs.version.outputs.version }}
+        shell: pwsh
+        run: cmake --preset ${{ matrix.configure }} "-DLAWN_VERSION=$env:LAWN_VERSION"
+
+      - name: Build game
+        run: cmake --build --preset ${{ matrix.build }} --target LawnProject
+        env:
+          CMAKE_BUILD_PARALLEL_LEVEL: '4'
+
+      - name: Package game and assets
+        shell: pwsh
+        env:
+          ARCHIVE: ${{ matrix.archive }}
+        run: |
+          Set-Location Export
+          if ($IsWindows) {
+            cmake -E tar cf "../$env:ARCHIVE" --format=zip -- LawnProject.exe main.pak
+          } else {
+            tar -czf "../$env:ARCHIVE" LawnProject main.pak
+          }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ${{ matrix.platform }}
+          path: ${{ matrix.archive }}
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    needs: [version, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          path: packages
+          merge-multiple: true
+
+      - name: Publish GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ needs.version.outputs.version }}
+          PREVIOUS_TAG: ${{ needs.version.outputs.previous_tag }}
+        run: |
+          tag="v$RELEASE_VERSION"
+          range=HEAD
+          if [[ -n "$PREVIOUS_TAG" ]]; then
+            range="refs/tags/$PREVIOUS_TAG..HEAD"
+          fi
+
+          if [[ -z $(git log -1 --format=%H "$range") ]]; then
+            echo 'No commits to release.' >&2
+            exit 1
+          fi
+          git log --format='- %s (%h)' "$range" > release-notes.md
+
+          files=(packages/ReResodded-linux-x64.tar.gz packages/ReResodded-windows-{x64,x86}.zip)
+          for file in "${files[@]}"; do
+            test -s "$file"
+          done
+
+          if git show-ref --verify --quiet "refs/tags/$tag" &&
+             [[ $(git rev-list -n 1 "$tag") != "$GITHUB_SHA" ]]; then
+            echo "$tag already points to a different commit." >&2
+            exit 1
+          fi
+
+          if existing=$(gh release view "$tag" --json isDraft,targetCommitish --jq '[.isDraft,.targetCommitish] | @tsv'); then
+            if [[ "$existing" != $'true\t'"$GITHUB_SHA" ]]; then
+              echo "A release for $tag already exists." >&2
+              exit 1
+            fi
+            gh release upload "$tag" --clobber "${files[@]}"
+            gh release edit "$tag" --draft=false --latest --notes-file release-notes.md
+          else
+            gh release create "$tag" "${files[@]}" --target "$GITHUB_SHA" \
+              --title "ReResodded $tag" --notes-file release-notes.md --latest
+          fi

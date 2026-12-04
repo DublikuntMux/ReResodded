@@ -5,10 +5,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
-#include <fstream>
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <sstream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -22,6 +22,7 @@
 #include "SexyAppBase.hpp"
 #include "SharedImage.hpp"
 #include "StringCompare.hpp"
+#include <PakInterface.hpp>
 
 using namespace Sexy;
 
@@ -594,8 +595,12 @@ bool FontData::LoadLegacy(Image *theFontImage, const std::string &theFontDescFil
   aFontLayer->mDefaultHeight = aFontLayer->mImage->GetHeight();
   aFontLayer->mAscent = aFontLayer->mImage->GetHeight();
 
+  const auto aDescriptor = gPakInterface.ReadFile(theFontDescFileName);
+  if (!aDescriptor) {
+    return false;
+  }
   int aCharPos = 0;
-  std::ifstream aStream(theFontDescFileName);
+  std::istringstream aStream(std::string(aDescriptor->begin(), aDescriptor->end()));
   if (!(aStream >> aFontLayer->mCharData[' '].mWidth >> aFontLayer->mAscent)) {
     return false;
   }

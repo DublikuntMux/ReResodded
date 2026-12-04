@@ -12,6 +12,7 @@
 #include "Gameplay/GameModes.hpp"
 #include "Objects/PlantType.hpp"
 #include "Objects/ZombieType.hpp"
+#include "ResoddedFramework/UpdateChecker.hpp"
 #include "SexyAppFramework/Dialog.hpp"
 #include "SexyAppFramework/Insets.hpp"
 #include "SexyAppFramework/SexyAppBase.hpp"
@@ -216,6 +217,8 @@ public:
 
   /// @brief Confirm the user wants to quit
   void ConfirmQuit();
+
+  void CheckForUpdates();
 
   /// @brief Create a profile dialog
   void DoUserDialog();
@@ -775,7 +778,8 @@ protected:
 private:
   std::optional<uint64_t> mLastPlayTimeTick;
 
-  static void CheckForNewVersion();
+  UpdateChecker mUpdateChecker;
+
   void LoadProfiles();
   void ShowTitleScreen();
   void CreateSystems();

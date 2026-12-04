@@ -1,22 +1,22 @@
 #pragma once
 
-#include <string>
+#include <memory>
 
-#include "SexyAppFramework/Version.hpp"
+class LawnApp;
 
-enum class UpdateCheckResult : int {
-  RESULT_SUCCESS,
-  RESULT_INVALID_FORMAT,
-  RESULT_FAIL,
-};
+namespace Sexy {
+class HTTPTransfer;
+}
 
 class UpdateChecker {
 public:
-  static std::string gUpdateHost;
-  static Sexy::Version gLatestVersion;
-  static bool gIsOutdated;
+  UpdateChecker();
+  ~UpdateChecker();
 
-  static UpdateCheckResult Check();
+  void Start(LawnApp &theApp, bool theManual);
+  void Poll(LawnApp &theApp);
 
 private:
+  std::unique_ptr<Sexy::HTTPTransfer> mTransfer;
+  bool mManual = false;
 };

@@ -20,12 +20,37 @@ Fullscreen
 Miscellaneous Settings
 
 [SETTINGS_OPEN_USERDATA_FOLDER]
-Open User Data Folder
+Open User Data
 
-[UPDATE_OUTDATED_MESSAGE]
-You are playing an outdated version of the mod.
-Your Version: %s | Latest Version: %s
-It is recommended you update the mod.
+[UPDATE_TITLE]
+Check for Updates
 
-[UPDATE_OUTDATED_HEADER]
-Outdated Version
+[UPDATE_CHECKING]
+Checking GitHub for a new release...
+
+[UPDATE_AVAILABLE]
+New version
+
+[UPDATE_DOWNLOAD]
+Download
+
+[UPDATE_LATER]
+Later
+
+[UPDATE_NO_NOTES]
+This release has no changelog.
+
+[UPDATE_ASSET_UNAVAILABLE]
+This release has no download for this build.
+
+[UPDATE_NO_RELEASE]
+No stable releases are published yet.
+
+[UPDATE_CHECK_FAILED]
+Could not check for updates. Please try again later.
+
+[UPDATE_CURRENT]
+You already have the latest version.
+
+[UPDATE_DEMO_UNAVAILABLE]
+Update checks are unavailable during demo recording or playback.

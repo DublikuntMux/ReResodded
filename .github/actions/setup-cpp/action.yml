@@ -1,0 +1,41 @@
+name: Set up C++ build
+description: Set up the native toolchain and vcpkg binary cache.
+inputs:
+  arch:
+    description: Target architecture (x64 or x86).
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Install Linux build dependencies
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y g++-14 autoconf automake libtool nasm pkg-config \
+          libegl-dev libgl-dev libudev-dev libwayland-dev libxkbcommon-dev \
+          libx11-dev libxext-dev libxcursor-dev libxi-dev libxfixes-dev \
+          libxrandr-dev libxrender-dev libxtst-dev
+        echo 'CC=/usr/bin/gcc-14' >> "$GITHUB_ENV"
+        echo 'CXX=/usr/bin/g++-14' >> "$GITHUB_ENV"
+
+    - name: Set up the MSVC environment
+      if: runner.os == 'Windows'
+      uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
+      with:
+        arch: ${{ inputs.arch == 'x86' && 'amd64_x86' || 'x64' }}
+
+    - name: Set up vcpkg paths
+      shell: pwsh
+      run: |
+        $cache = Join-Path $env:RUNNER_TEMP vcpkg-cache
+        New-Item -ItemType Directory -Force $cache | Out-Null
+        "VCPKG_ROOT=$env:VCPKG_INSTALLATION_ROOT" >> $env:GITHUB_ENV
+        "VCPKG_DEFAULT_BINARY_CACHE=$cache" >> $env:GITHUB_ENV
+
+    - name: Cache vcpkg binaries
+      uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+      with:
+        path: ${{ env.VCPKG_DEFAULT_BINARY_CACHE }}
+        key: vcpkg-${{ runner.os }}-${{ inputs.arch }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}
+        restore-keys: vcpkg-${{ runner.os }}-${{ inputs.arch }}-

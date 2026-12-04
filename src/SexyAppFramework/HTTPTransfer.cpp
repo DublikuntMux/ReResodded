@@ -135,6 +135,7 @@ void HTTPTransfer::GetHelper(const std::string &theURL) {
   }
 
   curl_easy_setopt(aCurl, CURLOPT_URL, theURL.c_str());
+  curl_easy_setopt(aCurl, CURLOPT_USERAGENT, "ReResodded");
   curl_easy_setopt(aCurl, CURLOPT_WRITEFUNCTION, WriteCallback);
   curl_easy_setopt(aCurl, CURLOPT_XFERINFOFUNCTION, ProgressCallback);
   curl_easy_setopt(aCurl, CURLOPT_XFERINFODATA, this);
@@ -156,7 +157,13 @@ void HTTPTransfer::GetHelper(const std::string &theURL) {
       mContent = std::move(aLocalContent);
       mContentLength = static_cast<int>(mContent.size());
     }
-    mResult.store((aResponseCode == 200) ? RESULT_DONE : RESULT_HTTP_ERROR, std::memory_order_release);
+    int aResult = RESULT_HTTP_ERROR;
+    if (aResponseCode == 200) {
+      aResult = RESULT_DONE;
+    } else if (aResponseCode == 404) {
+      aResult = RESULT_NOT_FOUND;
+    }
+    mResult.store(aResult, std::memory_order_release);
   }
 
   curl_easy_cleanup(aCurl);

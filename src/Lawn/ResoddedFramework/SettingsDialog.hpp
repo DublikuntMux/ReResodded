@@ -14,12 +14,14 @@ protected:
   static constexpr int SETTINGS_VSYNC = 1;
   static constexpr int SETTINGS_FULLSCREEN = 2;
   static constexpr int SETTINGS_OPEN_SAVE_FOLDER = 3;
+  static constexpr int SETTINGS_CHECK_FOR_UPDATES = 4;
 
 public:
   static constexpr Sexy::DialogKey KEY{};
 
   std::unique_ptr<LawnStoneButton> mApplyButton;
   std::unique_ptr<LawnStoneButton> mSaveFileButton;
+  std::unique_ptr<LawnStoneButton> mCheckForUpdatesButton;
   std::unique_ptr<Sexy::Checkbox> mFullscreenCheckbox;
   std::unique_ptr<Sexy::Checkbox> mVSyncCheckbox;
 

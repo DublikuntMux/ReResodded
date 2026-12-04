@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+files=()
+while IFS= read -r -d '' file; do
+  files+=("$file")
+done < <(git diff --cached --name-only --diff-filter=ACMRT -z -- 'src/*.cpp' 'src/*.hpp')
+
+if (( ${#files[@]} == 0 )); then
+  exit 0
+fi
+
+formatter=${CLANG_FORMAT:-clang-format}
+if ! command -v "$formatter" >/dev/null; then
+  echo 'Install clang-format 21 or newer, or set CLANG_FORMAT to its executable.' >&2
+  exit 1
+fi
+
+failed=0
+for file in "${files[@]}"; do
+  if ! git show ":$file" | "$formatter" --style=file --assume-filename="$file" --dry-run --Werror; then
+    printf 'Formatting check failed for staged file %s\n' "$file" >&2
+    failed=1
+  fi
+done
+exit "$failed"

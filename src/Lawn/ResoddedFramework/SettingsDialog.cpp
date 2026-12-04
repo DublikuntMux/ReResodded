@@ -26,6 +26,7 @@ SettingsDialog::SettingsDialog(LawnApp *theApp)
   mFullscreenCheckbox = MakeNewCheckbox(SETTINGS_FULLSCREEN, this, !theApp->mIsWindowed);
   mVSyncCheckbox = MakeNewCheckbox(SETTINGS_VSYNC, this, theApp->mWaitForVSync);
   mSaveFileButton = MakeButton(SETTINGS_OPEN_SAVE_FOLDER, this, "[SETTINGS_OPEN_USERDATA_FOLDER]");
+  mCheckForUpdatesButton = MakeButton(SETTINGS_CHECK_FOR_UPDATES, this, "[UPDATE_TITLE]");
   mApplyButton = MakeButton(SETTINGS_BACK, this, "[SETTINGS_BACK]");
 }
 
@@ -50,6 +51,7 @@ void SettingsDialog::AddedToManager(WidgetManager *theWidgetManager) {
   AddWidget(mVSyncCheckbox.get());
   AddWidget(mFullscreenCheckbox.get());
   AddWidget(mSaveFileButton.get());
+  AddWidget(mCheckForUpdatesButton.get());
 }
 
 void SettingsDialog::RemovedFromManager(WidgetManager *theWidgetManager) {
@@ -58,15 +60,20 @@ void SettingsDialog::RemovedFromManager(WidgetManager *theWidgetManager) {
   RemoveWidget(mVSyncCheckbox.get());
   RemoveWidget(mFullscreenCheckbox.get());
   RemoveWidget(mSaveFileButton.get());
+  RemoveWidget(mCheckForUpdatesButton.get());
 }
 
 void SettingsDialog::Resize(int theX, int theY, int theWidth, int theHeight) {
   LawnDialog::Resize(theX, theY, theWidth, theHeight);
   constexpr int SIDE_PADDING = 55;
   constexpr int BACK_BUTTON_WIDTH = 209;
+  constexpr int SAVE_BUTTON_WIDTH = 265;
+  constexpr int BUTTON_GAP = 10;
   mVSyncCheckbox->Resize(SIDE_PADDING, 151, 46, 41);
   mFullscreenCheckbox->Resize(SIDE_PADDING, 192, 46, 41);
-  mSaveFileButton->Resize(SIDE_PADDING, 262, 270, 46);
+  mSaveFileButton->Resize(SIDE_PADDING, 262, SAVE_BUTTON_WIDTH, 46);
+  const int anUpdateButtonX = SIDE_PADDING + SAVE_BUTTON_WIDTH + BUTTON_GAP;
+  mCheckForUpdatesButton->Resize(anUpdateButtonX, 262, mWidth - SIDE_PADDING - anUpdateButtonX, 46);
   mApplyButton->Resize(mWidth - SIDE_PADDING - BACK_BUTTON_WIDTH, mHeight - 89, BACK_BUTTON_WIDTH, 46);
 }
 
@@ -82,6 +89,9 @@ void SettingsDialog::ButtonDepress(int theId) {
     mApp->KillDialog(this);
     break;
   }
+  case SettingsDialog::SETTINGS_CHECK_FOR_UPDATES:
+    mApp->CheckForUpdates();
+    break;
   case SettingsDialog::SETTINGS_OPEN_SAVE_FOLDER: {
     std::string aSaveFileFolder = GetAppDataFolder();
     if (!Sexy::Platform::OpenFolderInFileManager(aSaveFileFolder)) {

@@ -824,8 +824,6 @@ void LawnApp::Init() {
   gBetaSubmitFunc = BetaSubmitFunc;
   TodTraceAndLog("[LawnProject] - session id: {}", mSessionID);
 
-  CheckForNewVersion();
-
   Sexy::SEHCatcher::gSubmitHost = "https://github.com/LawnProject/ResoddedFramework";
 
   if (!mResourceManager->ParseResourcesFile("properties/resources.xml")) {
@@ -850,22 +848,11 @@ void LawnApp::Init() {
 
   LoadFirstDefinitions();
   TraceLoadingTime("loaderbar", aTimer);
+  mUpdateChecker.Start(*this, false);
 }
 
-void LawnApp::CheckForNewVersion() {
-  // [SETUP] - Here you (can) add a link that contains the LATEST version of your mod. I recommend Github as it's free and easy to setup. (And you are probably using it now)
-
-  UpdateChecker::gUpdateHost =
-      "https://raw.githubusercontent.com/LawnProject/ResoddedFramework/refs/heads/main/LawnVersion.txt";
-
-  UpdateChecker::Check();
-
-  if (UpdateChecker::gIsOutdated) {
-    TodTraceAndLog("[LawnProject] - OUTDATED: Current Version: {} | Latest Version: {}",
-                   gVersion.ToString(), UpdateChecker::gLatestVersion.ToString());
-  } else {
-    TodTraceAndLog("[LawnProject] - UP TO DATE: Version : {}", gVersion.ToString());
-  }
+void LawnApp::CheckForUpdates() {
+  mUpdateChecker.Start(*this, true);
 }
 
 void LawnApp::LoadProfiles() {
@@ -1482,9 +1469,8 @@ bool LawnApp::UpdateApp() {
     return false;
   }
 
-  bool const aUpdated = SexyAppBase::UpdateApp();
-
-  return aUpdated;
+  mUpdateChecker.Poll(*this);
+  return SexyAppBase::UpdateApp();
 }
 
 void LawnApp::CloseRequestAsync() {
