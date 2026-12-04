@@ -103,7 +103,7 @@ KeyCode Sexy::GetKeyCodeFromSDLKeycode(const SDL_Keycode theKey) {
     return static_cast<KeyCode>(theKey);
   }
 
-  const auto *anEntry = std::ranges::find(KEY_CODE_ARRAY, theKey, &KeyNameEntry::mSDLKey);
+  const auto anEntry = std::ranges::find(KEY_CODE_ARRAY, theKey, &KeyNameEntry::mSDLKey);
   return anEntry != KEY_CODE_ARRAY.end() ? anEntry->mKeyCode : KeyCode::KEYCODE_UNKNOWN;
 }
 

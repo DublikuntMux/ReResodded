@@ -727,8 +727,8 @@ BlendMode Renderer::ChooseBlendMode(int theBlendMode) {
 // Batching & Rendering
 
 std::optional<size_t> GLDrawBatch::FindTexture(const Texture &theTexture) {
-  auto *const anEnd = mTextures.begin() + static_cast<ptrdiff_t>(mNumTextures);
-  auto *const anItr = std::find(mTextures.begin(), anEnd, theTexture);
+  const auto anEnd = mTextures.begin() + static_cast<ptrdiff_t>(mNumTextures);
+  const auto anItr = std::find(mTextures.begin(), anEnd, theTexture);
   if (anItr != anEnd) {
     return anItr - mTextures.begin();
   }

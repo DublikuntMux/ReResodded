@@ -42,16 +42,28 @@ jobs:
         with:
           arch: ${{ matrix.arch }}
 
-      - name: Install clang-format
+      - name: Install clang tools
         shell: pwsh
         run: |
-          python -m venv "$env:RUNNER_TEMP/format"
+          python -m venv "$env:RUNNER_TEMP/tools"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          $bin = if ($IsWindows) { "$env:RUNNER_TEMP/format/Scripts" } else { "$env:RUNNER_TEMP/format/bin" }
-          & "$bin/python" -m pip install 'clang-format==21.1.8'
+          $bin = if ($IsWindows) { "$env:RUNNER_TEMP/tools/Scripts" } else { "$env:RUNNER_TEMP/tools/bin" }
+          $packages = @('clang-format==21.1.8')
+          if ($IsWindows) {
+            $packages += 'clang-tidy==23.1.6'
+          }
+          & "$bin/python" -m pip install @packages
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $formatter = if ($IsWindows) { "$bin/clang-format.exe" } else { "$bin/clang-format" }
           "CLANG_FORMAT_EXE=$formatter" >> $env:GITHUB_ENV
+          if ($IsWindows) {
+            $tidy = & "$bin/python" -c "import clang_tidy; print(clang_tidy.get_executable('clang-tidy').as_posix())"
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            $runTidy = & "$bin/python" -c "import clang_tidy; print(clang_tidy.get_executable('run-clang-tidy.py').as_posix())"
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            "CLANG_TIDY_EXE=$tidy" >> $env:GITHUB_ENV
+            "RUN_CLANG_TIDY_EXE=$runTidy" >> $env:GITHUB_ENV
+          }
 
       - name: Install Linux clang-tidy
         if: runner.os == 'Linux'
@@ -65,16 +77,6 @@ jobs:
           sudo apt-get install -y clang-tidy-23
           echo /usr/lib/llvm-23/bin >> "$GITHUB_PATH"
 
-      - name: Set up Windows clang-tidy
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $llvmBin = "$env:ProgramFiles/LLVM/bin"
-          $llvmBin >> $env:GITHUB_PATH
-          $script = "$env:RUNNER_TEMP/run-clang-tidy.py"
-          Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-20.1.8/clang-tools-extra/clang-tidy/tool/run-clang-tidy.py' -OutFile $script
-          "RUN_CLANG_TIDY_EXE=$script" >> $env:GITHUB_ENV
-
       - name: Configure
         id: configure
         shell: pwsh
@@ -83,6 +85,7 @@ jobs:
         run: |
           $options = @('-DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON', "-DCLANG_FORMAT_EXE=$env:CLANG_FORMAT_EXE")
           if ($IsWindows) {
+            $options += "-DCLANG_TIDY_EXE=$env:CLANG_TIDY_EXE"
             $options += "-DRUN_CLANG_TIDY_EXE=$env:RUN_CLANG_TIDY_EXE"
           }
           cmake --preset $env:CONFIGURE_PRESET @options

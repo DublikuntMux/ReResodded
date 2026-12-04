@@ -1568,8 +1568,8 @@ int RunFont(Arguments theArgs) {
   });
   for (size_t i = 0; i < theArgs.size(); ++i) {
     const auto aFlag = theArgs[i];
-    const auto *const aNumber = std::ranges::find(NUMBERS, aFlag, &decltype(NUMBERS)::value_type::first);
-    const auto *const aFloat = std::ranges::find(FLOATS, aFlag, &decltype(FLOATS)::value_type::first);
+    const auto aNumber = std::ranges::find(NUMBERS, aFlag, &decltype(NUMBERS)::value_type::first);
+    const auto aFloat = std::ranges::find(FLOATS, aFlag, &decltype(FLOATS)::value_type::first);
     if (aNumber != std::end(NUMBERS)) {
       anOptions.*aNumber->second = ParseInt(OptionValue(theArgs, i));
     } else if (aFloat != std::end(FLOATS)) {

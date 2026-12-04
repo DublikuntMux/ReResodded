@@ -292,7 +292,7 @@ void Music::PlayMusic(MusicTune theMusicTune, int theOffset, int theDrumsOffset)
   mCurMusicFileHihats = MusicFile::MUSIC_FILE_NONE;
   bool const aRestartingSong = theOffset != -1;
 
-  const auto *aTune = std::ranges::find(TUNE_DEFINITIONS, theMusicTune, &TuneDefinition::mTune);
+  const auto aTune = std::ranges::find(TUNE_DEFINITIONS, theMusicTune, &TuneDefinition::mTune);
   TOD_ASSERT(aTune != TUNE_DEFINITIONS.end());
   if (aTune != TUNE_DEFINITIONS.end()) {
     mCurMusicFileMain = aTune->mMainFile;

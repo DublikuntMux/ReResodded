@@ -276,8 +276,8 @@ void SexyAppBase::HandleTextInputEvent(const SDL_TextInputEvent &theEvent) {
   }
 
   std::string_view const aText = theEvent.text;
-  const char *const anEnd = utf8::find_invalid(aText.begin(), aText.end());
-  for (const char *anItr = aText.begin(); anItr != anEnd;) {
+  const auto anEnd = utf8::find_invalid(aText.begin(), aText.end());
+  for (auto anItr = aText.begin(); anItr != anEnd;) {
     mWidgetManager->KeyChar(static_cast<SexyChar>(utf8::unchecked::next(anItr)));
   }
 }
@@ -294,7 +294,7 @@ void SexyAppBase::HandleGamepadEvent(const SDL_Event &theEvent) {
     }
     break;
   case SDL_EVENT_GAMEPAD_ADDED: {
-    auto *aSlot = std::ranges::find(mGamepads, nullptr);
+    const auto aSlot = std::ranges::find(mGamepads, nullptr);
     if (aSlot != mGamepads.end()) {
       *aSlot = std::make_unique<Gamepad>();
       (*aSlot)->SetDeviceID(theEvent.gdevice.which);
@@ -302,7 +302,7 @@ void SexyAppBase::HandleGamepadEvent(const SDL_Event &theEvent) {
     break;
   }
   case SDL_EVENT_GAMEPAD_REMOVED: {
-    auto *aSlot = std::ranges::find_if(mGamepads, [&](const std::unique_ptr<Gamepad> &theGamepad) {
+    const auto aSlot = std::ranges::find_if(mGamepads, [&](const std::unique_ptr<Gamepad> &theGamepad) {
       return theGamepad != nullptr && theGamepad->GetDeviceID() == theEvent.gdevice.which;
     });
     if (aSlot != mGamepads.end()) {

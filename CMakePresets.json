@@ -15,6 +15,10 @@
       "hidden": true,
       "inherits": "vcpkg-base",
       "binaryDir": "${sourceDir}/out/build/msvc/${presetName}",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "cl",
+        "CMAKE_CXX_COMPILER": "cl"
+      },
       "condition": {
         "type": "equals",
         "lhs": "${hostSystemName}",

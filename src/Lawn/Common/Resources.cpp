@@ -57,7 +57,7 @@ bool Sexy::ExtractResourcesByName(ResourceManager *theManager, const char *theNa
       {"LoadingImages", ExtractLoadingImagesResources},
       {"LoadingSounds", ExtractLoadingSoundsResources},
   });
-  const auto *const aGroup = std::ranges::find(GROUPS, std::string_view(theName), &ResourceGroup::mName);
+  const auto aGroup = std::ranges::find(GROUPS, std::string_view(theName), &ResourceGroup::mName);
   return aGroup != GROUPS.end() && aGroup->mExtract(theManager);
 }
 

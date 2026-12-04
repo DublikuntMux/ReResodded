@@ -96,7 +96,7 @@ private:
 };
 
 uint64_t FileTime(const fs::path &thePath) {
-  const auto aTime = std::chrono::file_clock::to_sys(fs::last_write_time(thePath));
+  const auto aTime = std::chrono::clock_cast<std::chrono::system_clock>(fs::last_write_time(thePath));
   const auto aSeconds = std::chrono::floor<std::chrono::seconds>(aTime).time_since_epoch().count();
   return static_cast<uint64_t>(aSeconds) * TICKS_PER_SECOND + WINDOWS_EPOCH;
 }
@@ -106,7 +106,7 @@ void RestoreTime(const fs::path &thePath, uint64_t theTime) {
   if (theTime >= WINDOWS_EPOCH && theTime / TICKS_PER_SECOND < 18000000000ULL) {
     const auto aSeconds = std::chrono::seconds((theTime - WINDOWS_EPOCH) / TICKS_PER_SECOND);
     std::error_code anError;
-    fs::last_write_time(thePath, std::chrono::file_clock::from_sys(std::chrono::sys_seconds(aSeconds)), anError);
+    fs::last_write_time(thePath, std::chrono::clock_cast<std::chrono::file_clock>(std::chrono::sys_seconds(aSeconds)), anError);
   }
 }
 

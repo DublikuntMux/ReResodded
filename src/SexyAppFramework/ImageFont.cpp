@@ -524,7 +524,7 @@ bool FontData::HandleCommand(const ListDataElement &theParams) {
     return true;
   }
 
-  const auto *aCommand = std::ranges::find_if(FONT_COMMANDS, [&](const FontCommand &theCommand) {
+  const auto aCommand = std::ranges::find_if(FONT_COMMANDS, [&](const FontCommand &theCommand) {
     return CompareNoCase(aName, theCommand.mName) == 0;
   });
   if (aCommand == FONT_COMMANDS.end()) {

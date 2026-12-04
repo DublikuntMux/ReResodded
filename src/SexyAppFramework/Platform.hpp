@@ -26,6 +26,9 @@
 #ifdef LoadImage
 #undef LoadImage // it would rename functions with this name
 #endif
+#ifdef DrawText
+#undef DrawText
+#endif
 
 #endif
 

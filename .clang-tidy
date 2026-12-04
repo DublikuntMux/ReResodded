@@ -47,6 +47,7 @@ Checks: >
   -readability-identifier-length,
   -readability-magic-numbers,
   -readability-math-missing-parentheses,
+  -readability-qualified-auto,
   -readability-uppercase-literal-suffix
 
 # Disabled above, and why:
@@ -77,6 +78,7 @@ Checks: >
 #   portability-restrict-system-includes    needs an allow-list; include-cleaner covers it
 #   readability-identifier-length           conflicts with the short names allowed by the naming rules
 #   readability-math-missing-parentheses    noise in formula-heavy code
+#   readability-qualified-auto              flags std::array/string_view iterators on libstdc++ as pointers, breaking MSVC
 #   readability-uppercase-literal-suffix    the code base uses 1.0f, not 1.0F
 
 WarningsAsErrors: ''
