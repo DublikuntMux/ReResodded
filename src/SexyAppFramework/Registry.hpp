@@ -3,7 +3,7 @@
 #include <memory>
 #include <string>
 
-#include <nlohmann/json_fwd.hpp>
+#include <rapidjson/fwd.h>
 
 namespace Sexy {
 
@@ -35,7 +35,7 @@ private:
   template <typename T>
   void Write(const std::string &theName, const T &theValue);
 
-  std::unique_ptr<nlohmann::json> mValues;
+  std::unique_ptr<rapidjson::Document> mValues;
   std::string mPath;
   bool mDirty = false;
   bool mReadOnly = false;

@@ -14,7 +14,7 @@
 #include <utility>
 #include <vector>
 
-#include <nlohmann/json.hpp>
+#include <rapidjson/document.h>
 
 #include "LawnApp.hpp"
 #include "SexyAppFramework/Dialog.hpp"
@@ -82,19 +82,25 @@ bool IsNewerRelease(const Sexy::Version &theLatest) {
   return aCurrent.IsOlderThan(aLatest);
 }
 
-std::string ReadString(const nlohmann::json &theObject, const char *theKey) {
-  const auto anEntry = theObject.find(theKey);
-  return anEntry != theObject.end() && anEntry->is_string() ? anEntry->get<std::string>() : std::string{};
+std::string ReadString(const rapidjson::Value &theObject, const char *theKey) {
+  if (!theObject.IsObject()) {
+    return {};
+  }
+  const auto anEntry = theObject.FindMember(theKey);
+  if (anEntry == theObject.MemberEnd() || !anEntry->value.IsString()) {
+    return {};
+  }
+  return {anEntry->value.GetString(), anEntry->value.GetStringLength()};
 }
 
-std::string FindDownload(const nlohmann::json &theRelease, const std::string &theTag) {
-  const auto anAssets = theRelease.find("assets");
-  if (anAssets == theRelease.end() || !anAssets->is_array()) {
+std::string FindDownload(const rapidjson::Value &theRelease, const std::string &theTag) {
+  const auto anAssets = theRelease.FindMember("assets");
+  if (anAssets == theRelease.MemberEnd() || !anAssets->value.IsArray()) {
     return {};
   }
 
   auto anExpectedURL = std::format("{}/{}/{}", DOWNLOAD_ROOT, theTag, RELEASE_ASSET);
-  for (const auto &anAsset : *anAssets) {
+  for (const auto &anAsset : anAssets->value.GetArray()) {
     if (ReadString(anAsset, "name") == RELEASE_ASSET &&
         ReadString(anAsset, "browser_download_url") == anExpectedURL) {
       return anExpectedURL;
@@ -243,7 +249,11 @@ void UpdateChecker::Poll(LawnApp &theApp) {
     return;
   }
 
-  const auto aRelease = nlohmann::json::parse(aTransfer->GetContent(), nullptr, false);
+  const auto aContent = aTransfer->GetContent();
+  rapidjson::Document aRelease;
+  if (!aContent.contains('\0')) {
+    aRelease.Parse<rapidjson::kParseValidateEncodingFlag | rapidjson::kParseIterativeFlag>(aContent.data(), aContent.size());
+  }
   const auto aTag = ReadString(aRelease, "tag_name");
   const auto aVersion = ParseVersion(aTag);
   if (!aVersion) {

@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <filesystem>
-#include <fstream>
 #include <string>
 
 #include "Save/PlayerInfo.hpp"
@@ -36,14 +35,14 @@ void ProfileMgr::SyncState(ProfileSyncer &theSync) {
 
     unsigned long aMaxProfileId = 0;
     unsigned long aMaxUseSeq = 0;
-    auto const aUsersItr = theSync.mJSON.find("users");
-    if (aUsersItr != theSync.mJSON.end() && aUsersItr->is_array()) {
-      for (auto const &anUser : *aUsersItr) {
-        if (!anUser.is_object()) {
+    auto const aUsersItr = theSync.mJSON.FindMember("users");
+    if (aUsersItr != theSync.mJSON.MemberEnd() && aUsersItr->value.IsArray()) {
+      for (auto const &anUser : aUsersItr->value.GetArray()) {
+        if (!anUser.IsObject()) {
           continue;
         }
         ProfileSyncer aUserSyncer;
-        aUserSyncer.mJSON = anUser;
+        aUserSyncer.mJSON.CopyFrom(anUser, aUserSyncer.mJSON.GetAllocator());
         aUserSyncer.mReading = true;
         PlayerInfo aProfile;
         aProfile.SyncSummary(aUserSyncer);
@@ -58,34 +57,31 @@ void ProfileMgr::SyncState(ProfileSyncer &theSync) {
     mNextProfileId = aMaxProfileId + 1;
     mNextProfileUseSeq = aMaxUseSeq + 1;
   } else {
-    auto &aUsers = theSync.mJSON["users"];
-    aUsers = nlohmann::json::array();
+    auto &anAllocator = theSync.mJSON.GetAllocator();
+    rapidjson::Value aUsers(rapidjson::kArrayType);
 
     for (auto &aProfile : mProfileMap) {
       ProfileSyncer aUserSyncer;
-
       aProfile.second.SyncSummary(aUserSyncer);
-
-      aUsers.push_back(aUserSyncer.mJSON);
+      rapidjson::Value aUser(aUserSyncer.mJSON, anAllocator);
+      aUsers.PushBack(aUser, anAllocator);
     }
+    theSync.mJSON.AddMember("users", aUsers, anAllocator);
   }
 }
 
 void ProfileMgr::Load() {
-  try {
-    std::string aFileName = GetAppDataFolder() + "profiles/users.json";
-    if (std::filesystem::exists(aFileName)) {
-      ProfileSyncer aSync(aFileName);
-      if (aSync.mCanRead) {
-        aSync.mReading = true;
-        SyncState(aSync);
-      } else {
-        TodTraceAndLog("[LawnProject] - Couldn't read profile file : {}\nResetting it", aFileName);
-        Clear();
-      }
-    }
-  } catch (const nlohmann::json::exception &anError) {
-    TodTraceAndLog("[LawnProject] - Failed to load profiles: {}\n", anError.what());
+  const std::string aFileName = GetAppDataFolder() + "profiles/users.json";
+  if (!std::filesystem::exists(aFileName)) {
+    return;
+  }
+
+  ProfileSyncer aSync(aFileName);
+  if (aSync.mCanRead) {
+    aSync.mReading = true;
+    SyncState(aSync);
+  } else {
+    TodTraceAndLog("[LawnProject] - Couldn't read profile file : {}\nResetting it", aFileName);
     Clear();
   }
 }
@@ -95,10 +91,7 @@ void ProfileMgr::Save() {
   std::string const aFileName = GetAppDataFolder() + "profiles/users.json";
   ProfileSyncer aSync;
   SyncState(aSync);
-  std::ofstream aOutFile(aFileName);
-  if (aOutFile) {
-    aOutFile << aSync.mJSON.dump(2);
-  }
+  aSync.Save(aFileName);
 }
 
 void ProfileMgr::DeleteProfile(ProfileMap::iterator theProfile) {

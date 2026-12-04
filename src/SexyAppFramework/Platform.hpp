@@ -29,6 +29,9 @@
 #ifdef DrawText
 #undef DrawText
 #endif
+#ifdef GetObject
+#undef GetObject // conflicts with RapidJSON's GetObject
+#endif
 
 #endif
 

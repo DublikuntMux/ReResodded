@@ -1108,8 +1108,6 @@ void ReanimatorEnsureDefinitionLoaded(ReanimationType theReanimType, bool theIsP
     if (gSexyAppBase->mShutdown || gAppCloseRequest()) {
       return;
     }
-  } else {
-    TodTraceAndLog("[TodLib] - Failed to preload '{}' on {}", aReanimParams->mReanimFileName, gGetCurrentLevelName());
   }
 
   TodHesitationBracket const aHesitation("Load Reanim '{}'", aReanimParams->mReanimFileName);

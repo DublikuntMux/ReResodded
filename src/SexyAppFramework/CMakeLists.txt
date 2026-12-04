@@ -6,7 +6,7 @@ find_package(glm CONFIG REQUIRED)
 find_package(glad CONFIG REQUIRED)
 find_package(imgui CONFIG REQUIRED)
 find_package(libopenmpt CONFIG REQUIRED)
-find_package(nlohmann_json CONFIG REQUIRED)
+find_package(RapidJSON CONFIG REQUIRED)
 find_package(SDL3 CONFIG REQUIRED)
 find_package(SDL3_mixer CONFIG REQUIRED)
 find_package(Threads REQUIRED)
@@ -44,7 +44,7 @@ target_link_libraries(SexyAppFramework PUBLIC
     Freetype::Freetype
     glad::glad
     imgui::imgui
-    nlohmann_json::nlohmann_json
+    RapidJSON
     ${FFMPEG_LIBRARIES}
     utf8cpp::utf8cpp
     CURL::libcurl

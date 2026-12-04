@@ -2,7 +2,9 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <format>
+#include <limits>
 #include <list>
 #include <memory>
 #include <stdexcept>
@@ -11,7 +13,7 @@
 #include <type_traits>
 #include <utility>
 
-#include <nlohmann/json.hpp>
+#include <rapidjson/document.h>
 
 #include "Common/ObjectType.hpp"
 #include "SexyAppFramework/Rect.hpp"
@@ -35,7 +37,7 @@ public:
   explicit SaveContext(LawnApp &theApp) : mApp(theApp) {
   }
   // Starts reading a save.
-  SaveContext(LawnApp &theApp, nlohmann::json theRoot) : mApp(theApp), mRoot(std::move(theRoot)), mReading(true) {
+  SaveContext(LawnApp &theApp, rapidjson::Document theRoot) : mApp(theApp), mRoot(std::move(theRoot)), mReading(true) {
   }
 
   LawnApp &GetApp() const {
@@ -45,21 +47,14 @@ public:
   bool IsReading() const {
     return mReading;
   }
-  const nlohmann::json &GetRoot() const {
+  const rapidjson::Value &GetRoot() const {
     return mRoot;
   }
 
   template <typename T>
   void Sync(std::string_view theName, T &theValue) {
-    if (mReading) {
-      auto const aValue = mNode->find(theName);
-      if (aValue == mNode->end()) {
-        throw std::runtime_error(std::format("Missing value: {}", theName));
-      }
-      Enter(*aValue, theValue);
-    } else {
-      Enter((*mNode)[std::string(theName)], theValue);
-    }
+    auto &aValue = mReading ? ReadMember(*mNode, theName) : WriteMember(*mNode, theName);
+    Enter(aValue, theValue);
   }
 
   // All objects of a pool, with the IDs they are referenced by.
@@ -91,10 +86,88 @@ private:
   template <typename T>
   static constexpr bool IS_OBJECT_TYPE = requires(T &theValue) { []<typename Base>(ObjectType<Base> &) {}(theValue); };
 
+  static rapidjson::Value &ReadMember(rapidjson::Value &theObject, std::string_view theName) {
+    if (!theObject.IsObject()) {
+      throw std::runtime_error(std::format("Expected object when reading: {}", theName));
+    }
+    const rapidjson::Value aName(rapidjson::StringRef(theName.data(), static_cast<rapidjson::SizeType>(theName.size())));
+    const auto aMember = theObject.FindMember(aName);
+    if (aMember == theObject.MemberEnd()) {
+      throw std::runtime_error(std::format("Missing value: {}", theName));
+    }
+    return aMember->value;
+  }
+
+  rapidjson::Value WriteString(std::string_view theValue) {
+    return rapidjson::Value(theValue.empty() ? "" : theValue.data(), static_cast<rapidjson::SizeType>(theValue.size()),
+                            mRoot.GetAllocator());
+  }
+
+  rapidjson::Value &WriteMember(rapidjson::Value &theObject, std::string_view theName, rapidjson::Value theValue = {}) {
+    if (theObject.IsNull()) {
+      theObject.SetObject();
+    }
+    auto aName = WriteString(theName);
+    const auto aMember = theObject.FindMember(aName);
+    if (aMember != theObject.MemberEnd()) {
+      return aMember->value = std::move(theValue);
+    }
+    theObject.AddMember(aName, theValue, mRoot.GetAllocator());
+    return (theObject.MemberEnd() - 1)->value;
+  }
+
+  rapidjson::Value &AppendElement(rapidjson::Value &theArray) {
+    theArray.PushBack(rapidjson::Value(), mRoot.GetAllocator());
+    return theArray[theArray.Size() - 1];
+  }
+
+  static std::string_view ReadString(const rapidjson::Value &theNode) {
+    if (!theNode.IsString()) {
+      throw std::runtime_error("Expected string in save");
+    }
+    return {theNode.GetString(), theNode.GetStringLength()};
+  }
+
+  template <typename T>
+  static T ReadNumber(const rapidjson::Value &theNode) {
+    if constexpr (std::is_same_v<T, bool>) {
+      if (theNode.IsBool()) {
+        return theNode.GetBool();
+      }
+    } else if constexpr (std::is_floating_point_v<T>) {
+      if (theNode.IsNumber()) {
+        return static_cast<T>(theNode.GetDouble());
+      }
+    } else if constexpr (std::is_signed_v<T>) {
+      if (theNode.IsInt64() && theNode.GetInt64() >= std::numeric_limits<T>::min() &&
+          theNode.GetInt64() <= std::numeric_limits<T>::max()) {
+        return static_cast<T>(theNode.GetInt64());
+      }
+    } else {
+      if (theNode.IsUint64() && theNode.GetUint64() <= std::numeric_limits<T>::max()) {
+        return static_cast<T>(theNode.GetUint64());
+      }
+    }
+    throw std::runtime_error("Invalid number in save");
+  }
+
+  template <typename T>
+  void WriteNumber(T theValue) {
+    if constexpr (std::is_same_v<T, bool>) {
+      mNode->SetBool(theValue);
+    } else if constexpr (std::is_floating_point_v<T>) {
+      mNode->SetDouble(static_cast<double>(theValue));
+    } else if constexpr (std::is_signed_v<T>) {
+      mNode->SetInt64(theValue);
+    } else {
+      mNode->SetUint64(theValue);
+    }
+  }
+
   // Syncs theValue with theNode as the current node.
   template <typename T>
-  void Enter(nlohmann::json &theNode, T &theValue) {
-    nlohmann::json *aParent = std::exchange(mNode, &theNode);
+  void Enter(rapidjson::Value &theNode, T &theValue) {
+    rapidjson::Value *aParent = std::exchange(mNode, &theNode);
     SyncNode(theValue);
     mNode = aParent;
   }
@@ -107,11 +180,17 @@ private:
       auto aNumber = std::to_underlying(theValue);
       SyncNode(aNumber);
       theValue = static_cast<T>(aNumber);
-    } else if constexpr (std::is_arithmetic_v<T> || std::is_same_v<T, std::string>) {
+    } else if constexpr (std::is_arithmetic_v<T>) {
       if (mReading) {
-        mNode->get_to(theValue);
+        theValue = ReadNumber<T>(*mNode);
       } else {
-        *mNode = theValue;
+        WriteNumber(theValue);
+      }
+    } else if constexpr (std::is_same_v<T, std::string>) {
+      if (mReading) {
+        theValue = ReadString(*mNode);
+      } else {
+        *mNode = WriteString(theValue);
       }
     } else if constexpr (IS_ARRAY<T>) {
       SyncArray(theValue);
@@ -126,7 +205,7 @@ private:
       if (mReading) {
         theValue = ReadObjectType<T>(*mNode);
       } else {
-        *mNode = theValue.GetName();
+        *mNode = WriteString(theValue.GetName());
       }
     } else {
       SyncValue(theValue);
@@ -134,8 +213,8 @@ private:
   }
 
   template <typename T>
-  static T ReadObjectType(const nlohmann::json &theNode) {
-    const auto aName = theNode.get<std::string>();
+  static T ReadObjectType(const rapidjson::Value &theNode) {
+    const auto aName = ReadString(theNode);
     const T aType = T::FromName(aName);
     if (!aType && !aName.empty()) {
       throw std::runtime_error(std::format("Unknown class: {}", aName));
@@ -149,47 +228,49 @@ private:
 
   template <typename T>
   void SyncArray(T &theArray) {
-    if (mReading && (!mNode->is_array() || mNode->size() != theArray.size())) {
+    if (mReading && (!mNode->IsArray() || mNode->Size() != theArray.size())) {
       throw std::runtime_error("Wrong array size");
     }
     if (!mReading) {
-      *mNode = nlohmann::json::array();
+      mNode->SetArray().Reserve(static_cast<rapidjson::SizeType>(theArray.size()), mRoot.GetAllocator());
     }
     for (std::size_t i = 0; i < theArray.size(); i++) {
-      if (!mReading) {
-        mNode->emplace_back();
-      }
-      Enter((*mNode)[i], theArray.data()[i]);
+      auto &aNode = mReading ? (*mNode)[static_cast<rapidjson::SizeType>(i)] : AppendElement(*mNode);
+      Enter(aNode, theArray.data()[i]);
     }
   }
 
   template <typename T>
   void SyncList(std::list<T> &theList) {
     if (mReading) {
+      if (!mNode->IsArray()) {
+        throw std::runtime_error("Expected array in save");
+      }
       theList.clear();
-      for (nlohmann::json &aNode : *mNode) {
+      for (auto &aNode : mNode->GetArray()) {
         Enter(aNode, theList.emplace_back());
       }
     } else {
-      *mNode = nlohmann::json::array();
+      mNode->SetArray().Reserve(static_cast<rapidjson::SizeType>(theList.size()), mRoot.GetAllocator());
       for (T &aValue : theList) {
-        Enter(mNode->emplace_back(), aValue);
+        Enter(AppendElement(*mNode), aValue);
       }
     }
   }
 
   template <typename T, typename IdType>
   void WritePool(std::string_view theName, DataArray<T, IdType> &theArray) {
-    nlohmann::json &aPool = (*mNode)[std::string(theName)];
-    aPool["nextKey"] = theArray.mNextKey;
-    aPool["freeList"] = theArray.mFreeListHead;
-    nlohmann::json &aSlots = aPool["slots"] = nlohmann::json::array();
+    auto &aPool = WriteMember(*mNode, theName, rapidjson::Value(rapidjson::kObjectType));
+    WriteMember(aPool, "nextKey", rapidjson::Value(theArray.mNextKey));
+    WriteMember(aPool, "freeList", rapidjson::Value(theArray.mFreeListHead));
+    auto &aSlots = WriteMember(aPool, "slots", rapidjson::Value(rapidjson::kArrayType));
+    aSlots.Reserve(theArray.mMaxUsedCount, mRoot.GetAllocator());
     for (unsigned int i = 0; i < theArray.mMaxUsedCount; i++) {
       auto &aSlot = theArray.mBlock[i];
-      nlohmann::json &aNode = aSlots.emplace_back();
-      aNode["id"] = aSlot.mID;
+      auto &aNode = AppendElement(aSlots);
+      WriteMember(aNode, "id", rapidjson::Value(aSlot.mID));
       if ((aSlot.mID & DATA_ARRAY_KEY_MASK) != 0) {
-        Enter(aNode["object"], aSlot.mItem);
+        Enter(WriteMember(aNode, "object"), aSlot.mItem);
       }
     }
   }
@@ -198,19 +279,19 @@ private:
   void ReadPool(std::string_view theName, DataArray<T, IdType> &theArray) {
     theArray.DataArrayFreeAll();
 
-    nlohmann::json &aPool = mNode->at(std::string(theName));
-    nlohmann::json &aSlots = aPool.at("slots");
-    unsigned int const aFreeList = aPool.at("freeList");
-    if (aSlots.size() > theArray.mMaxSize || aFreeList > aSlots.size()) {
+    auto &aPool = ReadMember(*mNode, theName);
+    auto &aSlots = ReadMember(aPool, "slots");
+    const auto aFreeList = ReadNumber<unsigned int>(ReadMember(aPool, "freeList"));
+    if (!aSlots.IsArray() || aSlots.Size() > theArray.mMaxSize || aFreeList > aSlots.Size()) {
       throw std::runtime_error(std::format("Pool does not fit: {}", theName));
     }
 
-    for (nlohmann::json &aNode : aSlots) {
-      unsigned int const anId = aNode.at("id");
+    for (auto &aNode : aSlots.GetArray()) {
+      const auto anId = ReadNumber<unsigned int>(ReadMember(aNode, "id"));
       unsigned int const anIndex = anId & DATA_ARRAY_INDEX_MASK;
       bool const aLive = (anId & DATA_ARRAY_KEY_MASK) != 0;
       // A live slot carries its own index, a free one links to the next free slot.
-      if (aLive ? anIndex != theArray.mMaxUsedCount : anId > aSlots.size()) {
+      if (aLive ? anIndex != theArray.mMaxUsedCount : anId > aSlots.Size()) {
         throw std::runtime_error(std::format("Bad slot in pool: {}", theName));
       }
 
@@ -223,25 +304,26 @@ private:
       aSlot.mID = anId;
       theArray.mMaxUsedCount++;
       if (aLive) {
-        Enter(aNode.at("object"), aSlot.mItem);
+        Enter(ReadMember(aNode, "object"), aSlot.mItem);
       }
     }
     theArray.mFreeListHead = aFreeList;
-    theArray.mNextKey = aPool.at("nextKey");
+    theArray.mNextKey = ReadNumber<unsigned int>(ReadMember(aPool, "nextKey"));
   }
 
   template <typename T, typename IdType>
   void WritePool(std::string_view theName, ObjectPool<T, IdType> &thePool) {
-    nlohmann::json &aPool = (*mNode)[std::string(theName)];
-    aPool["nextKey"] = thePool.GetNextKey();
-    aPool["freeList"] = thePool.GetFreeListHead();
-    nlohmann::json &aSlots = aPool["slots"] = nlohmann::json::array();
+    auto &aPool = WriteMember(*mNode, theName, rapidjson::Value(rapidjson::kObjectType));
+    WriteMember(aPool, "nextKey", rapidjson::Value(thePool.GetNextKey()));
+    WriteMember(aPool, "freeList", rapidjson::Value(thePool.GetFreeListHead()));
+    auto &aSlots = WriteMember(aPool, "slots", rapidjson::Value(rapidjson::kArrayType));
+    aSlots.Reserve(static_cast<rapidjson::SizeType>(thePool.GetSlots().size()), mRoot.GetAllocator());
     for (const auto &aSlot : thePool.GetSlots()) {
-      nlohmann::json &aNode = aSlots.emplace_back();
-      aNode["id"] = aSlot.mId;
+      auto &aNode = AppendElement(aSlots);
+      WriteMember(aNode, "id", rapidjson::Value(aSlot.mId));
       if (aSlot.mObject) {
-        aNode["class"] = aSlot.mObject->GetType().GetName();
-        Enter(aNode["object"], *aSlot.mObject);
+        WriteMember(aNode, "class", WriteString(aSlot.mObject->GetType().GetName()));
+        Enter(WriteMember(aNode, "object"), *aSlot.mObject);
       }
     }
   }
@@ -250,18 +332,18 @@ private:
   void ReadPool(std::string_view theName, ObjectPool<T, IdType> &thePool) {
     thePool.Clear();
 
-    nlohmann::json &aPool = mNode->at(std::string(theName));
-    nlohmann::json &aSlots = aPool.at("slots");
-    unsigned int const aFreeList = aPool.at("freeList");
-    if (aSlots.size() > thePool.GetCapacity() || aFreeList > aSlots.size()) {
+    auto &aPool = ReadMember(*mNode, theName);
+    auto &aSlots = ReadMember(aPool, "slots");
+    const auto aFreeList = ReadNumber<unsigned int>(ReadMember(aPool, "freeList"));
+    if (!aSlots.IsArray() || aSlots.Size() > thePool.GetCapacity() || aFreeList > aSlots.Size()) {
       throw std::runtime_error(std::format("Pool does not fit: {}", theName));
     }
 
-    for (nlohmann::json &aNode : aSlots) {
-      unsigned int const anId = aNode.at("id");
+    for (auto &aNode : aSlots.GetArray()) {
+      const auto anId = ReadNumber<unsigned int>(ReadMember(aNode, "id"));
       bool const aLive = (anId & DATA_ARRAY_KEY_MASK) != 0;
       // A live slot carries its own index, a free one links to the next free slot.
-      if (aLive ? (anId & DATA_ARRAY_INDEX_MASK) != thePool.GetSlots().size() : anId > aSlots.size()) {
+      if (aLive ? (anId & DATA_ARRAY_INDEX_MASK) != thePool.GetSlots().size() : anId > aSlots.Size()) {
         throw std::runtime_error(std::format("Bad slot in pool: {}", theName));
       }
 
@@ -270,18 +352,18 @@ private:
         continue;
       }
 
-      auto anObject = ReadObjectType<ObjectType<T>>(aNode.at("class")).Create();
+      auto anObject = ReadObjectType<ObjectType<T>>(ReadMember(aNode, "class")).Create();
       if (anObject == nullptr) {
         throw std::runtime_error(std::format("Object without a class in pool: {}", theName));
       }
-      Enter(aNode.at("object"), thePool.RestoreSlot(anId, std::move(anObject)));
+      Enter(ReadMember(aNode, "object"), thePool.RestoreSlot(anId, std::move(anObject)));
     }
-    thePool.RestoreKeys(aFreeList, aPool.at("nextKey"));
+    thePool.RestoreKeys(aFreeList, ReadNumber<unsigned int>(ReadMember(aPool, "nextKey")));
   }
 
   LawnApp &mApp;
-  nlohmann::json mRoot = nlohmann::json::object();
-  nlohmann::json *mNode = &mRoot;
+  rapidjson::Document mRoot{rapidjson::kObjectType};
+  rapidjson::Value *mNode = &mRoot;
   bool mReading = false;
 };
 

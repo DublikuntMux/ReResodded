@@ -12,6 +12,7 @@
 #include "Gameplay/GameModes.hpp"
 #include "Objects/PlantType.hpp"
 #include "Objects/ZombieType.hpp"
+#include "ResoddedFramework/DiscordPresence.hpp"
 #include "ResoddedFramework/UpdateChecker.hpp"
 #include "SexyAppFramework/Dialog.hpp"
 #include "SexyAppFramework/Insets.hpp"
@@ -779,6 +780,7 @@ private:
   std::optional<uint64_t> mLastPlayTimeTick;
 
   UpdateChecker mUpdateChecker;
+  DiscordPresence mDiscordPresence;
 
   void LoadProfiles();
   void ShowTitleScreen();

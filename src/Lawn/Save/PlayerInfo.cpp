@@ -9,15 +9,19 @@
 #include <filesystem>
 #include <format>
 #include <fstream>
+#include <ios>
+#include <iterator>
 #include <limits>
 #include <numeric>
 #include <span>
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <type_traits>
 #include <utility>
 
-#include <nlohmann/json.hpp>
+#include <rapidjson/prettywriter.h>
+#include <rapidjson/stringbuffer.h>
 
 #include "Common/ConstEnums.hpp"
 #include "Common/LawnCommon.hpp"
@@ -87,42 +91,67 @@ void IncrementSaturating(int &theCount) {
 }
 
 template <typename T>
-bool TryReadInteger(const nlohmann::json &theNode, T &theValue) {
-  if (theNode.is_number_unsigned()) {
-    const auto aNumber = theNode.get<nlohmann::json::number_unsigned_t>();
-    if (std::in_range<T>(aNumber)) {
-      theValue = static_cast<T>(aNumber);
-      return true;
-    }
-  } else if (theNode.is_number_integer()) {
-    const auto aNumber = theNode.get<nlohmann::json::number_integer_t>();
-    if (std::in_range<T>(aNumber)) {
-      theValue = static_cast<T>(aNumber);
-      return true;
-    }
+bool TryReadInteger(const rapidjson::Value &theNode, T &theValue) {
+  if (theNode.IsUint64() && std::in_range<T>(theNode.GetUint64())) {
+    theValue = static_cast<T>(theNode.GetUint64());
+    return true;
+  }
+  if (theNode.IsInt64() && std::in_range<T>(theNode.GetInt64())) {
+    theValue = static_cast<T>(theNode.GetInt64());
+    return true;
   }
   return false;
 }
 
+using JsonAllocator = rapidjson::Document::AllocatorType;
+
+const rapidjson::Value *FindMember(const rapidjson::Value &theObject, std::string_view theKey) {
+  const rapidjson::Value aKey(rapidjson::StringRef(theKey.data(), static_cast<rapidjson::SizeType>(theKey.size())));
+  const auto anItr = theObject.FindMember(aKey);
+  return anItr != theObject.MemberEnd() ? &anItr->value : nullptr;
+}
+
+std::string_view ReadString(const rapidjson::Value &theValue) {
+  return {theValue.GetString(), theValue.GetStringLength()};
+}
+
+rapidjson::Value CopyString(std::string_view theString, JsonAllocator &theAllocator) {
+  return rapidjson::Value(theString.data(), static_cast<rapidjson::SizeType>(theString.size()), theAllocator);
+}
+
+void WriteMember(rapidjson::Value &theObject, JsonAllocator &theAllocator, std::string_view theKey,
+                 rapidjson::Value theValue) {
+  theObject.AddMember(CopyString(theKey, theAllocator), theValue, theAllocator);
+}
+
 template <typename T>
-void ReadOptionalInt(const nlohmann::json &theObject, std::string_view theKey, T &theValue) {
-  auto const anItr = theObject.find(theKey);
-  if (anItr != theObject.end()) {
-    TryReadInteger(*anItr, theValue);
+rapidjson::Value JsonInteger(T theValue) {
+  if constexpr (std::is_signed_v<T>) {
+    return rapidjson::Value(static_cast<int64_t>(theValue));
+  } else {
+    return rapidjson::Value(static_cast<uint64_t>(theValue));
+  }
+}
+
+template <typename T>
+void ReadOptionalInt(const rapidjson::Value &theObject, std::string_view theKey, T &theValue) {
+  if (const auto *aValue = FindMember(theObject, theKey)) {
+    TryReadInteger(*aValue, theValue);
   }
 }
 
 template <typename EnumType>
-void ReadOptionalEnum(const nlohmann::json &theObject, std::string_view theKey, EnumType &theValue) {
+void ReadOptionalEnum(const rapidjson::Value &theObject, std::string_view theKey, EnumType &theValue) {
   int aRaw = static_cast<int>(theValue);
   ReadOptionalInt(theObject, theKey, aRaw);
   theValue = static_cast<EnumType>(aRaw);
 }
 
 template <typename T>
-void WriteIfNotDefault(nlohmann::json &theObject, std::string_view theKey, T theValue, T theDefault = T{}) {
+void WriteIfNotDefault(rapidjson::Value &theObject, JsonAllocator &theAllocator, std::string_view theKey, T theValue,
+                       T theDefault = T{}) {
   if (theValue != theDefault) {
-    theObject[theKey] = theValue;
+    WriteMember(theObject, theAllocator, theKey, JsonInteger(theValue));
   }
 }
 
@@ -140,62 +169,64 @@ bool TryParseIndexKey(std::string_view theKey, std::size_t theLimit, std::size_t
 }
 
 template <std::size_t N>
-void WriteSparseIntMap(nlohmann::json &theParent, std::string_view theKey, const std::array<int, N> &theArray,
-                       std::size_t theSkipIndex = N) {
-  nlohmann::json aMap = nlohmann::json::object();
+void WriteSparseIntMap(rapidjson::Value &theParent, JsonAllocator &theAllocator, std::string_view theKey,
+                       const std::array<int, N> &theArray, std::size_t theSkipIndex = N) {
+  rapidjson::Value aMap(rapidjson::kObjectType);
   for (std::size_t i = 0; i < N; ++i) {
     if (i != theSkipIndex && theArray[i] != 0) {
-      aMap[std::to_string(i)] = theArray[i];
+      WriteMember(aMap, theAllocator, std::to_string(i), rapidjson::Value(theArray[i]));
     }
   }
-  if (!aMap.empty()) {
-    theParent[theKey] = std::move(aMap);
+  if (!aMap.ObjectEmpty()) {
+    WriteMember(theParent, theAllocator, theKey, std::move(aMap));
   }
 }
 
 template <std::size_t N>
-void ReadSparseIntMap(const nlohmann::json &theParent, std::string_view theKey, std::array<int, N> &theArray,
+void ReadSparseIntMap(const rapidjson::Value &theParent, std::string_view theKey, std::array<int, N> &theArray,
                       std::size_t theSkipIndex = N) {
-  auto const anItr = theParent.find(theKey);
-  if (anItr == theParent.end() || !anItr->is_object()) {
+  const auto *aMap = FindMember(theParent, theKey);
+  if (!aMap || !aMap->IsObject()) {
     return;
   }
-  for (auto const &[aKey, aNode] : anItr->items()) {
+  for (auto anItr = aMap->MemberBegin(); anItr != aMap->MemberEnd(); ++anItr) {
     std::size_t anIndex = 0;
     int aValue = 0;
-    if (TryParseIndexKey(aKey, N, anIndex) && anIndex != theSkipIndex && TryReadInteger(aNode, aValue)) {
+    if (TryParseIndexKey(ReadString(anItr->name), N, anIndex) && anIndex != theSkipIndex &&
+        TryReadInteger(anItr->value, aValue)) {
       theArray[anIndex] = aValue;
     }
   }
 }
 
 template <typename ObjectTypeT, std::size_t N>
-void WriteTypeCounts(nlohmann::json &theParent, std::string_view theKey, const std::array<int, N> &theCounts) {
-  nlohmann::json aMap = nlohmann::json::object();
+void WriteTypeCounts(rapidjson::Value &theParent, JsonAllocator &theAllocator, std::string_view theKey,
+                     const std::array<int, N> &theCounts) {
+  rapidjson::Value aMap(rapidjson::kObjectType);
   for (std::size_t i = 0; i < N; ++i) {
     if (theCounts[i] > 0) {
       std::string_view const aName = ObjectTypeT::FromIndex(static_cast<int>(i)).GetName();
       if (!aName.empty()) {
-        aMap[aName] = theCounts[i];
+        WriteMember(aMap, theAllocator, aName, rapidjson::Value(theCounts[i]));
       }
     }
   }
-  if (!aMap.empty()) {
-    theParent[theKey] = std::move(aMap);
+  if (!aMap.ObjectEmpty()) {
+    WriteMember(theParent, theAllocator, theKey, std::move(aMap));
   }
 }
 
 template <typename ObjectTypeT, std::size_t N>
-void ReadTypeCounts(const nlohmann::json &theParent, std::string_view theKey, std::array<int, N> &theCounts) {
-  auto const anItr = theParent.find(theKey);
-  if (anItr == theParent.end() || !anItr->is_object()) {
+void ReadTypeCounts(const rapidjson::Value &theParent, std::string_view theKey, std::array<int, N> &theCounts) {
+  const auto *aMap = FindMember(theParent, theKey);
+  if (!aMap || !aMap->IsObject()) {
     return;
   }
-  for (auto const &[aName, aNode] : anItr->items()) {
-    ObjectTypeT const aType = ObjectTypeT::FromName(aName);
+  for (auto anItr = aMap->MemberBegin(); anItr != aMap->MemberEnd(); ++anItr) {
+    ObjectTypeT const aType = ObjectTypeT::FromName(ReadString(anItr->name));
     int const anIndex = aType.GetIndex();
     int aCount = 0;
-    if (anIndex >= 0 && static_cast<std::size_t>(anIndex) < N && TryReadInteger(aNode, aCount)) {
+    if (anIndex >= 0 && static_cast<std::size_t>(anIndex) < N && TryReadInteger(anItr->value, aCount)) {
       theCounts[static_cast<std::size_t>(anIndex)] = std::max(0, aCount);
     }
   }
@@ -227,32 +258,33 @@ void SanitizePottedPlant(PottedPlant &thePottedPlant) {
   thePottedPlant.mY = ClampInt(thePottedPlant.mY, 0, ZEN_MAX_GRIDSIZE_Y - 1);
 }
 
-void WritePottedPlant(nlohmann::json &j, const PottedPlant &p) {
-  j = nlohmann::json::object();
-  j["seed"] = p.mSeedType.GetName();
-  WriteIfNotDefault(j, "garden", static_cast<int>(p.mWhichZenGarden), 0);
-  WriteIfNotDefault(j, "x", p.mX, 0);
-  WriteIfNotDefault(j, "y", p.mY, 0);
-  WriteIfNotDefault(j, "facing", static_cast<int>(p.mFacing), 0);
-  WriteIfNotDefault(j, "last_watered", p.mLastWateredTime, int64_t{0});
-  WriteIfNotDefault(j, "variation", static_cast<int>(p.mDrawVariation), 0);
-  WriteIfNotDefault(j, "age", static_cast<int>(p.mPlantAge), 0);
-  WriteIfNotDefault(j, "times_fed", p.mTimesFed, 0);
-  WriteIfNotDefault(j, "feedings_per_grow", p.mFeedingsPerGrow, 0);
-  WriteIfNotDefault(j, "need", static_cast<int>(p.mPlantNeed), 0);
-  WriteIfNotDefault(j, "last_need_fulfilled", p.mLastNeedFulfilledTime, int64_t{0});
-  WriteIfNotDefault(j, "last_fertilized", p.mLastFertilizedTime, int64_t{0});
-  WriteIfNotDefault(j, "last_chocolate", p.mLastChocolateTime, int64_t{0});
+rapidjson::Value WritePottedPlant(const PottedPlant &p, JsonAllocator &theAllocator) {
+  rapidjson::Value j(rapidjson::kObjectType);
+  WriteMember(j, theAllocator, "seed", CopyString(p.mSeedType.GetName(), theAllocator));
+  WriteIfNotDefault(j, theAllocator, "garden", static_cast<int>(p.mWhichZenGarden), 0);
+  WriteIfNotDefault(j, theAllocator, "x", p.mX, 0);
+  WriteIfNotDefault(j, theAllocator, "y", p.mY, 0);
+  WriteIfNotDefault(j, theAllocator, "facing", static_cast<int>(p.mFacing), 0);
+  WriteIfNotDefault(j, theAllocator, "last_watered", p.mLastWateredTime, int64_t{0});
+  WriteIfNotDefault(j, theAllocator, "variation", static_cast<int>(p.mDrawVariation), 0);
+  WriteIfNotDefault(j, theAllocator, "age", static_cast<int>(p.mPlantAge), 0);
+  WriteIfNotDefault(j, theAllocator, "times_fed", p.mTimesFed, 0);
+  WriteIfNotDefault(j, theAllocator, "feedings_per_grow", p.mFeedingsPerGrow, 0);
+  WriteIfNotDefault(j, theAllocator, "need", static_cast<int>(p.mPlantNeed), 0);
+  WriteIfNotDefault(j, theAllocator, "last_need_fulfilled", p.mLastNeedFulfilledTime, int64_t{0});
+  WriteIfNotDefault(j, theAllocator, "last_fertilized", p.mLastFertilizedTime, int64_t{0});
+  WriteIfNotDefault(j, theAllocator, "last_chocolate", p.mLastChocolateTime, int64_t{0});
+  return j;
 }
 
-void ReadPottedPlant(const nlohmann::json &j, PottedPlant &p) {
+void ReadPottedPlant(const rapidjson::Value &j, PottedPlant &p) {
   p = PottedPlant{};
-  if (!j.is_object()) {
+  if (!j.IsObject()) {
     return;
   }
 
-  if (auto const aSeed = j.find("seed"); aSeed != j.end() && aSeed->is_string()) {
-    p.mSeedType = SeedType::FromName(aSeed->get<std::string>());
+  if (const auto *aSeed = FindMember(j, "seed"); aSeed && aSeed->IsString()) {
+    p.mSeedType = SeedType::FromName(ReadString(*aSeed));
   }
 
   ReadOptionalEnum(j, "garden", p.mWhichZenGarden);
@@ -270,23 +302,24 @@ void ReadPottedPlant(const nlohmann::json &j, PottedPlant &p) {
   ReadOptionalInt(j, "last_chocolate", p.mLastChocolateTime);
 }
 
-void WriteZombatar(nlohmann::json &j, const Zombatar &z) {
-  j = nlohmann::json::object();
-  WriteIfNotDefault(j, "skin_color", z.mSkinColor, 0);
+rapidjson::Value WriteZombatar(const Zombatar &z, JsonAllocator &theAllocator) {
+  rapidjson::Value j(rapidjson::kObjectType);
+  WriteIfNotDefault(j, theAllocator, "skin_color", z.mSkinColor, 0);
   for (auto const &aPart : ZOMBATAR_PARTS) {
     int const anItem = z.*aPart.mItem;
     if (anItem != -1) {
-      j[aPart.mItemKey] = anItem;
-      WriteIfNotDefault(j, aPart.mColorKey, z.*aPart.mColor, Zombatar::DEFAULT_COLOR);
+      WriteMember(j, theAllocator, aPart.mItemKey, rapidjson::Value(anItem));
+      WriteIfNotDefault(j, theAllocator, aPart.mColorKey, z.*aPart.mColor, Zombatar::DEFAULT_COLOR);
     }
   }
-  WriteIfNotDefault(j, "backdrop", z.mBackdrop, 0);
-  WriteIfNotDefault(j, "backdrop_color", z.mBackdropColor, Zombatar::DEFAULT_COLOR);
+  WriteIfNotDefault(j, theAllocator, "backdrop", z.mBackdrop, 0);
+  WriteIfNotDefault(j, theAllocator, "backdrop_color", z.mBackdropColor, Zombatar::DEFAULT_COLOR);
+  return j;
 }
 
-void ReadZombatar(const nlohmann::json &j, Zombatar &z) {
+void ReadZombatar(const rapidjson::Value &j, Zombatar &z) {
   z = Zombatar{};
-  if (!j.is_object()) {
+  if (!j.IsObject()) {
     return;
   }
 
@@ -299,83 +332,85 @@ void ReadZombatar(const nlohmann::json &j, Zombatar &z) {
   ReadOptionalInt(j, "backdrop_color", z.mBackdropColor);
 }
 
-void WriteProfile(nlohmann::json &j, const PlayerInfo &thePlayer) {
-  j = nlohmann::json::object();
+void WriteProfile(rapidjson::Document &j, const PlayerInfo &thePlayer) {
+  j.SetObject();
+  auto &anAllocator = j.GetAllocator();
 
-  WriteIfNotDefault(j, "level", thePlayer.mLevel, DEFAULT_LEVEL);
-  WriteIfNotDefault(j, "coins", thePlayer.mCoins, 0);
-  WriteIfNotDefault(j, "finished_adventure", thePlayer.mFinishedAdventure, 0);
-  WriteIfNotDefault(j, "playtime_active", thePlayer.mPlayTimeActivePlayer, 0);
-  WriteIfNotDefault(j, "playtime_inactive", thePlayer.mPlayTimeInactivePlayer, 0);
-  WriteIfNotDefault(j, "didnt_purchase_packet_upgrade", thePlayer.mDidntPurchasePacketUpgrade, 0);
+  WriteIfNotDefault(j, anAllocator, "level", thePlayer.mLevel, DEFAULT_LEVEL);
+  WriteIfNotDefault(j, anAllocator, "coins", thePlayer.mCoins, 0);
+  WriteIfNotDefault(j, anAllocator, "finished_adventure", thePlayer.mFinishedAdventure, 0);
+  WriteIfNotDefault(j, anAllocator, "playtime_active", thePlayer.mPlayTimeActivePlayer, 0);
+  WriteIfNotDefault(j, anAllocator, "playtime_inactive", thePlayer.mPlayTimeInactivePlayer, 0);
+  WriteIfNotDefault(j, anAllocator, "didnt_purchase_packet_upgrade", thePlayer.mDidntPurchasePacketUpgrade, 0);
 
-  nlohmann::json aFlags = nlohmann::json::array();
+  rapidjson::Value aFlags(rapidjson::kArrayType);
   for (auto const &aFlag : PROFILE_FLAGS) {
     if (thePlayer.*aFlag.mMember) {
-      aFlags.push_back(aFlag.mName);
+      aFlags.PushBack(CopyString(aFlag.mName, anAllocator), anAllocator);
     }
   }
-  if (!aFlags.empty()) {
-    j["flags"] = std::move(aFlags);
+  if (!aFlags.Empty()) {
+    WriteMember(j, anAllocator, "flags", std::move(aFlags));
   }
 
-  nlohmann::json aStinky = nlohmann::json::object();
-  WriteIfNotDefault(aStinky, "wake_time", thePlayer.mLastStinkyWakeTime, std::time_t{0});
-  WriteIfNotDefault(aStinky, "chocolate_time", thePlayer.mLastStinkyChocolateTime, std::time_t{0});
-  WriteIfNotDefault(aStinky, "x", thePlayer.mStinkyPosX, 0);
-  WriteIfNotDefault(aStinky, "y", thePlayer.mStinkyPosY, 0);
-  if (!aStinky.empty()) {
-    j["stinky"] = std::move(aStinky);
+  rapidjson::Value aStinky(rapidjson::kObjectType);
+  WriteIfNotDefault(aStinky, anAllocator, "wake_time", thePlayer.mLastStinkyWakeTime, std::time_t{0});
+  WriteIfNotDefault(aStinky, anAllocator, "chocolate_time", thePlayer.mLastStinkyChocolateTime, std::time_t{0});
+  WriteIfNotDefault(aStinky, anAllocator, "x", thePlayer.mStinkyPosX, 0);
+  WriteIfNotDefault(aStinky, anAllocator, "y", thePlayer.mStinkyPosY, 0);
+  if (!aStinky.ObjectEmpty()) {
+    WriteMember(j, anAllocator, "stinky", std::move(aStinky));
   }
 
-  WriteSparseIntMap(j, "challenge_records", thePlayer.mChallengeRecords);
-  WriteSparseIntMap(j, "purchases", thePlayer.mPurchases, static_cast<std::size_t>(StoreItem::STORE_ITEM_STINKY_THE_SNAIL));
+  WriteSparseIntMap(j, anAllocator, "challenge_records", thePlayer.mChallengeRecords);
+  WriteSparseIntMap(j, anAllocator, "purchases", thePlayer.mPurchases,
+                    static_cast<std::size_t>(StoreItem::STORE_ITEM_STINKY_THE_SNAIL));
 
-  nlohmann::json anEarned = nlohmann::json::array();
-  nlohmann::json anUnshown = nlohmann::json::array();
+  rapidjson::Value anEarned(rapidjson::kArrayType);
+  rapidjson::Value anUnshown(rapidjson::kArrayType);
   for (std::size_t i = 0; i < thePlayer.mEarnedAchievements.size(); ++i) {
     if (thePlayer.mEarnedAchievements[i]) {
-      anEarned.push_back(static_cast<int>(i));
+      anEarned.PushBack(static_cast<int>(i), anAllocator);
       if (!thePlayer.mShownAchievements[i]) {
-        anUnshown.push_back(static_cast<int>(i));
+        anUnshown.PushBack(static_cast<int>(i), anAllocator);
       }
     }
   }
-  if (!anEarned.empty()) {
-    j["achievements"] = std::move(anEarned);
+  if (!anEarned.Empty()) {
+    WriteMember(j, anAllocator, "achievements", std::move(anEarned));
   }
-  if (!anUnshown.empty()) {
-    j["unshown_achievements"] = std::move(anUnshown);
+  if (!anUnshown.Empty()) {
+    WriteMember(j, anAllocator, "unshown_achievements", std::move(anUnshown));
   }
 
-  WriteTypeCounts<ZombieType>(j, "zombies_killed", thePlayer.mZombiesKilledByType);
-  WriteTypeCounts<SeedType>(j, "plants_planted", thePlayer.mPlantsPlantedByType);
-  WriteTypeCounts<SeedType>(j, "plants_lost", thePlayer.mPlantsLostByType);
+  WriteTypeCounts<ZombieType>(j, anAllocator, "zombies_killed", thePlayer.mZombiesKilledByType);
+  WriteTypeCounts<SeedType>(j, anAllocator, "plants_planted", thePlayer.mPlantsPlantedByType);
+  WriteTypeCounts<SeedType>(j, anAllocator, "plants_lost", thePlayer.mPlantsLostByType);
 
   int const aNumPottedPlants = ClampInt(thePlayer.mNumPottedPlants, 0, MAX_POTTED_PLANTS);
   if (aNumPottedPlants > 0) {
-    nlohmann::json aPlants = nlohmann::json::array();
+    rapidjson::Value aPlants(rapidjson::kArrayType);
     for (int i = 0; i < aNumPottedPlants; ++i) {
-      WritePottedPlant(aPlants.emplace_back(), thePlayer.mPottedPlant[static_cast<std::size_t>(i)]);
+      aPlants.PushBack(WritePottedPlant(thePlayer.mPottedPlant[static_cast<std::size_t>(i)], anAllocator), anAllocator);
     }
-    j["potted_plants"] = std::move(aPlants);
+    WriteMember(j, anAllocator, "potted_plants", std::move(aPlants));
   }
 
   int const aNumZombatars = ClampInt(thePlayer.mNumZombatars, 0, MAX_NUM_ZOMBATARS);
   if (aNumZombatars > 0) {
     int const aZombatarIndex = ClampInt(thePlayer.mZombatarIndex, -1, aNumZombatars - 1);
     if (aZombatarIndex >= 0) {
-      j["zombatar_index"] = aZombatarIndex;
+      WriteMember(j, anAllocator, "zombatar_index", rapidjson::Value(aZombatarIndex));
     }
-    nlohmann::json aZombatars = nlohmann::json::array();
+    rapidjson::Value aZombatars(rapidjson::kArrayType);
     for (int i = 0; i < aNumZombatars; ++i) {
-      WriteZombatar(aZombatars.emplace_back(), thePlayer.mZombatars[static_cast<std::size_t>(i)]);
+      aZombatars.PushBack(WriteZombatar(thePlayer.mZombatars[static_cast<std::size_t>(i)], anAllocator), anAllocator);
     }
-    j["zombatars"] = std::move(aZombatars);
+    WriteMember(j, anAllocator, "zombatars", std::move(aZombatars));
   }
 }
 
-void ReadProfile(const nlohmann::json &j, PlayerInfo &thePlayer) {
+void ReadProfile(const rapidjson::Value &j, PlayerInfo &thePlayer) {
   ReadOptionalInt(j, "level", thePlayer.mLevel);
   ReadOptionalInt(j, "coins", thePlayer.mCoins);
   ReadOptionalInt(j, "finished_adventure", thePlayer.mFinishedAdventure);
@@ -383,12 +418,12 @@ void ReadProfile(const nlohmann::json &j, PlayerInfo &thePlayer) {
   ReadOptionalInt(j, "playtime_inactive", thePlayer.mPlayTimeInactivePlayer);
   ReadOptionalInt(j, "didnt_purchase_packet_upgrade", thePlayer.mDidntPurchasePacketUpgrade);
 
-  if (auto const aFlags = j.find("flags"); aFlags != j.end() && aFlags->is_array()) {
-    for (auto const &aFlagNode : *aFlags) {
-      if (!aFlagNode.is_string()) {
+  if (const auto *aFlags = FindMember(j, "flags"); aFlags && aFlags->IsArray()) {
+    for (auto const &aFlagNode : aFlags->GetArray()) {
+      if (!aFlagNode.IsString()) {
         continue;
       }
-      std::string const aName = aFlagNode.get<std::string>();
+      std::string_view const aName = ReadString(aFlagNode);
       const auto aFound = std::ranges::find(PROFILE_FLAGS, aName, &ProfileFlag::mName);
       if (aFound != PROFILE_FLAGS.end()) {
         thePlayer.*aFound->mMember = true;
@@ -396,7 +431,7 @@ void ReadProfile(const nlohmann::json &j, PlayerInfo &thePlayer) {
     }
   }
 
-  if (auto const aStinky = j.find("stinky"); aStinky != j.end() && aStinky->is_object()) {
+  if (const auto *aStinky = FindMember(j, "stinky"); aStinky && aStinky->IsObject()) {
     ReadOptionalInt(*aStinky, "wake_time", thePlayer.mLastStinkyWakeTime);
     ReadOptionalInt(*aStinky, "chocolate_time", thePlayer.mLastStinkyChocolateTime);
     ReadOptionalInt(*aStinky, "x", thePlayer.mStinkyPosX);
@@ -406,8 +441,8 @@ void ReadProfile(const nlohmann::json &j, PlayerInfo &thePlayer) {
   ReadSparseIntMap(j, "challenge_records", thePlayer.mChallengeRecords);
   ReadSparseIntMap(j, "purchases", thePlayer.mPurchases, static_cast<std::size_t>(StoreItem::STORE_ITEM_STINKY_THE_SNAIL));
 
-  if (auto const anEarned = j.find("achievements"); anEarned != j.end() && anEarned->is_array()) {
-    for (auto const &anIdNode : *anEarned) {
+  if (const auto *anEarned = FindMember(j, "achievements"); anEarned && anEarned->IsArray()) {
+    for (auto const &anIdNode : anEarned->GetArray()) {
       int anId = -1;
       if (TryReadInteger(anIdNode, anId) && anId >= 0 &&
           static_cast<std::size_t>(anId) < thePlayer.mEarnedAchievements.size()) {
@@ -416,8 +451,8 @@ void ReadProfile(const nlohmann::json &j, PlayerInfo &thePlayer) {
       }
     }
   }
-  if (auto const anUnshown = j.find("unshown_achievements"); anUnshown != j.end() && anUnshown->is_array()) {
-    for (auto const &anIdNode : *anUnshown) {
+  if (const auto *anUnshown = FindMember(j, "unshown_achievements"); anUnshown && anUnshown->IsArray()) {
+    for (auto const &anIdNode : anUnshown->GetArray()) {
       int anId = -1;
       if (TryReadInteger(anIdNode, anId) && anId >= 0 &&
           static_cast<std::size_t>(anId) < thePlayer.mShownAchievements.size() &&
@@ -431,20 +466,20 @@ void ReadProfile(const nlohmann::json &j, PlayerInfo &thePlayer) {
   ReadTypeCounts<SeedType>(j, "plants_planted", thePlayer.mPlantsPlantedByType);
   ReadTypeCounts<SeedType>(j, "plants_lost", thePlayer.mPlantsLostByType);
 
-  if (auto const aPlants = j.find("potted_plants"); aPlants != j.end() && aPlants->is_array()) {
-    std::size_t const aCount = std::min(aPlants->size(), thePlayer.mPottedPlant.size());
+  if (const auto *aPlants = FindMember(j, "potted_plants"); aPlants && aPlants->IsArray()) {
+    std::size_t const aCount = std::min<std::size_t>(aPlants->Size(), thePlayer.mPottedPlant.size());
     thePlayer.mNumPottedPlants = static_cast<int>(aCount);
     for (std::size_t i = 0; i < aCount; ++i) {
-      ReadPottedPlant((*aPlants)[i], thePlayer.mPottedPlant[i]);
+      ReadPottedPlant((*aPlants)[static_cast<rapidjson::SizeType>(i)], thePlayer.mPottedPlant[i]);
     }
   }
 
   ReadOptionalInt(j, "zombatar_index", thePlayer.mZombatarIndex);
-  if (auto const aZombatars = j.find("zombatars"); aZombatars != j.end() && aZombatars->is_array()) {
-    std::size_t const aCount = std::min(aZombatars->size(), thePlayer.mZombatars.size());
+  if (const auto *aZombatars = FindMember(j, "zombatars"); aZombatars && aZombatars->IsArray()) {
+    std::size_t const aCount = std::min<std::size_t>(aZombatars->Size(), thePlayer.mZombatars.size());
     thePlayer.mNumZombatars = static_cast<int>(aCount);
     for (std::size_t i = 0; i < aCount; ++i) {
-      ReadZombatar((*aZombatars)[i], thePlayer.mZombatars[i]);
+      ReadZombatar((*aZombatars)[static_cast<rapidjson::SizeType>(i)], thePlayer.mZombatars[i]);
     }
   }
 }
@@ -499,7 +534,7 @@ void PlayerInfo::SyncDetails(ProfileSyncer &theSync) {
   }
 
   Reset();
-  if (!theSync.mJSON.is_object()) {
+  if (!theSync.mJSON.IsObject()) {
     return;
   }
 
@@ -510,21 +545,17 @@ void PlayerInfo::SyncDetails(ProfileSyncer &theSync) {
 }
 
 void PlayerInfo::LoadDetails() {
-  try {
-    std::string const aFileName = GetAppDataFolder() + std::format("profiles/user{}.json", mId);
-    if (std::filesystem::exists(aFileName)) {
-      ProfileSyncer aSync(aFileName);
-      if (aSync.mCanRead) {
-        aSync.mReading = true;
-        SyncDetails(aSync);
-      } else {
-        TodTraceAndLog("[LawnProject] - Couldn't read profile : {}\nResetting it", aFileName);
-        Reset();
-      }
-    }
-  } catch (const nlohmann::json::exception &anError) {
-    TodTraceAndLog("[LawnProject] - Failed to parse profile data, resetting it\n");
-    TodTraceAndLog("[LawnProject] - JSON Reading Error: {}", anError.what());
+  std::string const aFileName = GetAppDataFolder() + std::format("profiles/user{}.json", mId);
+  if (!std::filesystem::exists(aFileName)) {
+    return;
+  }
+
+  ProfileSyncer aSync(aFileName);
+  if (aSync.mCanRead) {
+    aSync.mReading = true;
+    SyncDetails(aSync);
+  } else {
+    TodTraceAndLog("[LawnProject] - Couldn't read profile : {}\nResetting it", aFileName);
     Reset();
   }
 }
@@ -534,10 +565,7 @@ void PlayerInfo::SaveDetails() {
   std::string const aFileName = GetAppDataFolder() + std::format("profiles/user{}.json", mId);
   ProfileSyncer aSync;
   SyncDetails(aSync);
-  std::ofstream aOutFile(aFileName);
-  if (aOutFile) {
-    aOutFile << aSync.mJSON.dump(2);
-  }
+  aSync.Save(aFileName);
 }
 
 void PlayerInfo::DeleteUserFiles() {
@@ -678,54 +706,61 @@ void PottedPlant::InitializePottedPlant(SeedType theSeedType) {
   mLastChocolateTime = 0LL;
 }
 
-ProfileSyncer::ProfileSyncer() {
-  mJSON = nlohmann::json::object();
-}
-
 ProfileSyncer::ProfileSyncer(const std::string &thePath) {
-  mJSON = nlohmann::json::object();
-  std::ifstream aInFile(thePath);
-  if (aInFile) {
-    try {
-      aInFile >> mJSON;
-      mCanRead = mJSON.is_object();
-    } catch (...) {
-      mCanRead = false;
+  std::ifstream aInFile(thePath, std::ios::binary);
+  if (!aInFile) {
+    return;
+  }
+
+  try {
+    const std::string aText{std::istreambuf_iterator<char>(aInFile), std::istreambuf_iterator<char>()};
+    if (aText.find('\0') != std::string::npos) {
+      return;
     }
-  } else {
-    mCanRead = false;
+    mJSON.Parse<rapidjson::kParseValidateEncodingFlag | rapidjson::kParseIterativeFlag>(aText.data(), aText.size());
+    mCanRead = !mJSON.HasParseError() && mJSON.IsObject();
+  } catch (const std::ios_base::failure &) {
+    // Leave the profile unreadable when the stream buffer fails during a read.
   }
 }
 
-template <typename T>
-void ProfileSyncer::SyncInteger(const std::string &theName, T &theValue) {
-  if (!mReading) {
-    mJSON[theName] = theValue;
-    return;
+void ProfileSyncer::Save(const std::string &thePath) const {
+  rapidjson::StringBuffer aBuffer;
+  rapidjson::PrettyWriter<rapidjson::StringBuffer, rapidjson::UTF8<>, rapidjson::UTF8<>, rapidjson::CrtAllocator,
+                          rapidjson::kWriteValidateEncodingFlag>
+      aWriter(aBuffer);
+  aWriter.SetIndent(' ', 2);
+  if (mJSON.Accept(aWriter)) {
+    std::ofstream aOutFile(thePath);
+    if (aOutFile) {
+      aOutFile << aBuffer.GetString();
+    }
   }
-
-  const auto aField = mJSON.find(theName);
-  if (aField != mJSON.end() && TryReadInteger(*aField, theValue)) {
-    return;
-  }
-  theValue = 0;
-  TodTraceAndLog("[LawnProject] - Missing or out-of-range integer in Save File: {}", theName);
 }
 
 void ProfileSyncer::SyncUnsignedLong(const std::string &theName, unsigned long &theLong) {
-  SyncInteger(theName, theLong);
+  if (!mReading) {
+    WriteMember(mJSON, mJSON.GetAllocator(), theName, JsonInteger(theLong));
+    return;
+  }
+
+  if (const auto *aField = FindMember(mJSON, theName); aField && TryReadInteger(*aField, theLong)) {
+    return;
+  }
+  theLong = 0;
+  TodTraceAndLog("[LawnProject] - Missing or out-of-range integer in Save File: {}", theName);
 }
 
 void ProfileSyncer::SyncString(const std::string &theName, std::string &theStr) {
   if (mReading) {
-    auto const aField = mJSON.find(theName);
-    if (aField != mJSON.end() && aField->is_string()) {
-      theStr = aField->get<nlohmann::json::string_t>();
+    if (const auto *aField = FindMember(mJSON, theName); aField && aField->IsString()) {
+      theStr = ReadString(*aField);
     } else {
-      theStr = "";
+      theStr.clear();
       TodTraceAndLog("[LawnProject] - Missing String in Save File: {}", theName);
     }
   } else {
-    mJSON[theName] = theStr;
+    auto &anAllocator = mJSON.GetAllocator();
+    WriteMember(mJSON, anAllocator, theName, CopyString(theStr, anAllocator));
   }
 }

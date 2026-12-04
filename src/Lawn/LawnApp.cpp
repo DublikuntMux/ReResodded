@@ -177,6 +177,7 @@ void LawnApp::Shutdown() {
   }
 
   if (!mShutdown) {
+    mDiscordPresence.Shutdown();
     CloseAllDialogs();
 
     if (mBoard) {
@@ -824,7 +825,7 @@ void LawnApp::Init() {
   gBetaSubmitFunc = BetaSubmitFunc;
   TodTraceAndLog("[LawnProject] - session id: {}", mSessionID);
 
-  Sexy::SEHCatcher::gSubmitHost = "https://github.com/LawnProject/ResoddedFramework";
+  Sexy::SEHCatcher::gSubmitHost = "https://github.com/DublikuntMux/ReResodded";
 
   if (!mResourceManager->ParseResourcesFile("properties/resources.xml")) {
     ShowResourceError(true);
@@ -848,6 +849,8 @@ void LawnApp::Init() {
 
   LoadFirstDefinitions();
   TraceLoadingTime("loaderbar", aTimer);
+  mDiscordPresence.Initialize();
+  mDiscordPresence.Update(*this);
   mUpdateChecker.Start(*this, false);
 }
 
@@ -1174,6 +1177,7 @@ void LawnApp::UpdateFrames() {
 
     CheckForGameEnd();
   }
+  mDiscordPresence.Update(*this);
 }
 
 void LawnApp::ToggleSlowMo() {

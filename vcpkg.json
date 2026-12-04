@@ -3,6 +3,7 @@
   "dependencies": [
     "cpptrace",
     "curl",
+    "discord-rpc",
     {
       "name": "ffmpeg",
       "default-features": false,
@@ -32,7 +33,7 @@
       ]
     },
     "libopenmpt",
-    "nlohmann-json",
+    "rapidjson",
     "sdl3",
     {
       "name": "sdl3-mixer",

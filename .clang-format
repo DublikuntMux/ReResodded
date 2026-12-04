@@ -23,10 +23,10 @@ IncludeCategories:
   - Regex: '^<ft2build\.h>$'
     Priority: 3
     SortPriority: 30
-  - Regex: '^<(SDL3|SDL3_mixer|cpptrace|curl|freetype|glad|glm|libavcodec|libavformat|libavutil|libopenmpt|libswresample|libswscale|nlohmann|utf8cpp)/'
+  - Regex: '^<(SDL3|SDL3_mixer|cpptrace|curl|freetype|glad|glm|libavcodec|libavformat|libavutil|libopenmpt|libswresample|libswscale|rapidjson|utf8cpp)/'
     Priority: 3
     SortPriority: 31
-  - Regex: '^<(imgui[a-z0-9_]*|stb_[a-z_]+|zlib)\.h>$'
+  - Regex: '^<(discord_rpc|imgui[a-z0-9_]*|stb_[a-z_]+|zlib)\.h>$'
     Priority: 3
     SortPriority: 31
   - Regex: '.*'

@@ -2,18 +2,30 @@
 
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <memory>
 #include <string>
 #include <system_error>
+#include <type_traits>
 #include <utility>
 
-#include <nlohmann/json.hpp>
+#include <rapidjson/document.h>
+#include <rapidjson/ostreamwrapper.h>
+#include <rapidjson/prettywriter.h>
 
 #include "Common.hpp"
 
 using namespace Sexy;
 
-Registry::Registry() : mValues(std::make_unique<nlohmann::json>()) {
+namespace {
+
+rapidjson::Value RegistryKey(const std::string &theName) {
+  return rapidjson::Value(rapidjson::StringRef(theName.data(), theName.size()));
+}
+
+} // namespace
+
+Registry::Registry() : mValues(std::make_unique<rapidjson::Document>(rapidjson::kObjectType)) {
 }
 
 Registry::~Registry() = default;
@@ -27,15 +39,21 @@ void Registry::EnsureLoaded() {
 
   mPath = aPath;
   mDirty = false;
-  *mValues = nlohmann::json::object();
+  *mValues = rapidjson::Document(rapidjson::kObjectType);
 
-  std::ifstream aFile(mPath);
+  std::ifstream aFile(mPath, std::ios::binary);
   if (!aFile) {
     return;
   }
 
-  nlohmann::json aParsed = nlohmann::json::parse(aFile, nullptr, false);
-  if (aParsed.is_object()) {
+  const std::string aText{std::istreambuf_iterator<char>(aFile), std::istreambuf_iterator<char>()};
+  if (aText.find('\0') != std::string::npos) {
+    return;
+  }
+
+  rapidjson::Document aParsed;
+  aParsed.Parse<rapidjson::kParseValidateEncodingFlag | rapidjson::kParseIterativeFlag>(aText.data(), aText.size());
+  if (aParsed.IsObject()) {
     *mValues = std::move(aParsed);
   }
 }
@@ -50,8 +68,12 @@ void Registry::Flush() {
 
   std::ofstream aFile(mPath);
   if (aFile) {
-    aFile << mValues->dump(4);
-    mDirty = false;
+    rapidjson::OStreamWrapper aStream(aFile);
+    rapidjson::PrettyWriter aWriter(aStream);
+    if (mValues->Accept(aWriter)) {
+      aFile.close();
+      mDirty = !aFile;
+    }
   }
 }
 
@@ -61,34 +83,34 @@ void Registry::SetReadOnly(bool theReadOnly) {
 
 bool Registry::ReadString(const std::string &theName, std::string &theValue) {
   EnsureLoaded();
-  auto const anItr = mValues->find(theName);
-  if (anItr == mValues->end() || !anItr->is_string()) {
+  const auto anItr = mValues->FindMember(RegistryKey(theName));
+  if (anItr == mValues->MemberEnd() || !anItr->value.IsString()) {
     return false;
   }
 
-  anItr->get_to(theValue);
+  theValue.assign(anItr->value.GetString(), anItr->value.GetStringLength());
   return true;
 }
 
 bool Registry::ReadInteger(const std::string &theName, int &theValue) {
   EnsureLoaded();
-  auto const anItr = mValues->find(theName);
-  if (anItr == mValues->end() || !anItr->is_number_integer()) {
+  const auto anItr = mValues->FindMember(RegistryKey(theName));
+  if (anItr == mValues->MemberEnd() || !anItr->value.IsInt()) {
     return false;
   }
 
-  anItr->get_to(theValue);
+  theValue = anItr->value.GetInt();
   return true;
 }
 
 bool Registry::ReadBoolean(const std::string &theName, bool &theValue) {
   EnsureLoaded();
-  auto const anItr = mValues->find(theName);
-  if (anItr == mValues->end() || !anItr->is_boolean()) {
+  const auto anItr = mValues->FindMember(RegistryKey(theName));
+  if (anItr == mValues->MemberEnd() || !anItr->value.IsBool()) {
     return false;
   }
 
-  anItr->get_to(theValue);
+  theValue = anItr->value.GetBool();
   return true;
 }
 
@@ -99,7 +121,22 @@ void Registry::Write(const std::string &theName, const T &theValue) {
   }
 
   EnsureLoaded();
-  (*mValues)[theName] = theValue;
+  auto &anAllocator = mValues->GetAllocator();
+  rapidjson::Value aValue;
+  if constexpr (std::is_same_v<T, std::string>) {
+    aValue.SetString(theValue.data(), static_cast<rapidjson::SizeType>(theValue.size()), anAllocator);
+  } else {
+    aValue = theValue;
+  }
+
+  const auto aKey = RegistryKey(theName);
+  const auto anItr = mValues->FindMember(aKey);
+  if (anItr == mValues->MemberEnd()) {
+    auto aName = rapidjson::Value(aKey.GetString(), aKey.GetStringLength(), anAllocator);
+    mValues->AddMember(aName, aValue, anAllocator);
+  } else {
+    anItr->value = std::move(aValue);
+  }
   mDirty = true;
 }
 
@@ -121,7 +158,7 @@ void Registry::Erase(const std::string &theName) {
   }
 
   EnsureLoaded();
-  if (mValues->erase(theName) > 0) {
+  if (mValues->EraseMember(RegistryKey(theName))) {
     mDirty = true;
     Flush();
   }
