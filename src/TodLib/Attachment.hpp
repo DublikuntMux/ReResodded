@@ -3,10 +3,10 @@
 #include <array>
 #include <string>
 
+#include <glm/mat3x3.hpp>
+
 #include "Common/ConstEnums.hpp"
 #include "SexyAppFramework/Color.hpp"
-#include "SexyAppFramework/SexyMatrix.hpp"
-#include "SexyAppFramework/SexyVector.hpp"
 #include "TodLib/DataArray.hpp"
 
 class SaveContext;
@@ -26,7 +26,7 @@ class AttachEffect {
 public:
   unsigned int mEffectID = 0;
   EffectType mEffectType{};
-  Sexy::SexyTransform2D mOffset;
+  glm::mat3 mOffset{1.0f};
   bool mDontDrawIfParentHidden = false;
   bool mDontPropogateColor = false;
 
@@ -54,8 +54,8 @@ public:
   ~Attachment();
 
   void Update();
-  void SetPosition(const Sexy::SexyVector2 &thePosition);
-  void SetMatrix(const Sexy::SexyTransform2D &theMatrix);
+  void SetPosition(const glm::vec2 &thePosition);
+  void SetMatrix(const glm::mat3 &theMatrix);
   void OverrideColor(const Sexy::Color &theColor);
   void OverrideScale(float theScale);
   void Draw(Sexy::Graphics *g, bool theParentHidden);
@@ -89,7 +89,7 @@ void AttachmentPropogateColor(AttachmentID const &theAttachmentID,
 void AttachmentOverrideColor(AttachmentID const &theAttachmentID, const Sexy::Color &theColor);
 void AttachmentOverrideScale(AttachmentID const &theAttachmentID, float theScale);
 void AttachmentUpdateAndMove(AttachmentID &theAttachmentID, float theX, float theY);
-void AttachmentUpdateAndSetMatrix(AttachmentID &theAttachmentID, Sexy::SexyTransform2D const &theMatrix);
+void AttachmentUpdateAndSetMatrix(AttachmentID &theAttachmentID, glm::mat3 const &theMatrix);
 void AttachmentDraw(AttachmentID const &theAttachmentID, Sexy::Graphics *g, bool theParentHidden);
 void AttachmentDetach(AttachmentID &theAttachmentID);
 void AttachmentDetachCrossFadeParticleType(AttachmentID &theAttachmentID,

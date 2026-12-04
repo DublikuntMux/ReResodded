@@ -8,6 +8,8 @@
 #include <string>
 #include <type_traits>
 
+#include <glm/fwd.hpp>
+
 #include "Common/ConstEnums.hpp"
 #include "SexyAppFramework/Color.hpp"
 #include "SexyAppFramework/Common.hpp"
@@ -21,8 +23,6 @@ class SaveContext;
 
 namespace Sexy {
 class Graphics;
-class SexyMatrix;
-class SexyVector2;
 }; // namespace Sexy
 
 inline constexpr uint32_t GPUIMAGEFLAG_SANDING = 0x1000U;
@@ -157,16 +157,12 @@ float TodAnimateCurveFloat(
 int TodAnimateCurve(
     int theTimeStart, int theTimeEnd, int theTimeAge, int thePositionStart, int thePositionEnd, TodCurves theCurve);
 
-void TodScaleTransformMatrix(Sexy::SexyMatrix3 &m, float x, float y, float theScaleX, float theScaleY);
-void TodScaleRotateTransformMatrix(Sexy::SexyMatrix3 &m, float x, float y, float theRad, float theScaleX, float theScaleY);
-void SexyMatrix3ExtractScale(const Sexy::SexyMatrix3 &m, float &theScaleX, float &theScaleY);
-void SexyMatrix3Translation(Sexy::SexyMatrix3 &m, float x, float y);
-void SexyMatrix3Transpose(const Sexy::SexyMatrix3 &m, Sexy::SexyMatrix3 &r);                            // r = m ^ T
-void SexyMatrix3Inverse(const Sexy::SexyMatrix3 &m, Sexy::SexyMatrix3 &r);                              // r = m ^ -1
-void SexyMatrix3Multiply(Sexy::SexyMatrix3 &m, const Sexy::SexyMatrix3 &l, const Sexy::SexyMatrix3 &r); // m = l ¡Á r
-bool TodIsPointInPolygon(const Sexy::SexyVector2 *thePolygonPoint,
+glm::mat3 TodScaleTransformMatrix(float x, float y, float theScaleX, float theScaleY);
+glm::mat3 TodScaleRotateTransformMatrix(float x, float y, float theRad, float theScaleX, float theScaleY);
+glm::vec2 TodNormalizeVector(const glm::vec2 &theVector);
+bool TodIsPointInPolygon(const glm::vec2 *thePolygonPoint,
                          int theNumberPolygonPoints,
-                         const Sexy::SexyVector2 &theCheckPoint);
+                         const glm::vec2 &theCheckPoint);
 
 void TodDrawString(Sexy::Graphics *g,
                    const std::string &theText,
@@ -176,7 +172,7 @@ void TodDrawString(Sexy::Graphics *g,
                    const Sexy::Color &theColor,
                    DrawStringJustification theJustification);
 void TodDrawStringMatrix(
-    Sexy::Graphics *g, Sexy::Font *theFont, const Sexy::SexyMatrix3 &theMatrix, const std::string &theString, const Sexy::Color &theColor);
+    Sexy::Graphics *g, Sexy::Font *theFont, const glm::mat3 &theMatrix, const std::string &theString, const Sexy::Color &theColor);
 void TodDrawImageScaledF(Sexy::Graphics *g, Sexy::Image *theImage, float thePosX, float thePosY, float theScaleX, float theScaleY);
 void TodDrawImageCenterScaledF(
     Sexy::Graphics *g, Sexy::Image *theImage, float thePosX, float thePosY, float theScaleX, float theScaleY);
@@ -200,7 +196,7 @@ void TodDrawImageCelScaledF(Sexy::Graphics *g,
 void TodDrawImageCelCenterScaledF(Sexy::Graphics *g, Sexy::Image *theImageStrip, float thePosX, float thePosY, int theCelCol, int theCelRow, float theScaleX, float theScaleY);
 void TodBltMatrix(Sexy::Graphics const *g,
                   Sexy::Image *theImage,
-                  const Sexy::SexyMatrix3 &theTransform,
+                  const glm::mat3 &theTransform,
                   const Sexy::Rect &theClipRect,
                   const Sexy::Color &theColor,
                   int theDrawMode,

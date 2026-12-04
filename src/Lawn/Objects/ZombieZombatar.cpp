@@ -44,7 +44,7 @@ void ZombieZombatar::SetupZombatar(Zombie &theZombie) {
 
   AttachEffect *aAttachEffect = AttachReanim(aTrackInstance->mAttachmentID, aHeadReanim, 0.0f, 0.0f);
   aHeadReanim->mFrameBasePose = 0;
-  TodScaleRotateTransformMatrix(aAttachEffect->mOffset, -20.0f, -0.0f, 0.2f, 1.0f, 1.0f);
+  aAttachEffect->mOffset = TodScaleRotateTransformMatrix(-20.0f, -0.0f, 0.2f, 1.0f, 1.0f);
   mBaseHeadReanimID = theZombie.mApp->ReanimationGetID(aHeadReanim);
 
   HideZombatarCosmetics(*aHeadReanim);
@@ -64,7 +64,7 @@ void ZombieZombatar::SetupZombatar(Zombie &theZombie) {
     aItemReanim->PlayReanim("anim_head1", ReanimLoopType::REANIM_LOOP, 0, 15.0f);
     AttachEffect *aCosmeticsAttachment = AttachReanim(aTrackInstance->mAttachmentID, aItemReanim, 0.0f, 0.0f);
     aItemReanim->mFrameBasePose = 0;
-    TodScaleRotateTransformMatrix(aCosmeticsAttachment->mOffset, -20.0f, -0.0f, 0.2f, 1.0f, 1.0f);
+    aCosmeticsAttachment->mOffset = TodScaleRotateTransformMatrix(-20.0f, -0.0f, 0.2f, 1.0f, 1.0f);
     *aReanimID = theZombie.mApp->ReanimationGetID(aItemReanim);
     HideZombatarCosmetics(*aItemReanim);
     aItemReanim->AssignRenderGroupToPrefix("anim_hair", RENDER_GROUP_HIDDEN);

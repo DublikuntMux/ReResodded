@@ -1864,8 +1864,8 @@ void LawnApp::CrazyDaveShowItem(Reanimation &theCrazyDaveReanim, const CrazyDave
       aHandTrackInstance ? AttachReanim(aHandTrackInstance->mAttachmentID, aItemReanim, theItem.mOffsetX, theItem.mOffsetY)
                          : nullptr;
   if (aAttachEffect) {
-    aAttachEffect->mOffset.m00 = theItem.mScale;
-    aAttachEffect->mOffset.m11 = theItem.mScale;
+    aAttachEffect->mOffset[0][0] = theItem.mScale;
+    aAttachEffect->mOffset[1][1] = theItem.mScale;
   }
 
   theCrazyDaveReanim.Update();

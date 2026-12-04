@@ -3,6 +3,8 @@
 #include <array>
 #include <memory>
 
+#include <glm/vec2.hpp>
+
 #include "Common/ConstEnums.hpp"
 #include "SexyAppFramework/ButtonListenerWidget.hpp"
 #include "SexyAppFramework/Common.hpp"
@@ -10,7 +12,6 @@
 #include "SexyAppFramework/Image.hpp"
 #include "SexyAppFramework/KeyCodes.hpp"
 #include "SexyAppFramework/Rect.hpp"
-#include "SexyAppFramework/SexyVector.hpp"
 #include "SexyAppFramework/Widget.hpp"
 #include "Widget/GameButton.hpp"
 
@@ -126,7 +127,7 @@ private:
   std::unique_ptr<NewLawnButton> MakeTombstoneButton(int theId,
                                                      Sexy::Image *theImage,
                                                      Sexy::Image *theHighlightImage,
-                                                     const std::array<Sexy::SexyVector2, 4> &theShape,
+                                                     const std::array<glm::vec2, 4> &theShape,
                                                      int theHeight);
   void CreateModeButtons();
   void CreateOptionButtons();

@@ -6,8 +6,6 @@
 #include "Common/ConstEnums.hpp"
 #include "SexyAppFramework/Color.hpp"
 #include "SexyAppFramework/Graphics.hpp"
-#include "SexyAppFramework/SexyMatrix.hpp"
-#include "SexyAppFramework/SexyVector.hpp"
 #include "TodLib/EffectSystem.hpp"
 #include "TodLib/Reanimator.hpp"
 #include "TodLib/TodDebug.hpp"
@@ -99,7 +97,7 @@ void Attachment::Update() {
   }
 }
 
-void Attachment::SetPosition(const SexyVector2 &thePosition) {
+void Attachment::SetPosition(const glm::vec2 &thePosition) {
   if (gEffectSystem == nullptr) {
     return;
   }
@@ -107,7 +105,7 @@ void Attachment::SetPosition(const SexyVector2 &thePosition) {
   int const aNumEffects = std::clamp(mNumEffects, 0, MAX_EFFECTS_PER_ATTACHMENT);
   for (int i = 0; i < aNumEffects; i++) {
     AttachEffect const *aAttachEffect = &mEffectArray[i];
-    SexyVector2 const aNewPos = aAttachEffect->mOffset * thePosition;
+    glm::vec2 const aNewPos(aAttachEffect->mOffset * glm::vec3(thePosition, 1.0f));
 
     switch (aAttachEffect->mEffectType) {
     case EffectType::EFFECT_PARTICLE: {
@@ -329,7 +327,7 @@ void Attachment::CrossFade(const char *theCrossFadeName) {
   }
 }
 
-void Attachment::SetMatrix(const SexyTransform2D &theMatrix) {
+void Attachment::SetMatrix(const glm::mat3 &theMatrix) {
   if (gEffectSystem == nullptr) {
     return;
   }
@@ -337,7 +335,7 @@ void Attachment::SetMatrix(const SexyTransform2D &theMatrix) {
   int const aNumEffects = std::clamp(mNumEffects, 0, MAX_EFFECTS_PER_ATTACHMENT);
   for (int i = 0; i < aNumEffects; i++) {
     AttachEffect const *aAttachEffect = &mEffectArray[i];
-    const SexyTransform2D aPosition(theMatrix * aAttachEffect->mOffset);
+    const glm::mat3 aPosition(theMatrix * aAttachEffect->mOffset);
 
     switch (aAttachEffect->mEffectType) {
     case EffectType::EFFECT_PARTICLE: {
@@ -346,7 +344,7 @@ void Attachment::SetMatrix(const SexyTransform2D &theMatrix) {
               ? gEffectSystem->mParticleHolder->mParticleSystems.DataArrayTryToGet(static_cast<ParticleSystemID>(aAttachEffect->mEffectID))
               : nullptr;
       if (aParticleSystem) {
-        aParticleSystem->SystemMove(aPosition.m02, aPosition.m12);
+        aParticleSystem->SystemMove(aPosition[2][0], aPosition[2][1]);
       }
       break;
     }
@@ -356,7 +354,7 @@ void Attachment::SetMatrix(const SexyTransform2D &theMatrix) {
                           ? gEffectSystem->mTrailHolder->mTrails.DataArrayTryToGet(aAttachEffect->mEffectID)
                           : nullptr;
       if (aTrail) {
-        aTrail->mTrailCenter = SexyVector2(aPosition.m02, aPosition.m12);
+        aTrail->mTrailCenter = glm::vec2(aPosition[2]);
       }
       break;
     }
@@ -590,7 +588,7 @@ Attachment *AttachmentHolder::AllocAttachment() {
   return mAttachments.DataArrayAlloc();
 }
 
-void AttachmentUpdateAndSetMatrix(AttachmentID &theAttachmentID, SexyTransform2D const &theMatrix) {
+void AttachmentUpdateAndSetMatrix(AttachmentID &theAttachmentID, glm::mat3 const &theMatrix) {
   if (theAttachmentID == AttachmentID::ATTACHMENTID_NULL) {
     return;
   }
@@ -624,7 +622,7 @@ void AttachmentUpdateAndMove(AttachmentID &theAttachmentID, float theX, float th
       gEffectSystem->mAttachmentHolder->mAttachments.DataArrayTryToGet(static_cast<AttachmentID>(static_cast<unsigned int>(theAttachmentID)));
   if (aAttachment) {
     aAttachment->Update();
-    aAttachment->SetPosition(SexyVector2(theX, theY));
+    aAttachment->SetPosition(glm::vec2(theX, theY));
   } else {
     theAttachmentID = AttachmentID::ATTACHMENTID_NULL;
   }
@@ -865,9 +863,8 @@ AttachEffect *CreateEffectAttachment(AttachmentID &theAttachmentID, EffectType t
   aAttachEffect->mEffectID = theDataID;
   aAttachEffect->mDontDrawIfParentHidden = false;
   aAttachEffect->mDontPropogateColor = false;
-  aAttachEffect->mOffset.LoadIdentity();
-  aAttachEffect->mOffset.m02 = theOffsetX;
-  aAttachEffect->mOffset.m12 = theOffsetY;
+  aAttachEffect->mOffset = glm::mat3(1.0f);
+  aAttachEffect->mOffset[2] = {theOffsetX, theOffsetY, 1.0f};
   aAttachment->mNumEffects++;
   return aAttachEffect;
 }

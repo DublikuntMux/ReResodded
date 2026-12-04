@@ -5,8 +5,9 @@
 #include <string>
 #include <vector>
 
+#include <glm/vec2.hpp>
+
 #include "SexyAppFramework/ResourceManager.hpp"
-#include "SexyAppFramework/SexyVector.hpp"
 #include "TodLib/CompiledDefinition.hpp"
 #include "TodLib/Reanimator.hpp"
 #include "TodLib/TodParticle.hpp"
@@ -134,7 +135,7 @@ bool DefinitionReadIntField(Sexy::XMLParser *theXmlParser, int *theValue);
 bool DefinitionReadFloatField(Sexy::XMLParser *theXmlParser, float *theValue);
 bool DefinitionReadStringField(Sexy::XMLParser *theXmlParser, char **theValue);
 bool DefinitionReadEnumField(Sexy::XMLParser *theXmlParser, int *theValue, const DefSymbol *theSymbolMap);
-bool DefinitionReadVector2Field(Sexy::XMLParser *theXmlParser, Sexy::SexyVector2 *theValue);
+bool DefinitionReadVector2Field(Sexy::XMLParser *theXmlParser, glm::vec2 *theValue);
 bool DefinitionReadArrayField(Sexy::XMLParser *theXmlParser, DefinitionArrayDef *theArray, DefField const *theField);
 bool DefinitionReadFloatTrackField(Sexy::XMLParser *theXmlParser, FloatParameterTrack *theTrack);
 bool DefinitionReadFlagField(Sexy::XMLParser *theXmlParser,
@@ -156,7 +157,7 @@ bool DefReadFromCacheInt(void *&theReadPtr, const void *theReadEnd, int *theInt)
 bool DefReadFromCacheFloat(void *&theReadPtr, const void *theReadEnd, float *theFloat);
 bool DefReadFromCacheFlag(void *&theReadPtr, const void *theReadEnd, uint32_t *theFlag);
 bool DefReadFromCacheString(void *&theReadPtr, const void *theReadEnd, const char **theString);
-bool DefReadFromCacheVector2(void *&theReadPtr, const void *theReadEnd, Sexy::SexyVector2 *theVector);
+bool DefReadFromCacheVector2(void *&theReadPtr, const void *theReadEnd, glm::vec2 *theVector);
 bool DefReadFromCacheArray(void *&theReadPtr, const void *theReadEnd, DefinitionArrayDef *theArray, const DefMap *theDefMap);
 bool DefReadFromCacheImage(void *&theReadPtr, const void *theReadEnd, Sexy::Image **theImage);
 bool DefReadFromCacheFont(void *&theReadPtr, const void *theReadEnd, Sexy::Font **theFont);

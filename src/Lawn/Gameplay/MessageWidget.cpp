@@ -14,7 +14,6 @@
 #include "Gameplay/Challenge.hpp"
 #include "LawnApp.hpp"
 #include "SexyAppFramework/Font.hpp"
-#include "SexyAppFramework/SexyMatrix.hpp"
 #include "TodLib/Reanimator.hpp"
 #include "TodLib/TodCommon.hpp"
 #include "TodLib/TodDebug.hpp"
@@ -273,16 +272,15 @@ void MessageWidget::DrawReanimatedText(Graphics *g, Font *theFont, const Color &
     Color aFinalColor(theColor);
     aFinalColor.mAlpha = anAlpha;
 
-    aTransform.mTransX += aTextReanim->mOverlayMatrix.m02;
-    aTransform.mTransY += aTextReanim->mOverlayMatrix.m12 + thePosY - BOARD_HEIGHT / 2.0;
+    aTransform.mTransX += aTextReanim->mOverlayMatrix[2][0];
+    aTransform.mTransY += aTextReanim->mOverlayMatrix[2][1] + thePosY - BOARD_HEIGHT / 2.0;
     if (mReanimType == ReanimationType::REANIM_TEXT_FADE_ON && mDisplayTime - mDuration < mSlideOffTime) {
       float const aStretch = 1.0f - aTextReanim->mAnimTime;
-      aTransform.mTransX += aStretch * aTextReanim->mOverlayMatrix.m02;
+      aTransform.mTransX += aStretch * aTextReanim->mOverlayMatrix[2][0];
     }
 
-    SexyMatrix3 aMatrix{};
-    Reanimation::MatrixFromTransform(aTransform, aMatrix);
-    aMatrix.m02 -= mApp->mScreenBounds.mX;
+    glm::mat3 aMatrix = Reanimation::MatrixFromTransform(aTransform);
+    aMatrix[2][0] -= mApp->mScreenBounds.mX;
     std::string aSingleCodepoint;
     utf8::append(utf8::next(it, end), aSingleCodepoint);
     TodDrawStringMatrix(g, theFont, aMatrix, aSingleCodepoint, aFinalColor);

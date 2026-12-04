@@ -6,6 +6,8 @@
 #include <string>
 #include <vector>
 
+#include <glm/fwd.hpp>
+
 #include "Color.hpp"
 #include "Rect.hpp"
 #include "RenderingTypes.hpp"
@@ -36,7 +38,6 @@ struct AnimInfo {
 };
 
 class SexyAppBase;
-class SexyMatrix3;
 class TextureData;
 
 const uint32_t MEMORYCHECK_ID = 0x4BEEFADE;
@@ -147,7 +148,7 @@ public:
   void BltMatrix(Image *theImage,
                  float x,
                  float y,
-                 const SexyMatrix3 &theMatrix,
+                 const glm::mat3 &theMatrix,
                  const Rect &theClipRect,
                  const Color &theColor,
                  int theDrawMode,

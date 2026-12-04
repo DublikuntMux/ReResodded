@@ -4,9 +4,10 @@
 #include <span>
 #include <vector>
 
+#include <glm/vec2.hpp>
+
 #include "SexyAppFramework/Color.hpp"
 #include "SexyAppFramework/EnumUtils.hpp"
-#include "SexyAppFramework/SexyVector.hpp"
 #include "TodLib/DataArray.hpp"
 #include "TodLib/TodParticle.hpp"
 
@@ -65,7 +66,7 @@ extern std::vector<TrailDefinition> gTrailDefArray;
 
 class TrailPoint {
 public:
-  Sexy::SexyVector2 mPos;
+  glm::vec2 mPos{0.0f};
 
   void Sync(SaveContext &theContext);
 };
@@ -84,7 +85,7 @@ public:
   TrailDefinition *mDefinition = nullptr;
   TrailHolder *mTrailHolder = nullptr;
   std::array<float, 4> mTrailInterp{};
-  Sexy::SexyVector2 mTrailCenter;
+  glm::vec2 mTrailCenter{0.0f};
   bool mIsAttachment = false;
   Sexy::Color mColorOverride = Sexy::Color::WHITE;
 
@@ -93,7 +94,7 @@ public:
   void Update();
   void Draw(Sexy::Graphics *g);
   void AddPoint(float x, float y);
-  bool GetNormalAtPoint(int theIndex, Sexy::SexyVector2 &theNormal);
+  bool GetNormalAtPoint(int theIndex, glm::vec2 &theNormal);
 
   void Sync(SaveContext &theContext);
 };

@@ -4,9 +4,7 @@
 #include <unordered_map>
 
 #include <glad/glad.h>
-#include <glm/glm.hpp>
-
-#include "SexyMatrix.hpp"
+#include <glm/fwd.hpp>
 
 namespace Sexy {
 class Shader {
@@ -45,7 +43,6 @@ public:
   void SetUniform(const std::string &theName, float theValue) const;
   void SetUniform(const std::string &theName, const float &x, const float &y) const;
   void SetUniform(const std::string &theName, const float &x, const float &y, const float &z, const float &w) const;
-  void SetUniform(const std::string &theName, const SexyMatrix4 &theMatrix) const;
   void SetUniform(const std::string &theName, const glm::mat4 &theMatrix) const;
 };
 

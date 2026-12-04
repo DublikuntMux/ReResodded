@@ -20,7 +20,6 @@
 #include "Image.hpp"
 #include "Rect.hpp"
 #include "RenderingTypes.hpp"
-#include "SexyMatrix.hpp"
 #include "Shader.hpp"
 #include "TriVertex.hpp"
 
@@ -311,7 +310,7 @@ public:
                       const Color &theColor,
                       int theDrawMode,
                       const Rect &theSrcRect,
-                      const SexyMatrix3 &theTransform,
+                      const glm::mat3 &theTransform,
                       float theX = 0,
                       float theY = 0,
                       bool theCenter = false);
@@ -333,11 +332,6 @@ public:
                      const Rect &theClipRect,
                      const Color &theColor,
                      int theDrawMode);
-
-  static glm::vec2 TransformToPoint(float x, float y, const SexyMatrix3 &m, float theTransX = 0, float theTransY = 0) {
-    return {m.m00 * x + m.m01 * y + m.m02 + theTransX,
-            m.m10 * x + m.m11 * y + m.m12 + theTransY};
-  }
 
   static glm::vec2 RotatePointAroundPivot(const glm::vec2 &thePoint, const glm::vec2 &theCenter, float theSinValue, float theCosValue) {
     glm::vec2 const aTranslation = thePoint - theCenter;

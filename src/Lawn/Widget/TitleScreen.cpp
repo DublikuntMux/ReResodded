@@ -14,7 +14,6 @@
 #include "SexyAppFramework/HyperlinkWidget.hpp"
 #include "SexyAppFramework/KeyCodes.hpp"
 #include "SexyAppFramework/Rect.hpp"
-#include "SexyAppFramework/SexyMatrix.hpp"
 #include "SexyAppFramework/WidgetManager.hpp"
 #include "System/Music.hpp"
 #include "TodLib/DataArray.hpp"
@@ -127,9 +126,7 @@ void TitleScreen::DrawLoadingBar(Graphics *g) const {
     float const aRollLen = mCurBarWidth * 0.94f;
     float const aRotation = -aRollLen / 180.0f * std::numbers::pi_v<float> * 2.0f;
     float const aScale = TodAnimateCurveFloatTime(0, mTotalBarWidth, mCurBarWidth, 1, 0.5f, TodCurves::CURVE_LINEAR);
-    SexyTransform2D aTransform;
-    TodScaleRotateTransformMatrix(
-        aTransform, aGrassX + 11.0f + aRollLen + g->mTransX, aGrassY - 3.0f - 35.0f * aScale + 35.0f + g->mTransY, aRotation, aScale, aScale);
+    const auto aTransform = TodScaleRotateTransformMatrix(aGrassX + 11.0f + aRollLen + g->mTransX, aGrassY - 3.0f - 35.0f * aScale + 35.0f + g->mTransY, aRotation, aScale, aScale);
     Rect const aSrcRect(0, 0, IMAGE_REANIM_SODROLLCAP->mWidth, IMAGE_REANIM_SODROLLCAP->mHeight);
     TodBltMatrix(g, IMAGE_REANIM_SODROLLCAP, aTransform, g->mClipRect, Color::WHITE, g->mDrawMode, aSrcRect);
   }

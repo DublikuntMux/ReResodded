@@ -13,6 +13,7 @@
 #include <type_traits>
 #include <utility>
 
+#include <glm/fwd.hpp>
 #include <rapidjson/document.h>
 
 #include "Common/ObjectType.hpp"
@@ -23,8 +24,6 @@
 namespace Sexy {
 class Color;
 class Image;
-class SexyMatrix3;
-class SexyVector2;
 } // namespace Sexy
 
 // Reads or writes a saved game. Values are stored by name, so the file does not depend on class layout.
@@ -223,8 +222,8 @@ private:
   }
 
   void SyncValue(Sexy::Color &theColor);
-  void SyncValue(Sexy::SexyVector2 &theVector);
-  void SyncValue(Sexy::SexyMatrix3 &theMatrix);
+  void SyncValue(glm::vec2 &theVector);
+  void SyncValue(glm::mat3 &theMatrix);
 
   template <typename T>
   void SyncArray(T &theArray) {

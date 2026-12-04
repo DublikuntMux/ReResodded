@@ -607,16 +607,16 @@ void Zombie::AddCharredReanim() {
   }
 
   if (mScaleZombie != 1.0f) {
-    aCharredReanim->mOverlayMatrix.m00 = mScaleZombie;
-    aCharredReanim->mOverlayMatrix.m11 = mScaleZombie;
-    aCharredReanim->mOverlayMatrix.m02 += 20.0f - mScaleZombie * 20.0f;
-    aCharredReanim->mOverlayMatrix.m12 += 120.0f - mScaleZombie * 120.0f;
+    aCharredReanim->mOverlayMatrix[0][0] = mScaleZombie;
+    aCharredReanim->mOverlayMatrix[1][1] = mScaleZombie;
+    aCharredReanim->mOverlayMatrix[2][0] += 20.0f - mScaleZombie * 20.0f;
+    aCharredReanim->mOverlayMatrix[2][1] += 120.0f - mScaleZombie * 120.0f;
     aCharredReanim->OverrideScale(mScaleZombie, mScaleZombie);
   }
 
   if (IsWalkingBackwards()) {
     aCharredReanim->OverrideScale(-mScaleZombie, mScaleZombie);
-    aCharredReanim->mOverlayMatrix.m02 += 60.0f * mScaleZombie;
+    aCharredReanim->mOverlayMatrix[2][0] += 60.0f * mScaleZombie;
   }
 }
 

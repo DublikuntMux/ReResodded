@@ -496,30 +496,30 @@ void Zombie::UpdateReanim() {
     anOffsetX += 90.0f * mScaleZombie;
   }
 
-  aBodyReanim->mOverlayMatrix.m10 = 0.0f;
-  aBodyReanim->mOverlayMatrix.m20 = 0.0f;
-  aBodyReanim->mOverlayMatrix.m11 = 0.0f;
-  aBodyReanim->mOverlayMatrix.m21 = 0.0f;
+  aBodyReanim->mOverlayMatrix[0][1] = 0.0f;
+  aBodyReanim->mOverlayMatrix[0][2] = 0.0f;
+  aBodyReanim->mOverlayMatrix[1][1] = 0.0f;
+  aBodyReanim->mOverlayMatrix[1][2] = 0.0f;
   aBodyReanim->OverrideScale(mScaleZombie, mScaleZombie);
   aBodyReanim->SetPosition(anOffsetX + 30.0f - mScaleZombie * 30.0f, anOffsetY + 120.0f - mScaleZombie * 120.0f);
   if (anOpposite) {
-    aBodyReanim->mOverlayMatrix.m00 = -mScaleZombie;
+    aBodyReanim->mOverlayMatrix[0][0] = -mScaleZombie;
   }
 
   Reanimation *aMoweredReanim = mApp->ReanimationTryToGet(mRenderer.mMoweredReanimID);
   if (aMoweredReanim) {
     aMoweredReanim->Update();
 
-    SexyTransform2D aOverlayMatrix;
+    glm::mat3 aOverlayMatrix;
     aMoweredReanim->GetAttachmentOverlayMatrix(0, aOverlayMatrix);
-    aOverlayMatrix.m00 *= aBodyReanim->mOverlayMatrix.m00;
-    aOverlayMatrix.m10 *= aBodyReanim->mOverlayMatrix.m00;
-    aOverlayMatrix.m01 *= aBodyReanim->mOverlayMatrix.m11;
-    aOverlayMatrix.m11 *= aBodyReanim->mOverlayMatrix.m11;
-    aOverlayMatrix.m02 *= aBodyReanim->mOverlayMatrix.m00;
-    aOverlayMatrix.m12 *= aBodyReanim->mOverlayMatrix.m11;
-    aOverlayMatrix.m02 += aBodyReanim->mOverlayMatrix.m11;
-    aOverlayMatrix.m12 += aBodyReanim->mOverlayMatrix.m12;
+    aOverlayMatrix[0][0] *= aBodyReanim->mOverlayMatrix[0][0];
+    aOverlayMatrix[0][1] *= aBodyReanim->mOverlayMatrix[0][0];
+    aOverlayMatrix[1][0] *= aBodyReanim->mOverlayMatrix[1][1];
+    aOverlayMatrix[1][1] *= aBodyReanim->mOverlayMatrix[1][1];
+    aOverlayMatrix[2][0] *= aBodyReanim->mOverlayMatrix[0][0];
+    aOverlayMatrix[2][1] *= aBodyReanim->mOverlayMatrix[1][1];
+    aOverlayMatrix[2][0] += aBodyReanim->mOverlayMatrix[1][1];
+    aOverlayMatrix[2][1] += aBodyReanim->mOverlayMatrix[2][1];
     aBodyReanim->mOverlayMatrix = aOverlayMatrix;
   }
 
@@ -695,10 +695,10 @@ void Zombie::GetTrackPosition(const char *theTrackName, float &thePosX, float &t
   }
 
   int const aTrackIndex = aBodyReanim->FindTrackIndex(theTrackName);
-  SexyTransform2D aMatrix;
+  glm::mat3 aMatrix;
   aBodyReanim->GetTrackMatrix(aTrackIndex, aMatrix);
-  thePosX = aMatrix.m02 + mPosX;
-  thePosY = aMatrix.m12 + mPosY;
+  thePosX = aMatrix[2][0] + mPosX;
+  thePosY = aMatrix[2][1] + mPosY;
 }
 
 void Zombie::PreloadZombieResources(ZombieType theZombieType) {

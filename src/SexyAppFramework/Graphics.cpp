@@ -18,7 +18,7 @@
 #include "Image.hpp"
 #include "Rect.hpp"
 #include "SexyAppBase.hpp"
-#include "SexyMatrix.hpp"
+#include "Transform.hpp"
 #include "TriVertex.hpp"
 #include "UnicodeText.hpp"
 
@@ -489,7 +489,7 @@ void Graphics::DrawImageRotatedF(Image *theImage,
   }
 }
 
-void Graphics::DrawImageMatrix(Image *theImage, const SexyMatrix3 &theMatrix, float x, float y) {
+void Graphics::DrawImageMatrix(Image *theImage, const glm::mat3 &theMatrix, float x, float y) {
   if (theImage == nullptr) {
     return;
   }
@@ -505,7 +505,7 @@ void Graphics::DrawImageMatrix(Image *theImage, const SexyMatrix3 &theMatrix, fl
                         aSrcRect);
 }
 
-void Graphics::DrawImageMatrix(Image *theImage, const SexyMatrix3 &theMatrix, const Rect &theSrcRect, float x, float y) {
+void Graphics::DrawImageMatrix(Image *theImage, const glm::mat3 &theMatrix, const Rect &theSrcRect, float x, float y) {
   if (theImage == nullptr) {
     return;
   }

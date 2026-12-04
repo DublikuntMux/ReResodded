@@ -8,6 +8,8 @@
 #include <span>
 #include <vector>
 
+#include <glm/geometric.hpp>
+
 #include "SexyAppFramework/Color.hpp"
 #include "SexyAppFramework/EnumUtils.hpp"
 #include "SexyAppFramework/Graphics.hpp"
@@ -109,31 +111,30 @@ void Trail::Update() {
   }
 }
 
-bool Trail::GetNormalAtPoint(int theIndex, SexyVector2 &theNormal) {
+bool Trail::GetNormalAtPoint(int theIndex, glm::vec2 &theNormal) {
   if (mNumTrailPoints < 2 || theIndex < 0 || theIndex >= mNumTrailPoints) {
     return false;
   }
 
-  SexyVector2 aDirection;
+  glm::vec2 aDirection;
   if (theIndex == 0) {
-    SexyVector2 const aToNext = mTrailPoints[theIndex + 1].mPos - mTrailPoints[theIndex].mPos;
-    aDirection = aToNext.Perp();
+    glm::vec2 const aToNext = mTrailPoints[theIndex + 1].mPos - mTrailPoints[theIndex].mPos;
+    aDirection = {-aToNext.y, aToNext.x};
   } else if (theIndex == mNumTrailPoints - 1) {
-    SexyVector2 const aFromPrev = mTrailPoints[theIndex].mPos - mTrailPoints[theIndex - 1].mPos;
-    aDirection = aFromPrev.Perp();
+    glm::vec2 const aFromPrev = mTrailPoints[theIndex].mPos - mTrailPoints[theIndex - 1].mPos;
+    aDirection = {-aFromPrev.y, aFromPrev.x};
   } else {
-    SexyVector2 const aToNext = mTrailPoints[theIndex + 1].mPos - mTrailPoints[theIndex].mPos;
-    SexyVector2 const aToPrev = mTrailPoints[theIndex - 1].mPos - mTrailPoints[theIndex].mPos;
-    aDirection = aToNext.Normalize() + aToPrev.Normalize();
+    glm::vec2 const aToNext = mTrailPoints[theIndex + 1].mPos - mTrailPoints[theIndex].mPos;
+    glm::vec2 const aToPrev = mTrailPoints[theIndex - 1].mPos - mTrailPoints[theIndex].mPos;
+    aDirection = TodNormalizeVector(aToNext) + TodNormalizeVector(aToPrev);
   }
 
-  float const aMag = aDirection.Magnitude();
+  float const aMag = glm::length(aDirection);
   if (FloatApproxEqual(aMag, 0.0f)) {
     return false;
   }
 
-  theNormal.x = aDirection.x / aMag;
-  theNormal.y = aDirection.y / aMag;
+  theNormal = aDirection / aMag;
   return true;
 }
 
@@ -156,7 +157,7 @@ void Trail::Draw(Graphics *g) {
   int aWrittenTriangles = 0;
 
   bool aHavePrev = false;
-  SexyVector2 aNormalPrev;
+  glm::vec2 aNormalPrev;
   float aWidthCur = 0.0f;
   uint32_t aColorCurInt = 0;
 
@@ -179,8 +180,8 @@ void Trail::Draw(Graphics *g) {
       aColorCurInt = aColorCur.ToInt();
     }
 
-    SexyVector2 aNormalNext;
-    SexyVector2 const aNormalCur = aNormalPrev;
+    glm::vec2 aNormalNext;
+    glm::vec2 const aNormalCur = aNormalPrev;
     if (!GetNormalAtPoint(i + 1, aNormalNext)) {
       aNormalNext = aNormalPrev;
     } else {

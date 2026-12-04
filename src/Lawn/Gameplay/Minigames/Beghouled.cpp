@@ -31,7 +31,6 @@
 #include "SexyAppFramework/EnumUtils.hpp"
 #include "SexyAppFramework/Font.hpp"
 #include "SexyAppFramework/Rect.hpp"
-#include "SexyAppFramework/SexyMatrix.hpp"
 #include "SexyAppFramework/WidgetManager.hpp"
 #include "System/Achievements.hpp"
 #include "System/Music.hpp"
@@ -823,8 +822,7 @@ void Beghouled::DrawBackdrop(Graphics *g) {
       float const aPixelX = mBoard->mGrid.GridToPixelX(mSelectedGridX, mSelectedGridY) + 80;
       float const aPixelY = mBoard->mGrid.GridToPixelY(mSelectedGridX, mSelectedGridY) + 100;
 
-      SexyTransform2D aTransform;
-      TodScaleRotateTransformMatrix(aTransform, aPixelX + g->mTransX, aPixelY + g->mTransY, -mBoard->mMainCounter * 2 * std::numbers::pi_v<float> * 0.001f, 1, 1);
+      const auto aTransform = TodScaleRotateTransformMatrix(aPixelX + g->mTransX, aPixelY + g->mTransY, -mBoard->mMainCounter * 2 * std::numbers::pi_v<float> * 0.001f, 1, 1);
 
       Image *aImageOverlay = Sexy::IMAGE_BEGHOULED_TWIST_OVERLAY;
       Rect const aSrcRect = Rect(0, 0, aImageOverlay->mWidth, aImageOverlay->mHeight);

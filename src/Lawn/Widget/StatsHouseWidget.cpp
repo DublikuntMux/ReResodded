@@ -23,7 +23,6 @@
 #include "SexyAppFramework/KeyCodes.hpp"
 #include "SexyAppFramework/Rect.hpp"
 #include "SexyAppFramework/SexyAppBase.hpp"
-#include "SexyAppFramework/SexyMatrix.hpp"
 #include "SexyAppFramework/WidgetManager.hpp"
 #include "TodLib/Reanimator.hpp"
 #include "TodLib/TodCommon.hpp"
@@ -83,14 +82,14 @@ int ChallengeRecord(const PlayerInfo &thePlayer, GameMode theMode) {
 }
 
 void PositionBin(TrashBin &theBin, Reanimation &theHouse, const char *theTrack, int theMinX, int theMaxX) {
-  SexyTransform2D aTrackMatrix;
+  glm::mat3 aTrackMatrix;
   theHouse.GetTrackMatrix(theHouse.FindTrackIndex(theTrack), aTrackMatrix);
-  theBin.SetOrigin(aTrackMatrix.m02, aTrackMatrix.m12);
+  theBin.SetOrigin(aTrackMatrix[2][0], aTrackMatrix[2][1]);
 
   // Later house upgrades widen the yard. Keep the cans inside the safe area and clear of the pedestal.
   const Rect aBounds = theBin.GetHitRect();
   int const aSafeX = std::clamp(aBounds.mX, theMinX, theMaxX - aBounds.mWidth);
-  theBin.SetOrigin(aTrackMatrix.m02 + (aSafeX - aBounds.mX), aTrackMatrix.m12);
+  theBin.SetOrigin(aTrackMatrix[2][0] + (aSafeX - aBounds.mX), aTrackMatrix[2][1]);
 }
 
 void DrawStonePlaque(Graphics *g, const Rect &theRect) {
@@ -142,9 +141,7 @@ void DrawFittedText(Graphics *g, const std::string &theText, Font *theFont, Colo
     return;
   }
   float const aScale = static_cast<float>(theMaxWidth) / aWidth;
-  SexyTransform2D aMatrix;
-  aMatrix.Scale(aScale, aScale);
-  aMatrix.Translate(theX - theMaxWidth * 0.5f + g->mTransX, theY + g->mTransY);
+  const auto aMatrix = TodScaleTransformMatrix(theX - theMaxWidth * 0.5f + g->mTransX, theY + g->mTransY, aScale, aScale);
   TodDrawStringMatrix(g, theFont, aMatrix, aText, theColor);
 }
 } // namespace
@@ -164,8 +161,7 @@ StatsHouseWidget::StatsHouseWidget(LawnApp *theApp) : mApp(theApp), mToolTip(std
     auto &aReanim = mSceneLayers[i];
     aReanim = std::make_unique<Reanimation>();
     aReanim->ReanimationInitializeType(aIsHouse ? 456.9f : 0.0f, aIsHouse ? 129.3f : 0.0f, aType);
-    aReanim->mOverlayMatrix.Scale(HOUSE_HD_SCALE, HOUSE_HD_SCALE);
-    aReanim->mOverlayMatrix.Translate(-WIDE_SCREEN_SIDE, 0.0f);
+    aReanim->mOverlayMatrix = TodScaleTransformMatrix(-WIDE_SCREEN_SIDE, 0.0f, HOUSE_HD_SCALE, HOUSE_HD_SCALE) * aReanim->mOverlayMatrix;
     if (!aIsHouse) {
       aReanim->PlayReanim(aIsClouds ? "anim_float" : "anim_idle", ReanimLoopType::REANIM_LOOP, 0, aIsClouds ? 2.0f : 12.0f);
       aReanim->Update();

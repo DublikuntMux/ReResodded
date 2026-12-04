@@ -5,11 +5,12 @@
 #include <string>
 #include <vector>
 
+#include <glm/mat3x3.hpp>
+
 #include "Common/ConstEnums.hpp"
 #include "SexyAppFramework/Color.hpp"
 #include "SexyAppFramework/EnumUtils.hpp"
 #include "SexyAppFramework/Rect.hpp"
-#include "SexyAppFramework/SexyMatrix.hpp"
 #include "TodLib/DataArray.hpp"
 #include "TodLib/FilterEffect.hpp"
 #include "TodLib/TodCommon.hpp"
@@ -141,7 +142,7 @@ public:
   int mFrameStart = 0;
   int mFrameCount = 0;
   int mFrameBasePose = -1;
-  Sexy::SexyTransform2D mOverlayMatrix;
+  glm::mat3 mOverlayMatrix{1.0f};
   Sexy::Color mColorOverride = Sexy::Color::WHITE;
   std::vector<ReanimatorTrackInstance> mTrackInstances;
   int mLoopCount = 0;
@@ -174,7 +175,7 @@ public:
                               Sexy::Image *theAtlasImage,
                               Sexy::Image *theAtlasWhiteImage);
   struct TrackDraw {
-    Sexy::SexyMatrix3 mMatrix{};
+    glm::mat3 mMatrix{1.0f};
     Sexy::Rect mClipRect;
     Sexy::Color mColor;
     std::optional<Sexy::Color> mAdditiveColor;
@@ -193,9 +194,9 @@ public:
   void GetFrameTime(ReanimatorFrameTime *theFrameTime) const;
   int FindTrackIndex(const char *theTrackName) const;
   void AttachToAnotherReanimation(Reanimation *theAttachReanim, const char *theTrackName);
-  void GetAttachmentOverlayMatrix(int theTrackIndex, Sexy::SexyTransform2D &theOverlayMatrix);
+  void GetAttachmentOverlayMatrix(int theTrackIndex, glm::mat3 &theOverlayMatrix);
   void SetFramesForLayer(const char *theTrackName);
-  static void MatrixFromTransform(const ReanimatorTransform &theTransform, Sexy::SexyMatrix3 &theMatrix);
+  static glm::mat3 MatrixFromTransform(const ReanimatorTransform &theTransform);
   bool TrackExists(const char *theTrackName) const;
   void StartBlend(int theBlendTime);
   void SetShakeOverride(const char *theTrackName, float theShakeAmount);
@@ -205,7 +206,7 @@ public:
   void SetImageOverride(const char *theTrackName, Sexy::Image *theImage);
   Sexy::Image *GetImageOverride(const char *theTrackName);
   void ShowOnlyTrack(const char *theTrackName);
-  void GetTrackMatrix(int theTrackIndex, Sexy::SexyTransform2D &theMatrix);
+  void GetTrackMatrix(int theTrackIndex, glm::mat3 &theMatrix);
   void AssignRenderGroupToTrack(const char *theTrackName, int theRenderGroup);
   void AssignRenderGroupToPrefix(const char *theTrackName, int theRenderGroup);
   void PropogateColorToAttachments() const;
@@ -213,7 +214,7 @@ public:
   Sexy::Image *GetCurrentTrackImage(const char *theTrackName);
   AttachEffect *AttachParticleToTrack(const char *theTrackName, TodParticleSystem *theParticleSystem, float thePosX,
                                       float thePosY);
-  void GetTrackBasePoseMatrix(int theTrackIndex, Sexy::SexyTransform2D &theBasePosMatrix);
+  void GetTrackBasePoseMatrix(int theTrackIndex, glm::mat3 &theBasePosMatrix);
   bool IsTrackShowing(const char *theTrackName) const;
   void SetTruncateDisappearingFrames(const char *theTrackName = nullptr, bool theTruncateDisappearingFrames = false);
   void PlayReanim(const char *theTrackName, ReanimLoopType theLoopType, int theBlendTime, float theAnimRate);
@@ -224,7 +225,7 @@ public:
   void AttacherSynchWalkSpeed(int theTrackIndex, Reanimation *theAttachReanim);
   bool IsAnimPlaying(const char *theTrackName) const;
   void SetBasePoseFromAnim(const char *theTrackName);
-  static void ReanimBltMatrix(Sexy::Graphics *g, Sexy::Image *theImage, Sexy::SexyMatrix3 &theTransform, const Sexy::Rect &theClipRect,
+  static void ReanimBltMatrix(Sexy::Graphics *g, Sexy::Image *theImage, glm::mat3 &theTransform, const Sexy::Rect &theClipRect,
                               const Sexy::Color &theColor, int theDrawMode, const Sexy::Rect &theSrcRect);
   Reanimation *FindSubReanim(ReanimationType theReanimType);
 

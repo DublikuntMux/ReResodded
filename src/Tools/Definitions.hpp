@@ -5,6 +5,8 @@
 #include <variant>
 #include <vector>
 
+#include <glm/vec2.hpp>
+
 #include "Files.hpp"
 #include "TodLib/Definition.hpp"
 
@@ -13,7 +15,7 @@ namespace Tools {
 struct Definition;
 using Track = std::vector<FloatParameterTrackNode>;
 using Definitions = std::vector<Definition>;
-using FieldValue = std::variant<int, float, uint32_t, std::string, Sexy::SexyVector2, Track, Definitions>;
+using FieldValue = std::variant<int, float, uint32_t, std::string, glm::vec2, Track, Definitions>;
 
 inline constexpr std::array<std::string_view, 14> CURVE_NAMES{
     "Constant",

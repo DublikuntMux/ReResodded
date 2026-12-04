@@ -23,8 +23,6 @@
 #include "SexyAppFramework/KeyCodes.hpp"
 #include "SexyAppFramework/Rect.hpp"
 #include "SexyAppFramework/SexyAppBase.hpp"
-#include "SexyAppFramework/SexyMatrix.hpp"
-#include "SexyAppFramework/SexyVector.hpp"
 #include "SexyAppFramework/WidgetManager.hpp"
 #include "StringCompare.hpp"
 #include "System/Achievements.hpp"
@@ -113,7 +111,7 @@ std::unique_ptr<NewLawnButton> GameSelector::MakeMenuButton(int theId, Image *th
   return aButton;
 }
 
-std::unique_ptr<NewLawnButton> GameSelector::MakeTombstoneButton(int theId, Image *theImage, Image *theHighlightImage, const std::array<SexyVector2, 4> &theShape, int theHeight) {
+std::unique_ptr<NewLawnButton> GameSelector::MakeTombstoneButton(int theId, Image *theImage, Image *theHighlightImage, const std::array<glm::vec2, 4> &theShape, int theHeight) {
   std::unique_ptr<NewLawnButton> aButton = MakeMenuButton(theId, theImage, theHighlightImage, Rect(0, 0, theImage->mWidth, theHeight));
   aButton->mBtnNoDraw = true;
   aButton->mPolygonShape = theShape;
@@ -123,13 +121,13 @@ std::unique_ptr<NewLawnButton> GameSelector::MakeTombstoneButton(int theId, Imag
 
 void GameSelector::CreateModeButtons() {
   mAdventureButton = MakeTombstoneButton(GAME_SELECTOR_ADVENTURE, IMAGE_REANIM_SELECTORSCREEN_ADVENTURE_BUTTON, IMAGE_REANIM_SELECTORSCREEN_ADVENTURE_HIGHLIGHT,
-                                         {SexyVector2(7.0f, 1.0f), SexyVector2(328.0f, 30.0f), SexyVector2(314.0f, 125.0f), SexyVector2(1.0f, 78.0f)}, 125);
+                                         {glm::vec2(7.0f, 1.0f), glm::vec2(328.0f, 30.0f), glm::vec2(314.0f, 125.0f), glm::vec2(1.0f, 78.0f)}, 125);
   mMinigameButton = MakeTombstoneButton(GAME_SELECTOR_MINIGAME, IMAGE_REANIM_SELECTORSCREEN_SURVIVAL_BUTTON, IMAGE_REANIM_SELECTORSCREEN_SURVIVAL_HIGHLIGHT,
-                                        {SexyVector2(4.0f, 2.0f), SexyVector2(312.0f, 51.0f), SexyVector2(296.0f, 130.0f), SexyVector2(7.0f, 77.0f)}, 130);
+                                        {glm::vec2(4.0f, 2.0f), glm::vec2(312.0f, 51.0f), glm::vec2(296.0f, 130.0f), glm::vec2(7.0f, 77.0f)}, 130);
   mPuzzleButton = MakeTombstoneButton(GAME_SELECTOR_PUZZLE, IMAGE_REANIM_SELECTORSCREEN_CHALLENGES_BUTTON, IMAGE_REANIM_SELECTORSCREEN_CHALLENGES_HIGHLIGHT,
-                                      {SexyVector2(2.0f, 0.0f), SexyVector2(281.0f, 55.0f), SexyVector2(268.0f, 121.0f), SexyVector2(3.0f, 60.0f)}, 121);
+                                      {glm::vec2(2.0f, 0.0f), glm::vec2(281.0f, 55.0f), glm::vec2(268.0f, 121.0f), glm::vec2(3.0f, 60.0f)}, 121);
   mSurvivalButton = MakeTombstoneButton(GAME_SELECTOR_SURVIVAL, IMAGE_REANIM_SELECTORSCREEN_VASEBREAKER_BUTTON, IMAGE_REANIM_SELECTORSCREEN_VASEBREAKER_HIGHLIGHT,
-                                        {SexyVector2(7.0f, 1.0f), SexyVector2(267.0f, 62.0f), SexyVector2(257.0f, 124.0f), SexyVector2(7.0f, 57.0f)}, 124);
+                                        {glm::vec2(7.0f, 1.0f), glm::vec2(267.0f, 62.0f), glm::vec2(257.0f, 124.0f), glm::vec2(7.0f, 57.0f)}, 124);
 }
 
 void GameSelector::CreateOptionButtons() {
@@ -428,11 +426,11 @@ void GameSelector::Draw(Graphics *g) {
     std::string const aWelcomeStr = StrFormat(TodStringTranslate("[WELCOME_USER_NAME]").c_str(), mApp->mPlayerInfo->mName.c_str());
 
     int const aSignIdx = aSelectorReanim->FindTrackIndex("woodsign1");
-    SexyTransform2D aOverlayMatrix;
+    glm::mat3 aOverlayMatrix;
     aSelectorReanim->GetAttachmentOverlayMatrix(aSignIdx, aOverlayMatrix);
     float const aStringWidth = Sexy::FONT_BRIANNETOD16->StringWidth(aWelcomeStr);
-    SexyTransform2D aOffsetMatrix;
-    aOffsetMatrix.Translate(170.5f - static_cast<int>(aStringWidth * 0.5f) + g->mTransX, 102.5f + g->mTransY);
+    glm::mat3 aOffsetMatrix(1.0f);
+    aOffsetMatrix[2] = {170.5f - static_cast<int>(aStringWidth * 0.5f) + g->mTransX, 102.5f + g->mTransY, 1.0f};
     TodDrawStringMatrix(
         g, Sexy::FONT_BRIANNETOD16, aOverlayMatrix * aOffsetMatrix, aWelcomeStr, Color(255, 245, 200));
   }

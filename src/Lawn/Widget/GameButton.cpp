@@ -346,7 +346,7 @@ bool NewLawnButton::IsPointVisible(int x, int y) {
     return DialogButton::IsPointVisible(x, y);
   }
 
-  return TodIsPointInPolygon(mPolygonShape.data(), 4, SexyVector2(x, y));
+  return TodIsPointInPolygon(mPolygonShape.data(), 4, glm::vec2(x, y));
 }
 
 std::unique_ptr<NewLawnButton> MakeNewButton(int theId,

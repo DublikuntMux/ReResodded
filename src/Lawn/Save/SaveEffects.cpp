@@ -1,17 +1,19 @@
 // What animations, particles, trails and attachments store in a saved game.
+#include <array>
 #include <cstddef>
 #include <format>
 #include <memory>
 #include <stdexcept>
 #include <vector>
 
+#include <glm/mat3x3.hpp>
+#include <glm/vec2.hpp>
+
 #include "Common/ConstEnums.hpp"
 #include "Common/Resources.hpp"
 #include "LawnApp.hpp"
 #include "Save/SaveContext.hpp"
 #include "SexyAppFramework/Color.hpp"
-#include "SexyAppFramework/SexyMatrix.hpp"
-#include "SexyAppFramework/SexyVector.hpp"
 #include "TodLib/Attachment.hpp"
 #include "TodLib/EffectSystem.hpp"
 #include "TodLib/Reanimator.hpp"
@@ -27,13 +29,25 @@ void SaveContext::SyncValue(Color &theColor) {
   Sync("alpha", theColor.mAlpha);
 }
 
-void SaveContext::SyncValue(SexyVector2 &theVector) {
+void SaveContext::SyncValue(glm::vec2 &theVector) {
   Sync("x", theVector.x);
   Sync("y", theVector.y);
 }
 
-void SaveContext::SyncValue(SexyMatrix3 &theMatrix) {
-  SyncArray(theMatrix.m);
+void SaveContext::SyncValue(glm::mat3 &theMatrix) {
+  // Saves store rows, while GLM indexes columns first.
+  std::array<std::array<float, 3>, 3> aRows{};
+  if (!mReading) {
+    for (glm::length_t aRow = 0; aRow < theMatrix.length(); ++aRow) {
+      aRows[aRow] = {theMatrix[0][aRow], theMatrix[1][aRow], theMatrix[2][aRow]};
+    }
+  }
+  SyncArray(aRows);
+  if (mReading) {
+    theMatrix = glm::mat3({aRows[0][0], aRows[1][0], aRows[2][0]},
+                          {aRows[0][1], aRows[1][1], aRows[2][1]},
+                          {aRows[0][2], aRows[1][2], aRows[2][2]});
+  }
 }
 
 namespace {

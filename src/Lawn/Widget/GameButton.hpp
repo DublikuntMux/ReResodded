@@ -4,13 +4,14 @@
 #include <memory>
 #include <string>
 
+#include <glm/vec2.hpp>
+
 #include "SexyAppFramework/ButtonListener.hpp"
 #include "SexyAppFramework/Color.hpp"
 #include "SexyAppFramework/DialogButton.hpp"
 #include "SexyAppFramework/Graphics.hpp"
 #include "SexyAppFramework/Image.hpp"
 #include "SexyAppFramework/Rect.hpp"
-#include "SexyAppFramework/SexyVector.hpp"
 #include "SexyAppFramework/Widget.hpp"
 
 class LawnApp;
@@ -95,7 +96,7 @@ public:
   int mButtonOffsetX = 0;
   int mButtonOffsetY = 0;
   bool mUsePolygonShape = false;
-  std::array<Sexy::SexyVector2, 4> mPolygonShape;
+  std::array<glm::vec2, 4> mPolygonShape{};
 
   NewLawnButton(Sexy::Image *theComponentImage, int theId, Sexy::ButtonListener *theListener);
 

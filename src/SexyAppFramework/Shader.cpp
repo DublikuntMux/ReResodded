@@ -8,8 +8,6 @@
 #include <glad/glad.h>
 #include <glm/gtc/type_ptr.hpp>
 
-#include "SexyMatrix.hpp"
-
 using namespace Sexy;
 
 Shader::~Shader() {
@@ -149,13 +147,6 @@ void Shader::SetUniform(const std::string &theName, const float &x, const float 
   GLint const loc = GetUniformLocation(theName);
   if (loc != -1) {
     glUniform4f(loc, x, y, z, w);
-  }
-}
-
-void Shader::SetUniform(const std::string &theName, const SexyMatrix4 &theMatrix) const {
-  GLint const loc = GetUniformLocation(theName);
-  if (loc != -1) {
-    glUniformMatrix4fv(loc, 1, GL_TRUE, theMatrix.m[0].data());
   }
 }
 

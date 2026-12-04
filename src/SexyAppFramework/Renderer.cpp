@@ -963,7 +963,7 @@ void Renderer::BltTransformed(Image *theImage,
                               const Color &theColor,
                               int theDrawMode,
                               const Rect &theSrcRect,
-                              const SexyMatrix3 &theTransform,
+                              const glm::mat3 &theTransform,
                               float theX,
                               float theY,
                               bool theCenter) {
@@ -978,9 +978,9 @@ void Renderer::BltTransformed(Image *theImage,
   const float ox = theCenter ? aWidth * 0.5f : 0.0f;
   const float oy = theCenter ? aHeight * 0.5f : 0.0f;
 
-  const glm::vec2 p0 = TransformToPoint(-ox, -oy, theTransform, theX, theY);
-  const glm::vec2 dx = {theTransform.m00 * aWidth, theTransform.m10 * aWidth};
-  const glm::vec2 dy = {theTransform.m01 * aHeight, theTransform.m11 * aHeight};
+  const glm::vec2 p0 = glm::vec2(theTransform * glm::vec3(-ox, -oy, 1.0f)) + glm::vec2(theX, theY);
+  const glm::vec2 dx = glm::vec2(theTransform[0]) * aWidth;
+  const glm::vec2 dy = glm::vec2(theTransform[1]) * aHeight;
   const glm::vec2 p1 = p0 + dx;
   const glm::vec2 p2 = p1 + dy;
   const glm::vec2 p3 = p0 + dy;

@@ -3,6 +3,8 @@
 #include <array>
 #include <memory>
 
+#include <glm/fwd.hpp>
+
 #include "SexyAppFramework/Color.hpp"
 #include "SexyAppFramework/Graphics.hpp"
 #include "SexyAppFramework/Image.hpp"
@@ -23,7 +25,7 @@ public:
   void DrawGroup(Sexy::Graphics *g);
   void AddTriangle(Sexy::Graphics *g,
                    Sexy::Image *theImage,
-                   const Sexy::SexyMatrix3 &theMatrix,
+                   const glm::mat3 &theMatrix,
                    const Sexy::Rect &theClipRect,
                    const Sexy::Color &theColor,
                    int theDrawMode,

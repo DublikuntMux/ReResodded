@@ -4,6 +4,8 @@
 #include <string>
 #include <vector>
 
+#include <glm/fwd.hpp>
+
 #include "Color.hpp"
 #include "Image.hpp"
 #include "Rect.hpp"
@@ -12,7 +14,6 @@
 namespace Sexy {
 
 class Font;
-class SexyMatrix3;
 class Transform;
 
 class Graphics;
@@ -113,9 +114,9 @@ public:
                          float theRotCenterY,
                          const Rect *theSrcRect = nullptr);
 
-  void DrawImageMatrix(Image *theImage, const SexyMatrix3 &theMatrix, float x = 0, float y = 0);
+  void DrawImageMatrix(Image *theImage, const glm::mat3 &theMatrix, float x = 0, float y = 0);
   void DrawImageMatrix(
-      Image *theImage, const SexyMatrix3 &theMatrix, const Rect &theSrcRect, float x = 0, float y = 0);
+      Image *theImage, const glm::mat3 &theMatrix, const Rect &theSrcRect, float x = 0, float y = 0);
   void DrawImageTransform(Image *theImage, const Transform &theTransform, float x = 0, float y = 0);
   void DrawImageTransform(
       Image *theImage, const Transform &theTransform, const Rect &theSrcRect, float x = 0, float y = 0);

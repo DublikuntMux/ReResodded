@@ -22,7 +22,6 @@
 #include "Objects/ZombieDefinition.hpp"
 #include "SexyAppFramework/Font.hpp"
 #include "SexyAppFramework/Rect.hpp"
-#include "SexyAppFramework/SexyMatrix.hpp"
 #include "TodLib/FilterEffect.hpp"
 #include "TodLib/TodCommon.hpp"
 #include "TodLib/TodDebug.hpp"
@@ -244,9 +243,8 @@ void DrawPacketCost(Graphics *g, float x, float y, const std::string &theCostStr
     return;
   }
 
-  SexyMatrix3 aMatrix{};
-  TodScaleTransformMatrix(aMatrix, aTextOffsetX * g->mScaleX + x + g->mTransX,
-                          aTextOffsetY * g->mScaleY + y + g->mTransY, g->mScaleX, g->mScaleY);
+  const auto aMatrix = TodScaleTransformMatrix(aTextOffsetX * g->mScaleX + x + g->mTransX,
+                                               aTextOffsetY * g->mScaleY + y + g->mTransY, g->mScaleX, g->mScaleY);
   TodDrawStringMatrix(g, aTextFont, aMatrix, theCostStr, Color::BLACK);
 }
 } // namespace

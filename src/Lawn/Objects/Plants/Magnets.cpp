@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cstdlib>
 
+#include <glm/geometric.hpp>
+
 #include "Common/ConstEnums.hpp"
 #include "Common/GameConstants.hpp"
 #include "Common/Resources.hpp"
@@ -273,9 +275,9 @@ void MagnetShroom::PullMagnetItems() {
       continue;
     }
 
-    SexyVector2 const aVectorToPlant(mX + aMagnetItem.mDestOffsetX - aMagnetItem.mPosX,
-                                     mY + aMagnetItem.mDestOffsetY - aMagnetItem.mPosY);
-    if (aVectorToPlant.Magnitude() > 20.0f) {
+    glm::vec2 const aVectorToPlant(mX + aMagnetItem.mDestOffsetX - aMagnetItem.mPosX,
+                                   mY + aMagnetItem.mDestOffsetY - aMagnetItem.mPosY);
+    if (glm::length(aVectorToPlant) > 20.0f) {
       aMagnetItem.mPosX += aVectorToPlant.x * 0.05f;
       aMagnetItem.mPosY += aVectorToPlant.y * 0.05f;
     }
@@ -495,9 +497,9 @@ void GoldMagnet::UpdateBehavior() {
   for (int i = 0; i < MAX_MAGNET_ITEMS; i++) {
     MagnetItem *aMagnetItem = &mMagnetItems[i];
     if (aMagnetItem->mItemType != MagnetItemType::MAGNET_ITEM_NONE) {
-      SexyVector2 const aVectorToPlant(mX + aMagnetItem->mDestOffsetX - aMagnetItem->mPosX,
-                                       mY + aMagnetItem->mDestOffsetY - aMagnetItem->mPosY);
-      float const aDistance = aVectorToPlant.Magnitude();
+      glm::vec2 const aVectorToPlant(mX + aMagnetItem->mDestOffsetX - aMagnetItem->mPosX,
+                                     mY + aMagnetItem->mDestOffsetY - aMagnetItem->mPosY);
+      float const aDistance = glm::length(aVectorToPlant);
       if (aDistance < 20.0f) {
         CoinType aCoinType;
         switch (aMagnetItem->mItemType) {
@@ -560,8 +562,8 @@ void Magnet::Setup(Reanimation *theBodyReanim) {
 // While an item is still on its way.
 bool MagnetShroom::DrawsItemsOnTop() const {
   return std::ranges::any_of(mMagnetItems, [this](const MagnetItem &theItem) {
-    const SexyVector2 aVectorToPlant(mX + theItem.mDestOffsetX - theItem.mPosX, mY + theItem.mDestOffsetY - theItem.mPosY);
-    return theItem.mItemType != MagnetItemType::MAGNET_ITEM_NONE && aVectorToPlant.Magnitude() > 20.0f;
+    const glm::vec2 aVectorToPlant(mX + theItem.mDestOffsetX - theItem.mPosX, mY + theItem.mDestOffsetY - theItem.mPosY);
+    return theItem.mItemType != MagnetItemType::MAGNET_ITEM_NONE && glm::length(aVectorToPlant) > 20.0f;
   });
 }
 

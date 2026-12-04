@@ -11,6 +11,9 @@
 #include <span>
 #include <string>
 
+#include <glm/geometric.hpp>
+#include <glm/mat3x3.hpp>
+
 #include "Common/ConstEnums.hpp"
 #include "Common/Resources.hpp"
 #include "LawnApp.hpp"
@@ -25,7 +28,6 @@
 #include "SexyAppFramework/RenderCommand.hpp"
 #include "SexyAppFramework/Renderer.hpp"
 #include "SexyAppFramework/SexyAppBase.hpp"
-#include "SexyAppFramework/SexyMatrix.hpp"
 #include "SexyAppFramework/SharedImage.hpp"
 #include "SexyAppFramework/UnicodeText.hpp"
 #include "TodLib/TodDebug.hpp"
@@ -315,7 +317,7 @@ namespace {
 RenderCommandList gDrawStringMatrixRenderCommandList;
 }
 void TodDrawStringMatrix(Graphics *g, Font *theFont,
-                         const SexyMatrix3 &theMatrix, const std::string &theString,
+                         const glm::mat3 &theMatrix, const std::string &theString,
                          const Color &theColor) {
   std::string aFinalString = TodStringTranslate(theString);
   if (gSexyAppBase->mUnicodeText && theFont && theFont->NeedsUnicodeLayout(aFinalString)) {
@@ -323,10 +325,10 @@ void TodDrawStringMatrix(Graphics *g, Font *theFont,
         aFinalString, theFont->GetUnicodeOptions(), true);
     if (aLayout.mImage) {
       const Rect aSrc(0, 0, aLayout.mInk.mWidth, aLayout.mInk.mHeight);
-      SexyTransform2D aTransform;
-      SexyMatrix3Translation(aTransform, aLayout.mInk.mX + aSrc.mWidth * 0.5f,
-                             aLayout.mInk.mY - aLayout.mBaseline + aSrc.mHeight * 0.5f);
-      SexyMatrix3Multiply(aTransform, theMatrix, aTransform);
+      glm::mat3 aOffset(1.0f);
+      aOffset[2] = {aLayout.mInk.mX + aSrc.mWidth * 0.5f,
+                    aLayout.mInk.mY - aLayout.mBaseline + aSrc.mHeight * 0.5f, 1.0f};
+      const glm::mat3 aTransform = theMatrix * aOffset;
       TodBltMatrix(g, aLayout.mImage, aTransform, g->mClipRect, theColor, g->GetDrawMode(), aSrc);
     }
     return;
@@ -401,11 +403,9 @@ void TodDrawStringMatrix(Graphics *g, Font *theFont,
     int const aDrawMode = aCommand.mMode == -1 ? g->GetDrawMode() : aCommand.mMode;
     if (aCommand.mImage) {
       const Rect &aSrcRect = aCommand.mSrc;
-      SexyTransform2D aTransform;
-      float const aPosX = aSrcRect.mWidth * 0.5f + aCommand.mDestX;
-      float const aPosY = aSrcRect.mHeight * 0.5f + aCommand.mDestY;
-      SexyMatrix3Translation(aTransform, aPosX, aPosY);
-      SexyMatrix3Multiply(aTransform, theMatrix, aTransform);
+      glm::mat3 aOffset(1.0f);
+      aOffset[2] = {aSrcRect.mWidth * 0.5f + aCommand.mDestX, aSrcRect.mHeight * 0.5f + aCommand.mDestY, 1.0f};
+      const glm::mat3 aTransform = theMatrix * aOffset;
       TodBltMatrix(g, aCommand.mImage, aTransform, g->mClipRect, aCommand.mColor, aDrawMode,
                    aSrcRect);
     }
@@ -425,51 +425,16 @@ void TodDrawImageCelF(Graphics *g, Image *theImageStrip, float thePosX, float th
   g->DrawImageF(theImageStrip, thePosX, thePosY, aSrcRect);
 }
 
-void SexyMatrix3Translation(SexyMatrix3 &m, float x, float y) {
-  m.m02 += x;
-  m.m12 += y;
+glm::mat3 TodScaleTransformMatrix(float x, float y, float theScaleX, float theScaleY) {
+  return {{theScaleX, 0.0f, 0.0f}, {0.0f, theScaleY, 0.0f}, {x, y, 1.0f}};
 }
 
-void TodScaleTransformMatrix(SexyMatrix3 &m, float x, float y, float theScaleX, float theScaleY) {
-  m.m00 = theScaleX;
-  m.m10 = 0.0f;
-  m.m20 = 0.0f;
-  m.m01 = 0.0f;
-  m.m11 = theScaleY;
-  m.m21 = 0.0f;
-  m.m02 = x;
-  m.m12 = y;
-  m.m22 = 1.0f;
-}
-
-void TodScaleRotateTransformMatrix(SexyMatrix3 &m, float x, float y, float theRad, float theScaleX, float theScaleY) {
-  float const aCos = cosf(theRad);
-  float const aSin = sinf(theRad);
-  m.m00 = aCos * theScaleX;
-  m.m10 = -aSin * theScaleX;
-  m.m20 = 0.0f;
-  m.m01 = aSin * theScaleY;
-  m.m11 = aCos * theScaleY;
-  m.m21 = 0.0f;
-  m.m02 = x;
-  m.m12 = y;
-  m.m22 = 1.0f;
-}
-
-void SexyMatrix3ExtractScale(const SexyMatrix3 &m, float &theScaleX, float &theScaleY) {
-  float const kx = atan2f(m.m00, m.m10);
-  if (fabsf(kx) < std::numbers::pi_v<float> / 4.0f || fabsf(kx) > 4.0f * std::numbers::pi_v<float> / 3.0f) {
-    theScaleX = m.m10 / cosf(kx);
-  } else {
-    theScaleX = m.m00 / sinf(kx);
-  }
-
-  float const ky = atan2f(m.m11, m.m01);
-  if (fabsf(ky) < std::numbers::pi_v<float> / 4.0f || fabsf(ky) > 4.0f * std::numbers::pi_v<float> / 3.0f) {
-    theScaleY = m.m01 / cosf(ky);
-  } else {
-    theScaleY = m.m11 / sinf(ky);
-  }
+glm::mat3 TodScaleRotateTransformMatrix(float x, float y, float theRad, float theScaleX, float theScaleY) {
+  const float aCos = std::cos(theRad);
+  const float aSin = std::sin(theRad);
+  return {{aCos * theScaleX, -aSin * theScaleX, 0.0f},
+          {aSin * theScaleY, aCos * theScaleY, 0.0f},
+          {x, y, 1.0f}};
 }
 
 void TodMarkImageForSanding(Image *theImage) {
@@ -483,7 +448,7 @@ void TodSandImageIfNeeded(Image *theImage) {
   }
 }
 
-void TodBltMatrix(Graphics const *g, Image *theImage, const SexyMatrix3 &theTransform, const Rect &theClipRect,
+void TodBltMatrix(Graphics const *g, Image *theImage, const glm::mat3 &theTransform, const Rect &theClipRect,
                   const Color &theColor, int theDrawMode, const Rect &theSrcRect) {
   TodSandImageIfNeeded(theImage);
   g->mDestImage->BltMatrix(theImage, 0.0f, 0.0f, theTransform, theClipRect, theColor, theDrawMode, theSrcRect);
@@ -508,16 +473,7 @@ void TodDrawImageCelCenterScaledF(Graphics *g, Image *theImageStrip, float thePo
   float const aTransX = aCelWidth * 0.5f + thePosX + g->mTransX;
   float const aTransY = aCelHeight * 0.5f + thePosY + g->mTransY;
 
-  SexyMatrix3 aTransform{};
-  aTransform.m00 = theScaleX;
-  aTransform.m10 = 0.0f;
-  aTransform.m20 = 0.0f;
-  aTransform.m01 = 0.0f;
-  aTransform.m11 = theScaleY;
-  aTransform.m21 = 0.0f;
-  aTransform.m02 = aTransX;
-  aTransform.m12 = aTransY;
-  aTransform.m22 = 1.0f;
+  const auto aTransform = TodScaleTransformMatrix(aTransX, aTransY, theScaleX, theScaleY);
 
   const Color &aColor = g->mColorizeImages ? g->mColor : Color::WHITE;
   TodBltMatrix(g, theImageStrip, aTransform, g->mClipRect, aColor, g->mDrawMode, aSrcRect);
@@ -542,16 +498,7 @@ void TodDrawImageCelScaledF(Graphics *g, Image *theImageStrip, float thePosX, fl
   float const aTransX = aCelWidth * 0.5f * theScaleX + thePosX + g->mTransX;
   float const aTransY = aCelHeight * 0.5f * theScaleY + thePosY + g->mTransY;
 
-  SexyMatrix3 aTransform{};
-  aTransform.m00 = theScaleX;
-  aTransform.m10 = 0.0f;
-  aTransform.m20 = 0.0f;
-  aTransform.m01 = 0.0f;
-  aTransform.m11 = theScaleY;
-  aTransform.m21 = 0.0f;
-  aTransform.m02 = aTransX;
-  aTransform.m12 = aTransY;
-  aTransform.m22 = 1.0f;
+  const auto aTransform = TodScaleTransformMatrix(aTransX, aTransY, theScaleX, theScaleY);
 
   const Color &aColor = g->mColorizeImages ? g->mColor : Color::WHITE;
   TodBltMatrix(g, theImageStrip, aTransform, g->mClipRect, aColor, g->mDrawMode, aSrcRect);
@@ -567,16 +514,7 @@ void TodDrawImageScaledF(Graphics *g, Image *theImage, float thePosX, float theP
   float const aTransX = theImage->mWidth * 0.5f * theScaleX + thePosX + g->mTransX;
   float const aTransY = theImage->mHeight * 0.5f * theScaleY + thePosY + g->mTransY;
 
-  SexyMatrix3 aTransform{};
-  aTransform.m00 = theScaleX;
-  aTransform.m10 = 0.0f;
-  aTransform.m20 = 0.0f;
-  aTransform.m01 = 0.0f;
-  aTransform.m11 = theScaleY;
-  aTransform.m21 = 0.0f;
-  aTransform.m02 = aTransX;
-  aTransform.m12 = aTransY;
-  aTransform.m22 = 1.0f;
+  const auto aTransform = TodScaleTransformMatrix(aTransX, aTransY, theScaleX, theScaleY);
 
   const Color &aColor = g->mColorizeImages ? g->mColor : Color::WHITE;
   TodBltMatrix(g, theImage, aTransform, g->mClipRect, aColor, g->mDrawMode, aSrcRect);
@@ -593,16 +531,7 @@ void TodDrawImageCenterScaledF(Graphics *g, Image *theImage, float thePosX, floa
   float const aTransX = theImage->mWidth * 0.5f + thePosX + g->mTransX;
   float const aTransY = theImage->mHeight * 0.5f + thePosY + g->mTransY;
 
-  SexyMatrix3 aTransform{};
-  aTransform.m00 = theScaleX;
-  aTransform.m10 = 0.0f;
-  aTransform.m20 = 0.0f;
-  aTransform.m01 = 0.0f;
-  aTransform.m11 = theScaleY;
-  aTransform.m21 = 0.0f;
-  aTransform.m02 = aTransX;
-  aTransform.m12 = aTransY;
-  aTransform.m22 = 1.0f;
+  const auto aTransform = TodScaleTransformMatrix(aTransX, aTransY, theScaleX, theScaleY);
 
   const Color &aColor = g->mColorizeImages ? g->mColor : Color::WHITE;
   TodBltMatrix(g, theImage, aTransform, g->mClipRect, aColor, g->mDrawMode, aSrcRect);
@@ -676,67 +605,6 @@ void FixPixelsOnAlphaEdgeForBlending(Image *theImage) {
   if (aDuration > 20) {
     TodTraceAndLog("[TodLib] - LOADING:Long sanding '{}' {} ms on {}", theImage->mFilePath, aDuration,
                    gGetCurrentLevelName());
-  }
-}
-
-void SexyMatrix3Transpose(const SexyMatrix3 &m, SexyMatrix3 &r) {
-  SexyMatrix3 aTemp{};
-  aTemp.m00 = m.m00;
-  aTemp.m01 = m.m10;
-  aTemp.m02 = m.m20;
-  aTemp.m10 = m.m01;
-  aTemp.m11 = m.m11;
-  aTemp.m12 = m.m21;
-  aTemp.m20 = m.m02;
-  aTemp.m21 = m.m12;
-  aTemp.m22 = m.m22;
-
-  for (int i = 0; i < 3; i++) {
-    for (int j = 0; j < 3; j++) {
-      r.m[i][j] = aTemp.m[i][j];
-    }
-  }
-}
-
-void SexyMatrix3Inverse(const SexyMatrix3 &m, SexyMatrix3 &r) {
-  float const aDet = (m.m22 * m.m11 - m.m21 * m.m12) * m.m00 - (m.m22 * m.m10 - m.m20 * m.m12) * m.m01 +
-                     (m.m21 * m.m10 - m.m20 * m.m11) * m.m02;
-  float const aInvDet = 1.0f / aDet;
-
-  SexyMatrix3 aTemp{};
-  aTemp.m00 = (m.m22 * m.m11 - m.m21 * m.m12) * aInvDet;
-  aTemp.m01 = (m.m02 * m.m21 - m.m22 * m.m01) * aInvDet;
-  aTemp.m02 = (m.m12 * m.m01 - m.m02 * m.m11) * aInvDet;
-  aTemp.m10 = (m.m20 * m.m12 - m.m22 * m.m10) * aInvDet;
-  aTemp.m11 = (m.m00 * m.m22 - m.m02 * m.m20) * aInvDet;
-  aTemp.m12 = (m.m02 * m.m10 - m.m12 * m.m00) * aInvDet;
-  aTemp.m20 = (m.m21 * m.m10 - m.m20 * m.m11) * aInvDet;
-  aTemp.m21 = (m.m20 * m.m01 - m.m21 * m.m00) * aInvDet;
-  aTemp.m22 = (m.m00 * m.m11 - m.m10 * m.m01) * aInvDet;
-
-  for (int i = 0; i < 3; i++) {
-    for (int j = 0; j < 3; j++) {
-      r.m[i][j] = aTemp.m[i][j];
-    }
-  }
-}
-
-void SexyMatrix3Multiply(SexyMatrix3 &m, const SexyMatrix3 &l, const SexyMatrix3 &r) {
-  SexyMatrix3 aTemp{};
-  aTemp.m00 = l.m00 * r.m00 + l.m01 * r.m10 + l.m02 * r.m20;
-  aTemp.m01 = l.m00 * r.m01 + l.m01 * r.m11 + l.m02 * r.m21;
-  aTemp.m02 = l.m00 * r.m02 + l.m01 * r.m12 + l.m02 * r.m22;
-  aTemp.m10 = l.m10 * r.m00 + l.m11 * r.m10 + l.m12 * r.m20;
-  aTemp.m11 = l.m10 * r.m01 + l.m11 * r.m11 + l.m12 * r.m21;
-  aTemp.m12 = l.m10 * r.m02 + l.m11 * r.m12 + l.m12 * r.m22;
-  aTemp.m20 = l.m20 * r.m00 + l.m21 * r.m10 + l.m22 * r.m20;
-  aTemp.m21 = l.m20 * r.m01 + l.m21 * r.m11 + l.m22 * r.m21;
-  aTemp.m22 = l.m20 * r.m02 + l.m21 * r.m12 + l.m22 * r.m22;
-
-  for (int i = 0; i < 3; i++) {
-    for (int j = 0; j < 3; j++) {
-      m.m[i][j] = aTemp.m[i][j];
-    }
   }
 }
 
@@ -935,17 +803,21 @@ std::string TodReplaceNumberString(const std::string &theText, const std::string
   return aFinalString;
 }
 
-bool TodIsPointInPolygon(const SexyVector2 *thePolygonPoint, int theNumberPolygonPoints,
-                         const SexyVector2 &theCheckPoint) {
+glm::vec2 TodNormalizeVector(const glm::vec2 &theVector) {
+  const float aLength = glm::length(theVector);
+  return aLength > 0.0f ? theVector / aLength : theVector;
+}
+
+bool TodIsPointInPolygon(const glm::vec2 *thePolygonPoint, int theNumberPolygonPoints,
+                         const glm::vec2 &theCheckPoint) {
   TOD_ASSERT(theNumberPolygonPoints >= 3);
 
   for (int i = 0; i < theNumberPolygonPoints; i++) {
-    const SexyVector2 &cur = thePolygonPoint[i];
-    const SexyVector2 &nex = thePolygonPoint[i == theNumberPolygonPoints - 1 ? 0 : i + 1];
+    const glm::vec2 &cur = thePolygonPoint[i];
+    const glm::vec2 &nex = thePolygonPoint[i == theNumberPolygonPoints - 1 ? 0 : i + 1];
 
-    SexyVector2 const u = (nex - cur).Perp();
-    SexyVector2 const v = theCheckPoint - cur;
-    if (u.Dot(v) < 0) {
+    const glm::vec2 aEdge = nex - cur;
+    if (glm::dot(glm::vec2(-aEdge.y, aEdge.x), theCheckPoint - cur) < 0.0f) {
       return false;
     }
   }

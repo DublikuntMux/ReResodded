@@ -54,8 +54,8 @@ ReanimationID PlantHead::AttachPlant(Reanimation &theBody, LawnApp &theApp, cons
   aPlantReanim->PlayReanim(thePlantHead.mIdleTrack, ReanimLoopType::REANIM_LOOP, 0, 15.0f);
   AttachEffect *aAttachEffect = AttachReanim(aTrackInstance->mAttachmentID, aPlantReanim, 0.0f, 0.0f);
   theBody.mFrameBasePose = 0;
-  TodScaleRotateTransformMatrix(aAttachEffect->mOffset, thePlantHead.mOffsetX, thePlantHead.mOffsetY, 0.2f,
-                                -thePlantHead.mScale, thePlantHead.mScale);
+  aAttachEffect->mOffset = TodScaleRotateTransformMatrix(thePlantHead.mOffsetX, thePlantHead.mOffsetY, 0.2f,
+                                                         -thePlantHead.mScale, thePlantHead.mScale);
   return theApp.ReanimationGetID(aPlantReanim);
 }
 
@@ -350,7 +350,7 @@ void SquashHead::UpdateBehavior() {
     ReanimatorTrackInstance *aTrackInstance = aBodyReanim->GetTrackInstanceByName("anim_head1");
     AttachmentDetach(aTrackInstance->mAttachmentID);
     aHeadReanim->OverrideScale(0.75f, 0.75f);
-    aHeadReanim->mOverlayMatrix.m10 = 0.0f;
+    aHeadReanim->mOverlayMatrix[0][1] = 0.0f;
 
     mZombiePhase = ZombiePhase::PHASE_SQUASH_RISING;
     mPhaseCounter = 95;

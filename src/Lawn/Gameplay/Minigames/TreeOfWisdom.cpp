@@ -27,7 +27,6 @@
 #include "SexyAppFramework/Common.hpp"
 #include "SexyAppFramework/EnumUtils.hpp"
 #include "SexyAppFramework/Font.hpp"
-#include "SexyAppFramework/SexyMatrix.hpp"
 #include "SexyAppFramework/WidgetManager.hpp"
 #include "System/Achievements.hpp"
 #include "System/Music.hpp"
@@ -120,8 +119,7 @@ void TreeOfWisdom::DrawBackdrop(Graphics *g) {
     float const aStrWidth = Sexy::FONT_HOUSEOFTERROR16->StringWidth(aSizeStr) * aScale;
     float const aStrHeight = Sexy::FONT_HOUSEOFTERROR16->mAscent * aScale;
 
-    SexyTransform2D aMatrix;
-    TodScaleTransformMatrix(aMatrix, 400.0f - aStrWidth * 0.5f + g->mTransX, 20.0f + aStrHeight * 0.5f + g->mTransY, aScale, aScale);
+    const auto aMatrix = TodScaleTransformMatrix(400.0f - aStrWidth * 0.5f + g->mTransX, 20.0f + aStrHeight * 0.5f + g->mTransY, aScale, aScale);
     TodDrawStringMatrix(g, Sexy::FONT_HOUSEOFTERROR16, aMatrix, aSizeStr, Color(255, 255, 255));
   }
 }

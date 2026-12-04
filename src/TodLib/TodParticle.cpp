@@ -11,6 +11,8 @@
 #include <span>
 #include <vector>
 
+#include <glm/geometric.hpp>
+
 #include "Common/ConstEnums.hpp"
 #include "SexyAppFramework/Common.hpp"
 #include "SexyAppFramework/EnumUtils.hpp"
@@ -517,8 +519,8 @@ void TodParticleEmitter::UpdateParticleField(TodParticle *theParticle,
     break;
   }
   case ParticleFieldType::FIELD_CIRCLE: {
-    SexyVector2 const aToCenter = theParticle->mPosition - mSystemCenter;
-    float const aRadius = aToCenter.Magnitude();
+    glm::vec2 const aToCenter = theParticle->mPosition - mSystemCenter;
+    float const aRadius = glm::length(aToCenter);
     if (aRadius > 0.0f) {
       float const aScale = 0.01f * (x + aRadius * y) / aRadius;
       theParticle->mPosition.x += -aToCenter.y * aScale;
@@ -527,8 +529,8 @@ void TodParticleEmitter::UpdateParticleField(TodParticle *theParticle,
     break;
   }
   case ParticleFieldType::FIELD_AWAY: {
-    SexyVector2 const aToCenter = theParticle->mPosition - mSystemCenter;
-    float const aRadius = aToCenter.Magnitude();
+    glm::vec2 const aToCenter = theParticle->mPosition - mSystemCenter;
+    float const aRadius = glm::length(aToCenter);
     if (aRadius > 0.0f) {
       float const aScale = 0.01f * (x + aRadius * y) / aRadius;
       theParticle->mPosition.x += aToCenter.x * aScale;
@@ -1045,13 +1047,11 @@ void RenderParticle(Graphics *g,
     g->SetColor(anOldColor);
     g->SetDrawMode(anOldDrawMode);
   } else {
-    SexyMatrix3 aTransform{};
-    TodScaleRotateTransformMatrix(aTransform,
-                                  theParams->mPosX,
-                                  theParams->mPosY,
-                                  theParams->mSpinPosition,
-                                  theParams->mParticleScale,
-                                  theParams->mParticleStretch * theParams->mParticleScale);
+    const auto aTransform = TodScaleRotateTransformMatrix(theParams->mPosX,
+                                                          theParams->mPosY,
+                                                          theParams->mSpinPosition,
+                                                          theParams->mParticleScale,
+                                                          theParams->mParticleStretch * theParams->mParticleScale);
     theTriangleGroup->AddTriangle(g, aImage, aTransform, g->mClipRect, theColor, aDrawMode, aSrcRect);
     if (aEmitter->mExtraAdditiveDrawOverride) {
       theTriangleGroup->AddTriangle(

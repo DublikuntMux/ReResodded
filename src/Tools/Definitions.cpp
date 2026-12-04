@@ -290,7 +290,7 @@ void SetXmlValue(FieldValue &theValue, const DefField &theField, const XmlNode &
     if (aSpace == std::string::npos) {
       throw std::runtime_error("Expected x and y coordinates");
     }
-    theValue = Sexy::SexyVector2(ParseFloat(std::string_view(aText).substr(0, aSpace)), ParseFloat(std::string_view(aText).substr(aSpace + 1)));
+    theValue = glm::vec2(ParseFloat(std::string_view(aText).substr(0, aSpace)), ParseFloat(std::string_view(aText).substr(aSpace + 1)));
     break;
   }
   default:
@@ -351,7 +351,7 @@ void AppendXmlField(std::string &theXml, const DefField &theField, const FieldVa
         }
       }
     }
-  } else if (const auto *aVector = std::get_if<Sexy::SexyVector2>(&theValue)) {
+  } else if (const auto *aVector = std::get_if<glm::vec2>(&theValue)) {
     aNode.mText = std::format("{} {}", aVector->x, aVector->y);
   }
   AppendXml(theXml, aNode, theDepth);
@@ -417,7 +417,7 @@ void ReadField(Reader &theReader, const DefField &theField, FieldValue &theValue
     break;
   case DefFieldType::DT_VECTOR2: {
     const auto aCoordinates = theReader.Read<std::array<float, 2>>();
-    theValue = Sexy::SexyVector2(aCoordinates[0], aCoordinates[1]);
+    theValue = glm::vec2(aCoordinates[0], aCoordinates[1]);
     break;
   }
   default:
@@ -633,7 +633,7 @@ Definition::Definition(const DefMap &theMap) : mMap(&theMap) {
       mFields.emplace_back(Scalar<uint32_t>(aBytes));
       break;
     case DefFieldType::DT_VECTOR2:
-      mFields.emplace_back(Sexy::SexyVector2{});
+      mFields.emplace_back(glm::vec2(0.0f));
       break;
     case DefFieldType::DT_STRING:
     case DefFieldType::DT_IMAGE:

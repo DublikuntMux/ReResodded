@@ -11,10 +11,12 @@
 #include <memory>
 #include <span>
 
+#include <glm/mat3x3.hpp>
+#include <glm/vec2.hpp>
+
 #include "SexyAppFramework/Color.hpp"
 #include "SexyAppFramework/Image.hpp"
 #include "SexyAppFramework/Rect.hpp"
-#include "SexyAppFramework/SexyVector.hpp"
 #include "SexyAppFramework/TriVertex.hpp"
 #include "SexyAppFramework/TriangleClipper.hpp"
 #include "TodLib/Attachment.hpp"
@@ -130,8 +132,8 @@ void TodTriangleGroup::DrawGroup(Graphics *g) {
 
 // Returns whether all points are inside of the rectangle or on its border.
 namespace {
-bool ContainsAll(const Rect &theRect, std::span<const SexyVector2> thePoints) {
-  return std::ranges::all_of(thePoints, [&](const SexyVector2 &thePoint) {
+bool ContainsAll(const Rect &theRect, std::span<const glm::vec2> thePoints) {
+  return std::ranges::all_of(thePoints, [&](const glm::vec2 &thePoint) {
     return theRect.mX <= thePoint.x && theRect.mX + theRect.mWidth >= thePoint.x &&
            theRect.mY <= thePoint.y && theRect.mY + theRect.mHeight >= thePoint.y;
   });
@@ -140,7 +142,7 @@ bool ContainsAll(const Rect &theRect, std::span<const SexyVector2> thePoints) {
 
 void TodTriangleGroup::AddTriangle(Graphics *g,
                                    Image *theImage,
-                                   const SexyMatrix3 &theMatrix,
+                                   const glm::mat3 &theMatrix,
                                    const Rect &theClipRect,
                                    const Color &theColor,
                                    int theDrawMode,
@@ -158,18 +160,15 @@ void TodTriangleGroup::AddTriangle(Graphics *g,
 
   float const aHalfW = theSrcRect.mWidth * 0.5f;
   float const aHalfH = theSrcRect.mHeight * 0.5f;
-  float const aCenterX = theMatrix.m02 - 0.5f;
-  float const aCenterY = theMatrix.m12 - 0.5f;
-  float const aAxisXX = theMatrix.m00 * aHalfW;
-  float const aAxisXY = theMatrix.m10 * aHalfW;
-  float const aAxisYX = theMatrix.m01 * aHalfH;
-  float const aAxisYY = theMatrix.m11 * aHalfH;
+  const glm::vec2 aCenter = glm::vec2(theMatrix[2]) - 0.5f;
+  const glm::vec2 aAxisX = glm::vec2(theMatrix[0]) * aHalfW;
+  const glm::vec2 aAxisY = glm::vec2(theMatrix[1]) * aHalfH;
 
-  const std::array<SexyVector2, 4> tp = {
-      SexyVector2(aCenterX - aAxisXX - aAxisYX, aCenterY - aAxisXY - aAxisYY),
-      SexyVector2(aCenterX - aAxisXX + aAxisYX, aCenterY - aAxisXY + aAxisYY),
-      SexyVector2(aCenterX + aAxisXX - aAxisYX, aCenterY + aAxisXY - aAxisYY),
-      SexyVector2(aCenterX + aAxisXX + aAxisYX, aCenterY + aAxisXY + aAxisYY),
+  const std::array<glm::vec2, 4> tp = {
+      aCenter - aAxisX - aAxisY,
+      aCenter - aAxisX + aAxisY,
+      aCenter + aAxisX - aAxisY,
+      aCenter + aAxisX + aAxisY,
   };
 
   TOD_ASSERT(theSrcRect.mX >= 0 && theSrcRect.mWidth >= 0 && theSrcRect.mX + theSrcRect.mWidth <= mImage->mWidth);

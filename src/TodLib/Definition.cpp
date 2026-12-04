@@ -29,7 +29,6 @@
 #include "SexyAppFramework/Font.hpp"
 #include "SexyAppFramework/Image.hpp"
 #include "SexyAppFramework/SexyAppBase.hpp"
-#include "SexyAppFramework/SexyVector.hpp"
 #include "SexyAppFramework/SharedImage.hpp"
 #include "SexyAppFramework/XMLParser.hpp"
 #include "StringCompare.hpp"
@@ -506,12 +505,12 @@ bool DefReadFromCacheString(void *&theReadPtr, const void *theReadEnd, const cha
   return true;
 }
 
-bool DefReadFromCacheVector2(void *&theReadPtr, const void *theReadEnd, SexyVector2 *theVector) {
-  SexyVector2 aValue;
-  if (!DefCacheRead(theReadPtr, theReadEnd, &aValue, sizeof(SexyVector2))) {
+bool DefReadFromCacheVector2(void *&theReadPtr, const void *theReadEnd, glm::vec2 *theVector) {
+  std::array<float, 2> aCoordinates;
+  if (!DefCacheRead(theReadPtr, theReadEnd, aCoordinates.data(), aCoordinates.size() * sizeof(float))) {
     return false;
   }
-  *theVector = aValue;
+  *theVector = {aCoordinates[0], aCoordinates[1]};
   return true;
 }
 
@@ -575,7 +574,7 @@ bool DefMapReadFromCache(void *&theReadPtr, const void *theReadEnd, DefMap const
       aSucceed = DefReadFromCacheString(theReadPtr, theReadEnd, static_cast<const char **>(aDest));
       break;
     case DefFieldType::DT_VECTOR2:
-      aSucceed = DefReadFromCacheVector2(theReadPtr, theReadEnd, static_cast<SexyVector2 *>(aDest));
+      aSucceed = DefReadFromCacheVector2(theReadPtr, theReadEnd, static_cast<glm::vec2 *>(aDest));
       break;
     case DefFieldType::DT_ARRAY:
       aSucceed = DefReadFromCacheArray(theReadPtr, theReadEnd, static_cast<DefinitionArrayDef *>(aDest), static_cast<const DefMap *>(aField->mExtraData));
@@ -813,7 +812,7 @@ bool DefinitionReadEnumField(XMLParser *theXmlParser, int *theValue, const DefSy
   return false;
 }
 
-bool DefinitionReadVector2Field(XMLParser *theXmlParser, SexyVector2 *theValue) {
+bool DefinitionReadVector2Field(XMLParser *theXmlParser, glm::vec2 *theValue) {
   std::string aStringValue;
   if (!DefinitionReadXMLString(theXmlParser, aStringValue)) {
     return false;
@@ -1169,7 +1168,7 @@ bool DefinitionReadField(XMLParser *theXmlParser, DefMap const *theDefMap, void 
         aSuccess = DefinitionReadEnumField(theXmlParser, static_cast<int *>(aVar), static_cast<const DefSymbol *>(aField->mExtraData));
         break;
       case DefFieldType::DT_VECTOR2:
-        aSuccess = DefinitionReadVector2Field(theXmlParser, static_cast<SexyVector2 *>(aVar));
+        aSuccess = DefinitionReadVector2Field(theXmlParser, static_cast<glm::vec2 *>(aVar));
         break;
       case DefFieldType::DT_ARRAY:
         aSuccess = DefinitionReadArrayField(theXmlParser, static_cast<DefinitionArrayDef *>(aVar), aField);
@@ -1276,12 +1275,10 @@ void DefWriteToCacheFloatTrack(DefinitionCompiler *theWritePtr, FloatParameterTr
 }
 
 namespace {
-void DefWriteToCacheVector2(DefinitionCompiler *theWritePtr, SexyVector2 const *theValue) {
-  if (theValue == nullptr) {
-    theWritePtr->Write(SexyVector2(0, 0));
-    return;
-  }
-  theWritePtr->Write(*theValue);
+void DefWriteToCacheVector2(DefinitionCompiler *theWritePtr, glm::vec2 const *theValue) {
+  const glm::vec2 aCoordinates = theValue != nullptr ? *theValue : glm::vec2(0.0f);
+  theWritePtr->Write(aCoordinates.x);
+  theWritePtr->Write(aCoordinates.y);
 }
 } // namespace
 
@@ -1304,7 +1301,7 @@ void DefMapWriteToCache(DefinitionCompiler *theWritePtr, DefMap const *theDefMap
       theWritePtr->Write(*static_cast<uint32_t *>(aSrc));
       break;
     case DefFieldType::DT_VECTOR2:
-      DefWriteToCacheVector2(theWritePtr, static_cast<SexyVector2 *>(aSrc));
+      DefWriteToCacheVector2(theWritePtr, static_cast<glm::vec2 *>(aSrc));
       break;
 
     case DefFieldType::DT_STRING:

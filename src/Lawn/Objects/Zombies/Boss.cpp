@@ -89,11 +89,11 @@ void Boss::DrawBackArm(Graphics *theGraphics, const ZombieDrawPosition &theDrawP
   }
 
   Reanimation *aBodyReanim = mApp->ReanimationGet(mBodyReanimID);
-  aBodyReanim->mOverlayMatrix.m02 += aImageOffsetX;
-  aBodyReanim->mOverlayMatrix.m12 += aImageOffsetY;
+  aBodyReanim->mOverlayMatrix[2][0] += aImageOffsetX;
+  aBodyReanim->mOverlayMatrix[2][1] += aImageOffsetY;
   mRenderer.DrawReanim(*this, theGraphics, theDrawPos, RENDER_GROUP_BOSS_BACK_ARM);
-  aBodyReanim->mOverlayMatrix.m02 -= aImageOffsetX;
-  aBodyReanim->mOverlayMatrix.m12 -= aImageOffsetY;
+  aBodyReanim->mOverlayMatrix[2][0] -= aImageOffsetX;
+  aBodyReanim->mOverlayMatrix[2][1] -= aImageOffsetY;
 }
 
 void Boss::StartRVAttack() {
@@ -367,8 +367,8 @@ void Boss::DestroyIceballInRow(int theRow) {
 
   Reanimation *aFireBallReanim = mApp->ReanimationTryToGet(mFireballReanimID);
   if (aFireBallReanim && !mIsFireBall) {
-    float const aPosX = aFireBallReanim->mOverlayMatrix.m02 + 80.0f;
-    float const aPosY = aFireBallReanim->mOverlayMatrix.m12 + 80.0f;
+    float const aPosX = aFireBallReanim->mOverlayMatrix[2][0] + 80.0f;
+    float const aPosY = aFireBallReanim->mOverlayMatrix[2][1] + 80.0f;
     mApp->AddTodParticle(aPosX, aPosY, 400000, ParticleEffect::PARTICLE_ICEBALL_DEATH);
 
     aFireBallReanim->ReanimationDie();
@@ -380,8 +380,8 @@ void Boss::DestroyIceballInRow(int theRow) {
 void Boss::DestroyFireball() {
   Reanimation *aFireBallReanim = mApp->ReanimationTryToGet(mFireballReanimID);
   if (aFireBallReanim && mIsFireBall) {
-    float const aPosX = aFireBallReanim->mOverlayMatrix.m02 + 80.0f;
-    float const aPosY = aFireBallReanim->mOverlayMatrix.m12 + 40.0f;
+    float const aPosX = aFireBallReanim->mOverlayMatrix[2][0] + 80.0f;
+    float const aPosY = aFireBallReanim->mOverlayMatrix[2][1] + 40.0f;
     for (int i = 0; i < 6; i++) {
       float const aAngle = 2.0f * std::numbers::pi_v<float> * i / 6.0f + std::numbers::pi_v<float> / 2.0f;
       Reanimation *aReanim = mApp->AddReanimation(aPosX + 60.0f * std::sin(aAngle), aPosY + 60.0f * std::cos(aAngle),
@@ -455,10 +455,10 @@ void Boss::UpdateFireball() {
   }
 
   float const aSpeed = aFireballReanim->GetTrackVelocity("_ground");
-  aFireballReanim->mOverlayMatrix.m02 -= aSpeed;
-  float const aPosX = aFireballReanim->mOverlayMatrix.m02;
+  aFireballReanim->mOverlayMatrix[2][0] -= aSpeed;
+  float const aPosX = aFireballReanim->mOverlayMatrix[2][0];
   float const aPosY = mBoard->mGrid.GetPosYBasedOnRow(aPosX + 75.0f, mFireballRow) - 90.0f;
-  aFireballReanim->mOverlayMatrix.m12 = aPosY;
+  aFireballReanim->mOverlayMatrix[2][1] = aPosY;
 
   if (aPosX < -180.0f) {
     aFireballReanim->ReanimationDie();
@@ -748,8 +748,8 @@ void Boss::SetupReanim() {
   ReanimatorTrackInstance *aTrackInstance = aBodyReanim->GetTrackInstanceByName("Boss_head2");
   AttachEffect *aAttachEffect = AttachReanim(aTrackInstance->mAttachmentID, aHeadReanim, 28.0f, -84.0f);
   aBodyReanim->mFrameBasePose = 0;
-  aAttachEffect->mOffset.m00 = 1.2f;
-  aAttachEffect->mOffset.m11 = 1.2f;
+  aAttachEffect->mOffset[0][0] = 1.2f;
+  aAttachEffect->mOffset[1][1] = 1.2f;
   aAttachEffect->mDontDrawIfParentHidden = true;
 }
 

@@ -20,6 +20,7 @@
 #include <vector>
 
 #include <glad/glad.h>
+#include <glm/vec2.hpp>
 #include <imgui.h>
 #include <imgui_stdlib.h>
 
@@ -205,13 +206,13 @@ public:
     aDraw->AddRect(mMin, aMax, IM_COL32(100, 112, 130, 180));
   }
 
-  Sexy::SexyVector2 Mouse() const {
+  glm::vec2 Mouse() const {
     const auto aMouse = ImGui::GetIO().MousePos;
     return {(aMouse.x - mMin.x) * mTarget->mWidth / mSize.x - mCenter.x,
             (aMouse.y - mMin.y) * mTarget->mHeight / mSize.y - mCenter.y};
   }
 
-  ImVec2 Screen(Sexy::SexyVector2 thePoint) const {
+  ImVec2 Screen(glm::vec2 thePoint) const {
     return {mMin.x + (thePoint.x + mCenter.x) * mSize.x / mTarget->mWidth,
             mMin.y + (thePoint.y + mCenter.y) * mSize.y / mTarget->mHeight};
   }
@@ -645,7 +646,7 @@ public:
   ParticleSimulation(const ParticleSimulation &) = delete;
   ParticleSimulation &operator=(const ParticleSimulation &) = delete;
 
-  Sexy::SexyVector2 mOrigin;
+  glm::vec2 mOrigin{0.0f};
   int mAge = 0;
 
   void Clear() {
@@ -694,7 +695,7 @@ public:
     }
   }
 
-  void Move(Sexy::SexyVector2 thePoint) {
+  void Move(glm::vec2 thePoint) {
     mOrigin = thePoint;
     if (mSystem) {
       mSystem->SystemMove(thePoint.x, thePoint.y);
@@ -976,7 +977,7 @@ struct TrailEditor {
     mDirty = false;
   }
 
-  Sexy::SexyVector2 Position() const {
+  glm::vec2 Position() const {
     const auto aPhase = mTime * mSpeed * 2 * std::numbers::pi_v<float>;
     switch (mMotion) {
     case 2:

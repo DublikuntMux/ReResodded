@@ -13,6 +13,8 @@
 #include <string>
 #include <vector>
 
+#include <glm/matrix.hpp>
+
 #include "Common/ConstEnums.hpp"
 #include "LawnApp.hpp"
 #include "SexyAppFramework/Color.hpp"
@@ -335,9 +337,7 @@ void ReanimationFreeDefinition(ReanimatorDefinition *theDefinition) {
   DefinitionFreeMap(&REANIMATOR_DEF_MAP, theDefinition);
 }
 
-Reanimation::Reanimation() {
-  mOverlayMatrix.LoadIdentity();
-}
+Reanimation::Reanimation() = default;
 
 Reanimation::~Reanimation() {
   ReanimationDie();
@@ -473,7 +473,7 @@ void Reanimation::Update() {
     }
 
     if (aTrack->mAttachmentID != AttachmentID::ATTACHMENTID_NULL) {
-      SexyTransform2D aOverlayMatrix;
+      glm::mat3 aOverlayMatrix;
       GetAttachmentOverlayMatrix(aTrackIndex, aOverlayMatrix);
       AttachmentUpdateAndSetMatrix(aTrack->mAttachmentID, aOverlayMatrix);
     }
@@ -570,38 +570,26 @@ void Reanimation::GetTransformAtTime(int theTrackIndex,
   }
 }
 
-void Reanimation::MatrixFromTransform(const ReanimatorTransform &theTransform, SexyMatrix3 &theMatrix) {
+glm::mat3 Reanimation::MatrixFromTransform(const ReanimatorTransform &theTransform) {
   if (theTransform.mSkewX == 0.0f && theTransform.mSkewY == 0.0f) {
-    theMatrix.m00 = theTransform.mScaleX;
-    theMatrix.m10 = 0.0f;
-    theMatrix.m01 = 0.0f;
-    theMatrix.m11 = theTransform.mScaleY;
-  } else if (theTransform.mSkewX == theTransform.mSkewY) {
-    float const aSkew = -DegreesToRadians(theTransform.mSkewX);
-    float const aCos = cosf(aSkew);
-    float const aSin = sinf(aSkew);
-    theMatrix.m00 = aCos * theTransform.mScaleX;
-    theMatrix.m10 = -aSin * theTransform.mScaleX;
-    theMatrix.m01 = aSin * theTransform.mScaleY;
-    theMatrix.m11 = aCos * theTransform.mScaleY;
-  } else {
-    float const aSkewX = -DegreesToRadians(theTransform.mSkewX);
-    float const aSkewY = -DegreesToRadians(theTransform.mSkewY);
-    theMatrix.m00 = cosf(aSkewX) * theTransform.mScaleX;
-    theMatrix.m10 = -sinf(aSkewX) * theTransform.mScaleX;
-    theMatrix.m01 = sinf(aSkewY) * theTransform.mScaleY;
-    theMatrix.m11 = cosf(aSkewY) * theTransform.mScaleY;
+    return TodScaleTransformMatrix(theTransform.mTransX, theTransform.mTransY, theTransform.mScaleX, theTransform.mScaleY);
   }
-  theMatrix.m20 = 0.0f;
-  theMatrix.m21 = 0.0f;
-  theMatrix.m02 = theTransform.mTransX;
-  theMatrix.m12 = theTransform.mTransY;
-  theMatrix.m22 = 1.0f;
+
+  const float aSkewX = -DegreesToRadians(theTransform.mSkewX);
+  if (theTransform.mSkewX == theTransform.mSkewY) {
+    return TodScaleRotateTransformMatrix(theTransform.mTransX, theTransform.mTransY, aSkewX,
+                                         theTransform.mScaleX, theTransform.mScaleY);
+  }
+
+  const float aSkewY = -DegreesToRadians(theTransform.mSkewY);
+  return {{std::cos(aSkewX) * theTransform.mScaleX, -std::sin(aSkewX) * theTransform.mScaleX, 0.0f},
+          {std::sin(aSkewY) * theTransform.mScaleY, std::cos(aSkewY) * theTransform.mScaleY, 0.0f},
+          {theTransform.mTransX, theTransform.mTransY, 1.0f}};
 }
 
 void Reanimation::ReanimBltMatrix(Graphics *g,
                                   Image *theImage,
-                                  SexyMatrix3 &theTransform,
+                                  glm::mat3 &theTransform,
                                   const Rect &theClipRect,
                                   const Color &theColor,
                                   int theDrawMode,
@@ -680,13 +668,12 @@ bool Reanimation::DrawTrackWithFrameTime(Graphics *g,
   }
 
   const bool aHasText = aTransform.mFont != nullptr && *aTransform.mText != '\0';
-  SexyMatrix3 &aMatrix = aDraw.mMatrix;
-  aMatrix.LoadIdentity();
+  glm::mat3 &aMatrix = aDraw.mMatrix;
   if (aImage != nullptr) {
-    SexyMatrix3Translation(aMatrix, aImage->GetCelWidth() * 0.5f, aImage->GetCelHeight() * 0.5f);
+    aMatrix[2] = {aImage->GetCelWidth() * 0.5f, aImage->GetCelHeight() * 0.5f, 1.0f};
   } else if (aHasText) {
     const std::string aText = TodStringTranslate(aTransform.mText);
-    SexyMatrix3Translation(aMatrix, -aTransform.mFont->StringWidth(aText) * 0.5f, aTransform.mFont->mAscent);
+    aMatrix[2] = {-aTransform.mFont->StringWidth(aText) * 0.5f, static_cast<float>(aTransform.mFont->mAscent), 1.0f};
   } else if (CompareNoCase(mDefinition->mTracks[theTrackIndex].mName, "fullscreen") != 0) {
     return false;
   }
@@ -695,13 +682,8 @@ bool Reanimation::DrawTrackWithFrameTime(Graphics *g,
     theTriangleGroup->DrawGroup(g);
   }
 
-  SexyMatrix3 aTransformMatrix{};
-  MatrixFromTransform(aTransform, aTransformMatrix);
-  SexyMatrix3Multiply(aMatrix, aTransformMatrix, aMatrix);
-  SexyMatrix3Multiply(aMatrix, mOverlayMatrix, aMatrix);
-  SexyMatrix3Translation(aMatrix,
-                         aTrackInstance->mShakeX + g->mTransX - 0.5f,
-                         aTrackInstance->mShakeY + g->mTransY - 0.5f);
+  aMatrix = mOverlayMatrix * (MatrixFromTransform(aTransform) * aMatrix);
+  aMatrix[2] += glm::vec3(aTrackInstance->mShakeX + g->mTransX - 0.5f, aTrackInstance->mShakeY + g->mTransY - 0.5f, 0.0f);
 
   if (aAtlasImage != nullptr) {
     DrawAtlasTrack(g, aDraw, theTriangleGroup, *aAtlasImage, theAtlasImage, theAtlasWhiteImage);
@@ -770,10 +752,10 @@ Image *Reanimation::GetCurrentTrackImage(const char *theTrackName) {
   return aTransform.mImage;
 }
 
-void Reanimation::GetTrackMatrix(int theTrackIndex, SexyTransform2D &theMatrix) {
+void Reanimation::GetTrackMatrix(int theTrackIndex, glm::mat3 &theMatrix) {
   if (mDefinition == nullptr || mTrackInstances.empty() ||
       theTrackIndex < 0 || theTrackIndex >= mDefinition->mTrackCount) {
-    theMatrix.LoadIdentity();
+    theMatrix = glm::mat3(1.0f);
     return;
   }
   ReanimatorTrackInstance const *aTrackInstance = &mTrackInstances[theTrackIndex];
@@ -782,20 +764,17 @@ void Reanimation::GetTrackMatrix(int theTrackIndex, SexyTransform2D &theMatrix) 
   int const aImageFrame = FloatRoundToInt(aTransform.mFrame);
   const Image *aImage = aTransform.mImage;
 
-  theMatrix.LoadIdentity();
+  theMatrix = glm::mat3(1.0f);
   if (aImage != nullptr && aImageFrame >= 0) {
     int const aCelWidth = aImage->GetCelWidth();
     int const aCelHeight = aImage->GetCelHeight();
-    SexyMatrix3Translation(theMatrix, aCelWidth * 0.5f, aCelHeight * 0.5f);
+    theMatrix[2] = {aCelWidth * 0.5f, aCelHeight * 0.5f, 1.0f};
   } else if (aTransform.mFont != nullptr && *aTransform.mText != '\0') {
-    SexyMatrix3Translation(theMatrix, 0.0f, aTransform.mFont->mAscent);
+    theMatrix[2] = {0.0f, static_cast<float>(aTransform.mFont->mAscent), 1.0f};
   }
 
-  SexyTransform2D aTransformMatrix;
-  MatrixFromTransform(aTransform, aTransformMatrix);
-  SexyMatrix3Multiply(theMatrix, aTransformMatrix, theMatrix);
-  SexyMatrix3Multiply(theMatrix, mOverlayMatrix, theMatrix);
-  SexyMatrix3Translation(theMatrix, aTrackInstance->mShakeX - 0.5f, aTrackInstance->mShakeY - 0.5f);
+  theMatrix = mOverlayMatrix * (MatrixFromTransform(aTransform) * theMatrix);
+  theMatrix[2] += glm::vec3(aTrackInstance->mShakeX - 0.5f, aTrackInstance->mShakeY - 0.5f, 0.0f);
 }
 
 void Reanimation::GetFrameTime(ReanimatorFrameTime *theFrameTime) const {
@@ -919,9 +898,9 @@ void Reanimation::SetBasePoseFromAnim(const char *theTrackName) {
   mFrameBasePose = aFrameStart;
 }
 
-void Reanimation::GetTrackBasePoseMatrix(int theTrackIndex, SexyTransform2D &theBasePosMatrix) {
+void Reanimation::GetTrackBasePoseMatrix(int theTrackIndex, glm::mat3 &theBasePosMatrix) {
   if (mFrameBasePose == NO_BASE_POSE) {
-    theBasePosMatrix.LoadIdentity();
+    theBasePosMatrix = glm::mat3(1.0f);
     return;
   }
 
@@ -932,7 +911,7 @@ void Reanimation::GetTrackBasePoseMatrix(int theTrackIndex, SexyTransform2D &the
   ReanimatorFrameTime aStartTime = {0.0f, aBasePos, aNextPos};
   ReanimatorTransform aTransformStart;
   GetTransformAtTime(theTrackIndex, &aTransformStart, &aStartTime);
-  MatrixFromTransform(aTransformStart, theBasePosMatrix);
+  theBasePosMatrix = MatrixFromTransform(aTransformStart);
 }
 
 AttachEffect *Reanimation::AttachParticleToTrack(const char *theTrackName,
@@ -941,24 +920,20 @@ AttachEffect *Reanimation::AttachParticleToTrack(const char *theTrackName,
                                                  float thePosY) {
   int const aTrackIndex = FindTrackIndex(theTrackName);
   ReanimatorTrackInstance *aTrackInstance = &mTrackInstances[aTrackIndex];
-  SexyTransform2D aBasePoseMatrix;
+  glm::mat3 aBasePoseMatrix;
   GetTrackBasePoseMatrix(aTrackIndex, aBasePoseMatrix);
-  SexyVector2 const aPosition = aBasePoseMatrix * SexyVector2(thePosX, thePosY);
+  glm::vec2 const aPosition(aBasePoseMatrix * glm::vec3(thePosX, thePosY, 1.0f));
   return AttachParticle(aTrackInstance->mAttachmentID, theParticleSystem, aPosition.x, aPosition.y);
 }
 
-void Reanimation::GetAttachmentOverlayMatrix(int theTrackIndex, SexyTransform2D &theOverlayMatrix) {
+void Reanimation::GetAttachmentOverlayMatrix(int theTrackIndex, glm::mat3 &theOverlayMatrix) {
   ReanimatorTransform aTransform;
   GetCurrentTransform(theTrackIndex, &aTransform);
-  SexyTransform2D aTransformMatrix;
-  MatrixFromTransform(aTransform, aTransformMatrix);
-  SexyMatrix3Multiply(aTransformMatrix, mOverlayMatrix, aTransformMatrix);
+  const glm::mat3 aTransformMatrix = mOverlayMatrix * MatrixFromTransform(aTransform);
 
-  SexyTransform2D aBasePoseMatrix;
+  glm::mat3 aBasePoseMatrix;
   GetTrackBasePoseMatrix(theTrackIndex, aBasePoseMatrix);
-  SexyTransform2D aBasePoseMatrixInv;
-  SexyMatrix3Inverse(aBasePoseMatrix, aBasePoseMatrixInv);
-  theOverlayMatrix = aTransformMatrix * aBasePoseMatrixInv;
+  theOverlayMatrix = aTransformMatrix * glm::inverse(aBasePoseMatrix);
 }
 
 void Reanimation::GetFramesForLayer(const char *theTrackName, int &theFrameStart, int &theFrameCount) const {
@@ -1043,13 +1018,13 @@ void Reanimation::SetShakeOverride(const char *theTrackName, float theShakeAmoun
 }
 
 void Reanimation::SetPosition(float theX, float theY) {
-  mOverlayMatrix.m02 = theX;
-  mOverlayMatrix.m12 = theY;
+  mOverlayMatrix[2][0] = theX;
+  mOverlayMatrix[2][1] = theY;
 }
 
 void Reanimation::OverrideScale(float theScaleX, float theScaleY) {
-  mOverlayMatrix.m00 = theScaleX;
-  mOverlayMatrix.m11 = theScaleY;
+  mOverlayMatrix[0][0] = theScaleX;
+  mOverlayMatrix[1][1] = theScaleY;
 }
 
 Image *Reanimation::GetImageOverride(const char *theTrackName) {
@@ -1374,7 +1349,7 @@ void Reanimation::AttacherSynchWalkSpeed(int theTrackIndex, Reanimation *theAtta
         aTransformGuyCurrent.mTransX - aTransformGuyStart.mTransX;
     float const aGuyExpectedDistance =
         aGuyDistance * theAttachReanim->mAnimTime;
-    aAttachEffect->mOffset.m02 =
+    aAttachEffect->mOffset[2][0] =
         aGuyExpectedDistance - aGuyCurrentDistance;
   }
   theAttachReanim->mAnimRate =

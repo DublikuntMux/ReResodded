@@ -9,6 +9,8 @@
 #include <optional>
 #include <utility>
 
+#include <glm/vec2.hpp>
+
 #include "Common/ConstEnums.hpp"
 #include "Common/GameConstants.hpp"
 #include "Common/Resources.hpp"
@@ -23,8 +25,6 @@
 #include "SexyAppFramework/Color.hpp"
 #include "SexyAppFramework/Common.hpp"
 #include "SexyAppFramework/Rect.hpp"
-#include "SexyAppFramework/SexyMatrix.hpp"
-#include "SexyAppFramework/SexyVector.hpp"
 #include "TodLib/Attachment.hpp"
 #include "TodLib/EffectSystem.hpp"
 #include "TodLib/Reanimator.hpp"
@@ -382,14 +382,13 @@ void Projectile::UpdateNormalMotion() {
     Zombie *aZombie = mBoard->ZombieTryToGet(mTargetZombieID);
     if (aZombie && aZombie->EffectedByDamage(mDamageRangeFlags)) {
       Rect const aZombieRect = aZombie->GetZombieRect();
-      SexyVector2 const aTargetCenter(aZombie->ZombieTargetLeadX(0.0f), static_cast<float>(aZombieRect.mY + aZombieRect.mHeight / 2));
-      SexyVector2 const aProjectileCenter(mPosX + static_cast<float>(mWidth / 2), mPosY + static_cast<float>(mHeight / 2));
-      SexyVector2 const aToTarget = (aTargetCenter - aProjectileCenter).Normalize();
-      SexyVector2 aMotion(mVelX, mVelY);
+      glm::vec2 const aTargetCenter(aZombie->ZombieTargetLeadX(0.0f), static_cast<float>(aZombieRect.mY + aZombieRect.mHeight / 2));
+      glm::vec2 const aProjectileCenter(mPosX + static_cast<float>(mWidth / 2), mPosY + static_cast<float>(mHeight / 2));
+      glm::vec2 const aToTarget = TodNormalizeVector(aTargetCenter - aProjectileCenter);
+      glm::vec2 aMotion(mVelX, mVelY);
 
       aMotion += aToTarget * (0.001f * mProjectileAge);
-      aMotion = aMotion.Normalize();
-      aMotion *= 2.0f;
+      aMotion = TodNormalizeVector(aMotion) * 2.0f;
 
       mVelX = aMotion.x;
       mVelY = aMotion.y;
@@ -579,9 +578,8 @@ void Projectile::Draw(Graphics *g) {
     } else {
       float const aOffsetX = mPosX + aCelWidth * 0.5f;
       float const aOffsetY = mPosZ + mPosY + aCelHeight * 0.5f;
-      SexyTransform2D aTransform;
-      TodScaleRotateTransformMatrix(aTransform, aOffsetX + mBoard->mX - mApp->mScreenBounds.mX, aOffsetY + mBoard->mY, mRotation, aScale,
-                                    aScale);
+      const auto aTransform = TodScaleRotateTransformMatrix(aOffsetX + mBoard->mX - mApp->mScreenBounds.mX, aOffsetY + mBoard->mY, mRotation, aScale,
+                                                            aScale);
       TodBltMatrix(g, aImage, aTransform, g->mClipRect, Color::WHITE, g->mDrawMode, aSrcRect);
     }
   }

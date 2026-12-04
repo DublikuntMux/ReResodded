@@ -5,10 +5,11 @@
 #include <span>
 #include <vector>
 
+#include <glm/vec2.hpp>
+
 #include "Common/ConstEnums.hpp"
 #include "SexyAppFramework/Color.hpp"
 #include "SexyAppFramework/EnumUtils.hpp"
-#include "SexyAppFramework/SexyVector.hpp"
 #include "TodLib/DataArray.hpp"
 #include "TodLib/TodCommon.hpp"
 class SaveContext;
@@ -250,8 +251,8 @@ public:
   float mParticleTimeValue = 0.0f;
   float mParticleLastTimeValue = 0.0f;
   float mAnimationTimeValue = 0.0f;
-  Sexy::SexyVector2 mVelocity;
-  Sexy::SexyVector2 mPosition;
+  glm::vec2 mVelocity{0.0f};
+  glm::vec2 mPosition{0.0f};
   int mImageFrame = 0;
   float mSpinPosition = 0.0f;
   float mSpinVelocity = 0.0f;
@@ -271,7 +272,7 @@ public:
   TodParticleSystem *mParticleSystem = nullptr;
   std::list<ParticleID> mParticleList;
   float mSpawnAccum = 0.0f;
-  Sexy::SexyVector2 mSystemCenter;
+  glm::vec2 mSystemCenter{0.0f};
   int mParticlesSpawned = 0;
   int mSystemAge = -1;
   int mSystemDuration = 0;
