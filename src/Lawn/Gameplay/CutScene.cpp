@@ -139,15 +139,15 @@ void CutScene::PlaceAZombie(ZombieType theZombieType, int theGridX, int theGridY
     aZombie->mPosY -= 10.0f;
     aZombie->mPosX -= 30.0f;
   } else if (mApp->IsLittleTroubleLevel()) {
-    aZombie->mPosY += Rand(50) - 25; // RandRangeInt(-25, 24);
-    aZombie->mPosX += Rand(50) - 25; // RandRangeInt(-25, 24);
+    aZombie->mPosY += RandRangeInt(-25, 24);
+    aZombie->mPosX += RandRangeInt(-25, 24);
   } else if (Is2x2Zombie(theZombieType)) {
-    aZombie->mPosX += Rand(15) - 20; // RandRangeInt(-20, -6);
+    aZombie->mPosX += RandRangeInt(-20, -6);
   } else if (theGridY == 4 && (mApp->CanShowAlmanac() || mApp->CanShowStore())) {
-    aZombie->mPosX += Rand(15); // RandRangeInt(0, 14);
+    aZombie->mPosX += RandRangeInt(0, 14);
   } else {
-    aZombie->mPosY += Rand(15); // RandRangeInt(0, 14);
-    aZombie->mPosX += Rand(15); // RandRangeInt(0, 14);
+    aZombie->mPosY += RandRangeInt(0, 14);
+    aZombie->mPosX += RandRangeInt(0, 14);
   }
   aZombie->mRenderOrder =
       Board::MakeRenderOrder(RenderLayer::RENDER_LAYER_LAWN, 0, (theGridX % 2) * 2 + theGridY * 4);
@@ -440,7 +440,7 @@ void CutScene::PlaceStreetZombies() {
     aZombieTypeCount[ZombieType::Of<Zombies::DuckyTube>()] = 1;
   }
 
-  std::array<std::array<bool, 5>, 5> aZombieGrid = {false};
+  std::array<std::array<bool, 5>, 5> aZombieGrid = {{{false}}};
   int aPreviewCapacity = 10;
   if (mApp->IsLittleTroubleLevel()) {
     aPreviewCapacity = 15;

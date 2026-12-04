@@ -13,6 +13,7 @@
 #include "Objects/CoinType.hpp"
 #include "Objects/PlantType.hpp"
 #include "Objects/ZombieType.hpp"
+#include "Objects/Zombies/Swimmers.hpp"
 
 namespace {
 using namespace Sexy;
@@ -196,8 +197,8 @@ constexpr auto ADVENTURE_LEVELS = std::to_array<AdventureLevel>({
     // Level 2-9
     {
         .mBackground = BackgroundType::BACKGROUND_2_NIGHT,
-        .mNumWaves = 20,
-        .mZombies = ZOMBIES<Normal, Conehead, ScreenDoor, Dancer>,
+        .mNumWaves = 30,
+        .mZombies = ZOMBIES<Normal, Conehead, ScreenDoor, Football, Dancer>,
         .mGraves = LEVEL_17_GRAVES,
         .mAward = ZombieNote{"DelayLoad_Background2", "DelayLoad_ZombieNote2", &IMAGE_BACKGROUND2, &IMAGE_ZOMBIE_NOTE2, 133, 127},
     },
@@ -239,7 +240,7 @@ constexpr auto ADVENTURE_LEVELS = std::to_array<AdventureLevel>({
     {
         .mBackground = BackgroundType::BACKGROUND_3_POOL,
         .mNumWaves = 30,
-        .mZombies = ZOMBIES<Normal, Conehead, PoleVaulter, Buckethead, Newspaper, Snorkel>,
+        .mZombies = ZOMBIES<Normal, Conehead, PoleVaulter, Buckethead, Newspaper, Dancer, Snorkel>,
         .mAmbush = {.mCount = 3, .mPoints = 5},
         .mAward = FoundItem{CoinType::Of<Coins::CarKeys>(), "[FOUND_KEYS]", "[KEYS]", "[KEYS_DESCRIPTION]", &IMAGE_CARKEYS, 160, &SOUND_TAP2},
     },
@@ -263,7 +264,7 @@ constexpr auto ADVENTURE_LEVELS = std::to_array<AdventureLevel>({
     {
         .mBackground = BackgroundType::BACKGROUND_3_POOL,
         .mNumWaves = 30,
-        .mZombies = ZOMBIES<Normal, Conehead, Buckethead, Snorkel, Zamboni, Bobsled>,
+        .mZombies = ZOMBIES<Normal, Conehead, Buckethead, ScreenDoor, Snorkel, Zamboni, Bobsled>,
         .mAward = SeedType::Of<Plants::Torchwood>(),
     },
     // Level 3-8
@@ -278,7 +279,7 @@ constexpr auto ADVENTURE_LEVELS = std::to_array<AdventureLevel>({
     {
         .mBackground = BackgroundType::BACKGROUND_3_POOL,
         .mNumWaves = 30,
-        .mZombies = ZOMBIES<Normal, Conehead, PoleVaulter, Buckethead, Zamboni, Bobsled, DolphinRider>,
+        .mZombies = ZOMBIES<Normal, Conehead, PoleVaulter, Buckethead, Snorkel, Zamboni, Bobsled, DolphinRider>,
         .mAward = ZombieNote{"DelayLoad_Background1", "DelayLoad_ZombieNote3", &IMAGE_BACKGROUND1, &IMAGE_ZOMBIE_NOTE3, 120, 117},
     },
     // Level 3-10
@@ -302,7 +303,7 @@ constexpr auto ADVENTURE_LEVELS = std::to_array<AdventureLevel>({
     {
         .mBackground = BackgroundType::BACKGROUND_4_FOG,
         .mNumWaves = 20,
-        .mZombies = ZOMBIES<Normal, Conehead, Football, JackInTheBox>,
+        .mZombies = ZOMBIES<Normal, Conehead, PoleVaulter, Football, JackInTheBox>,
         .mAmbush = {.mCount = 2, .mPoints = 3},
         .mAward = SeedType::Of<Plants::Cactus>(),
     },
@@ -319,7 +320,7 @@ constexpr auto ADVENTURE_LEVELS = std::to_array<AdventureLevel>({
     {
         .mBackground = BackgroundType::BACKGROUND_4_FOG,
         .mNumWaves = 20,
-        .mZombies = ZOMBIES<Normal, Conehead, DolphinRider, Balloon>,
+        .mZombies = ZOMBIES<Normal, Conehead, Buckethead, DolphinRider, Balloon>,
         .mAmbush = {.mCount = 3, .mPoints = 5},
         .mAward = FoundItem{CoinType::Of<Coins::Taco>(), "[FOUND_TACO]", "[TACO]", "[TACO_DESCRIPTION]", &IMAGE_TACO, 160, &SOUND_TAP2},
     },
@@ -343,7 +344,7 @@ constexpr auto ADVENTURE_LEVELS = std::to_array<AdventureLevel>({
     {
         .mBackground = BackgroundType::BACKGROUND_4_FOG,
         .mNumWaves = 20,
-        .mZombies = ZOMBIES<Normal, Conehead, Buckethead, JackInTheBox, Digger>,
+        .mZombies = ZOMBIES<Normal, Conehead, Buckethead, JackInTheBox, Snorkel, Digger>,
         .mLeftFogColumn = 4,
         .mAward = SeedType::Of<Plants::Pumpkin>(),
     },
@@ -359,8 +360,8 @@ constexpr auto ADVENTURE_LEVELS = std::to_array<AdventureLevel>({
     // Level 4-9
     {
         .mBackground = BackgroundType::BACKGROUND_4_FOG,
-        .mNumWaves = 20,
-        .mZombies = ZOMBIES<Normal, Conehead, Buckethead, Balloon, Pogo>,
+        .mNumWaves = 30,
+        .mZombies = ZOMBIES<Normal, Conehead, Buckethead, JackInTheBox, Balloon, Digger, Pogo>,
         .mLeftFogColumn = 4,
         .mAward = ZombieNote{"DelayLoad_Background2", "DelayLoad_ZombieNote4", &IMAGE_BACKGROUND2, &IMAGE_ZOMBIE_NOTE4, 102, 117},
     },

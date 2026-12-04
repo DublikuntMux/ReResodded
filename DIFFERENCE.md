@@ -5,7 +5,6 @@
 ### QOL
 
 - **Key binding** added for palnts from 1 to 9 and 0. Plants are selected by pressing the corresponding key. Showel is bound to S.
-- **Statistic tracking** added in main menu when pressing mail.
 
 ### Zombie waves
 
@@ -15,19 +14,6 @@
 - **Giga-Gargantuar** has a spawn weight of 1,000 on regular waves and 6,000 on flag waves.
 
 ## Plant
-
-### Sun costs
-
-| Plant | New cost |
-| --- | ---: |
-| Threepeater | 300 |
-| Fume-shroom | 125 |
-| Ice-shroom | 100 |
-| Squash | 75 |
-| Doom-shroom | 325 |
-| Umbrella Leaf | 150 |
-| Gloom-shroom | 350 |
-| Cob Cannon | 900 |
 
 ### Behavior
 

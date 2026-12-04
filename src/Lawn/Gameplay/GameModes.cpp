@@ -269,14 +269,14 @@ constexpr auto SHOVEL_CONVEYOR = std::to_array<ConveyorSeed>({
 });
 
 constexpr auto WALLNUT_BOWLING_2_CONVEYOR = std::to_array<ConveyorSeed>({
-    {SeedType::Of<Plants::Wallnut>(), 85},
-    {SeedType::Of<Plants::ExplodeONut>(), 15},
-    {SeedType::Of<Plants::GiantWallnut>(), 15},
+    {SeedType::Of<Plants::Wallnut>(), 64},
+    {SeedType::Of<Plants::ExplodeONut>(), 18},
+    {SeedType::Of<Plants::GiantWallnut>(), 18},
 });
 
 constexpr auto WALLNUT_BOWLING_CONVEYOR = std::to_array<ConveyorSeed>({
-    {SeedType::Of<Plants::Wallnut>(), 85},
-    {SeedType::Of<Plants::ExplodeONut>(), 15},
+    {SeedType::Of<Plants::Wallnut>(), 70},
+    {SeedType::Of<Plants::ExplodeONut>(), 30},
 });
 
 constexpr auto LITTLE_TROUBLE_CONVEYOR = std::to_array<ConveyorSeed>({
