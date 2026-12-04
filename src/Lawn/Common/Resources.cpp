@@ -1103,7 +1103,6 @@ bool Sexy::ExtractDelayLoadZombiquariumResources(ResourceManager *theManager) {
 // Init Resources
 Image *Sexy::IMAGE_BLANK;
 Image *Sexy::IMAGE_POPCAP_LOGO;
-Image *Sexy::IMAGE_PARTNER_LOGO;
 
 bool Sexy::ExtractInitResources(ResourceManager *theManager) {
   gNeedRecalcVariableToIdMap = true;
@@ -1112,7 +1111,6 @@ bool Sexy::ExtractInitResources(ResourceManager *theManager) {
   try {
     IMAGE_BLANK = aMgr.GetImageThrow("IMAGE_BLANK");
     IMAGE_POPCAP_LOGO = aMgr.GetImageThrow("IMAGE_POPCAP_LOGO");
-    IMAGE_PARTNER_LOGO = aMgr.GetImageThrow("IMAGE_PARTNER_LOGO");
   } catch (ResourceManagerException &) {
     return false;
   }
@@ -2642,7 +2640,6 @@ constexpr auto RESOURCES = std::to_array<ResourceEntry>({
     {"IMAGE_WAVESIDE", &IMAGE_WAVESIDE},
     {"IMAGE_BLANK", &IMAGE_BLANK},
     {"IMAGE_POPCAP_LOGO", &IMAGE_POPCAP_LOGO},
-    {"IMAGE_PARTNER_LOGO", &IMAGE_PARTNER_LOGO},
     {"IMAGE_TITLESCREEN", &IMAGE_TITLESCREEN},
     {"IMAGE_LOADBAR_DIRT", &IMAGE_LOADBAR_DIRT},
     {"IMAGE_LOADBAR_GRASS", &IMAGE_LOADBAR_GRASS},

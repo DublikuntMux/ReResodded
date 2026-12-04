@@ -5,6 +5,7 @@
 #include <format>
 #include <fstream>
 #include <iterator>
+#include <print>
 #include <string>
 #include <string_view>
 
@@ -199,6 +200,8 @@ void SEHCatcher::DoHandleDebugEvent(LPEXCEPTION_POINTERS theException) {
 
   if (gShowUI) {
     ShowErrorDialog(anErrorTitle, aDebugDump);
+  } else {
+    std::println(stderr, "[SexyAppFramework] - FATAL ERROR:\n{}", aDebugDump);
   }
 }
 #endif
@@ -235,13 +238,19 @@ void SEHCatcher::WriteToFile(const std::string &theErrorText) {
 }
 
 void SEHCatcher::ShowErrorDialog(const std::string &theErrorTitle, const std::string &theErrorText) {
+  if (!theErrorTitle.empty()) {
+    std::println(stderr, "[SexyAppFramework] - FATAL ERROR ({}):\n{}", theErrorTitle, theErrorText);
+  } else {
+    std::println(stderr, "[SexyAppFramework] - FATAL ERROR:\n{}", theErrorText);
+  }
+
   gExiting = false;
   gErrorTitle = theErrorTitle;
   gErrorText = theErrorText;
   // ImGui based Crash Handler from PopLib
   ImGuiContext *aPrevCtx = ImGui::GetCurrentContext();
   SDL_Init(SDL_INIT_VIDEO);
-  SDL_Window *aWindow = SDL_CreateWindow("Fatal Error!", 600, 400, 0);
+  SDL_Window *aWindow = SDL_CreateWindow("Fatal Error", 600, 400, 0);
   SDL_Renderer *aRenderer = SDL_CreateRenderer(aWindow, nullptr);
 
   IMGUI_CHECKVERSION();

@@ -436,7 +436,6 @@ extern Image *IMAGE_WAVESIDE;
 bool ExtractInitResources(ResourceManager *theManager);
 extern Image *IMAGE_BLANK;
 extern Image *IMAGE_POPCAP_LOGO;
-extern Image *IMAGE_PARTNER_LOGO;
 
 // LoaderBar Resources
 bool ExtractLoaderBarResources(ResourceManager *theManager);
@@ -1350,7 +1349,6 @@ enum class ResourceId : int {
   IMAGE_WAVESIDE_ID,
   IMAGE_BLANK_ID,
   IMAGE_POPCAP_LOGO_ID,
-  IMAGE_PARTNER_LOGO_ID,
   IMAGE_TITLESCREEN_ID,
   IMAGE_LOADBAR_DIRT_ID,
   IMAGE_LOADBAR_GRASS_ID,

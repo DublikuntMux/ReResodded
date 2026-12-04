@@ -27,8 +27,6 @@
 using namespace Sexy;
 
 TitleScreen::TitleScreen(LawnApp *theApp) : mApp(theApp) {
-  mDisplayPartnerLogo = mApp->mProperties.GetBoolean("DisplayPartnerLogo", false);
-
   mStartButton = std::make_unique<Sexy::HyperlinkWidget>(0, this);
   mStartButton->mColor = Sexy::Color(218, 184, 33);
   mStartButton->mOverColor = Sexy::Color(250, 90, 15);
@@ -55,9 +53,6 @@ void TitleScreen::Draw(Graphics *g) {
   case TitleState::TITLESTATE_POPCAP_LOGO:
     DrawPopcapLogo(g);
     break;
-  case TitleState::TITLESTATE_PARTNER_LOGO:
-    DrawPartnerLogo(g);
-    break;
   case TitleState::TITLESTATE_SCREEN:
     DrawLoadingScreen(g);
     break;
@@ -82,28 +77,12 @@ void TitleScreen::DrawPopcapLogo(Graphics *g) {
 
   int anAlpha = 255;
   if (mTitleStateCounter < mTitleStateDuration - 50) {
-    if (!mDisplayPartnerLogo) {
-      anAlpha = TodAnimateCurve(50, 0, mTitleStateCounter, 255, 0, TodCurves::CURVE_LINEAR);
-    }
+    anAlpha = TodAnimateCurve(50, 0, mTitleStateCounter, 255, 0, TodCurves::CURVE_LINEAR);
   } else {
     anAlpha = TodAnimateCurve(
         mTitleStateDuration, mTitleStateDuration - 50, mTitleStateCounter, 0, 255, TodCurves::CURVE_LINEAR);
   }
   DrawCenteredLogo(g, IMAGE_POPCAP_LOGO, anAlpha);
-}
-
-void TitleScreen::DrawPartnerLogo(Graphics *g) {
-  DrawBlackScreen(g);
-
-  int anAlpha = 255;
-  if (mTitleStateCounter >= mTitleStateDuration - 35) {
-    anAlpha = TodAnimateCurve(
-        mTitleStateDuration, mTitleStateDuration - 35, mTitleStateCounter, 0, 255, TodCurves::CURVE_LINEAR);
-    DrawCenteredLogo(g, IMAGE_POPCAP_LOGO, 255 - anAlpha);
-  } else {
-    anAlpha = TodAnimateCurve(35, 0, mTitleStateCounter, 255, 0, TodCurves::CURVE_LINEAR);
-  }
-  DrawCenteredLogo(g, IMAGE_PARTNER_LOGO, anAlpha);
 }
 
 void TitleScreen::DrawLoadingScreen(Graphics *g) {
@@ -184,8 +163,7 @@ void TitleScreen::Update() {
 
   if (mTitleState != TitleState::TITLESTATE_SCREEN) {
     if (mTitleStateCounter == 0) {
-      bool const aIsSecondLogo = mTitleState == TitleState::TITLESTATE_POPCAP_LOGO && mDisplayPartnerLogo;
-      ChangeState(TitleState::TITLESTATE_SCREEN, aIsSecondLogo ? 200 : 100);
+      ChangeState(TitleState::TITLESTATE_SCREEN, 100);
     }
 
     return;
@@ -223,12 +201,7 @@ void TitleScreen::ChangeState(TitleState theState, int theDuration) {
 void TitleScreen::StartLoading() {
   mApp->mMusic->MusicTitleScreenInit();
   mApp->StartLoadingThread();
-
-  if (mDisplayPartnerLogo) {
-    ChangeState(TitleState::TITLESTATE_PARTNER_LOGO, 150);
-  } else {
-    ChangeState(TitleState::TITLESTATE_POPCAP_LOGO, 200);
-  }
+  ChangeState(TitleState::TITLESTATE_POPCAP_LOGO, 200);
 }
 
 void TitleScreen::InitLoadingBar(float theCurrentProgress) {

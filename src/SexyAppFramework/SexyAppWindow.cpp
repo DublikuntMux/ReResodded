@@ -86,7 +86,7 @@ void SexyAppBase::MakeWindow() {
   }
 
   if (InitRenderer() == 0) {
-    MsgBox("The game needs OpenGL 3.3 or newer.", "Engine Error", SexyMessageBoxFlags::NONE);
+    MsgBox("The game needs OpenGL 3.3 or newer.", "Engine Error", SexyMessageBoxFlags::MESSAGEBOX_ERROR);
     DoExit(1);
   }
 

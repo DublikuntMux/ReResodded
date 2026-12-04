@@ -11,7 +11,6 @@
 enum class TitleState : int {
   TITLESTATE_WAITING_FOR_FIRST_DRAW,
   TITLESTATE_POPCAP_LOGO,
-  TITLESTATE_PARTNER_LOGO,
   TITLESTATE_SCREEN,
 };
 
@@ -39,7 +38,6 @@ public:
   TitleState mTitleState = TitleState::TITLESTATE_WAITING_FOR_FIRST_DRAW;
   int mTitleStateCounter = 0;
   int mTitleStateDuration = 0;
-  bool mDisplayPartnerLogo;
   LawnApp *mApp;
 
   explicit TitleScreen(LawnApp *theApp);
@@ -60,7 +58,6 @@ private:
   void DrawBlackScreen(Sexy::Graphics *g);
   void DrawCenteredLogo(Sexy::Graphics *g, Sexy::Image *theLogo, int theAlpha);
   void DrawPopcapLogo(Sexy::Graphics *g);
-  void DrawPartnerLogo(Sexy::Graphics *g);
   void DrawLoadingScreen(Sexy::Graphics *g);
   void DrawLoadingBar(Sexy::Graphics *g) const;
 

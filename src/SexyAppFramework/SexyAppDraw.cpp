@@ -53,7 +53,7 @@ void SexyAppBase::Redraw(Rect *theClipRect) {
       // Re-check resolution at this point, because we hit here when you change your resolution.
       if (aMode && (GetScreenWidth() >= aMode->w || mHeight >= aMode->h) && mIsWindowed) {
         if (mForceWindowed) {
-          Popup(mProperties.GetString("PLEASE_SET_COLOR_DEPTH", "Please set your desktop color depth to 16 bit."));
+          Popup("Please set your desktop color depth to 16 bit.");
           Shutdown();
           return;
         }

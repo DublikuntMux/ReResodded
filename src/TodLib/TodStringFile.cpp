@@ -9,6 +9,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -17,11 +18,14 @@
 #include "SexyAppFramework/Encoding.hpp"
 #include "SexyAppFramework/Font.hpp"
 #include "SexyAppFramework/Rect.hpp"
-#include "SexyAppFramework/SexyAppBase.hpp"
 #include "TodLib/TodCommon.hpp"
 #include "TodLib/TodDebug.hpp"
 
 using namespace Sexy;
+
+namespace {
+std::unordered_map<std::string, std::string> gTodStringList;
+} // namespace
 
 std::span<TodStringListFormat> gTodStringFormats;
 
@@ -106,7 +110,7 @@ bool TodStringListReadItems(const char *theFileText) {
     }
 
     std::string const aNameUpper = Sexy::StringToUpper(aName);
-    gSexyAppBase->mProperties.SetString(aNameUpper, aValue);
+    gTodStringList.insert_or_assign(aNameUpper, aValue);
   }
 }
 
@@ -148,8 +152,8 @@ void TodStringListLoad(const char *theFileName) {
 }
 
 std::string TodStringListFind(const std::string &theName) {
-  const std::string *aString = gSexyAppBase->mProperties.FindString(theName);
-  return aString != nullptr ? *aString : std::format("<Missing {}>", theName);
+  auto const anItr = gTodStringList.find(theName);
+  return anItr != gTodStringList.end() ? anItr->second : std::format("<Missing {}>", theName);
 }
 
 std::string TodStringTranslate(const std::string &theString) {
@@ -163,7 +167,7 @@ std::string TodStringTranslate(const std::string &theString) {
 bool TodStringListExists(const std::string &theString) {
   if (theString.size() >= 3 && theString[0] == '[' && theString.back() == ']') {
     std::string const aName = theString.substr(1, theString.size() - 2);
-    return gSexyAppBase->mProperties.FindString(aName) != nullptr;
+    return gTodStringList.contains(aName);
   }
   return false;
 }

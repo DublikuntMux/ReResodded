@@ -49,7 +49,6 @@
 #include "MTRand.hpp"
 #include "MusicInterface.hpp"
 #include "PerfTimer.hpp"
-#include "PropertiesParser.hpp"
 #include "Rect.hpp"
 #include "Registry.hpp"
 #include "Renderer.hpp"
@@ -100,19 +99,6 @@ SexyAppBase::SexyAppBase()
     mAdd8BitMaxTable[i] = 255;
   }
 
-  // Set default strings.  Init could read in overrides from partner.xml
-  mProperties.SetString("DIALOG_BUTTON_OK", "OK");
-  mProperties.SetString("DIALOG_BUTTON_CANCEL", "CANCEL");
-
-  mProperties.SetString("UPDATE_CHECK_TITLE", "Update Check");
-  mProperties.SetString("UPDATE_CHECK_BODY", "Checking if there are any updates available for this product ...");
-
-  mProperties.SetString("UP_TO_DATE_TITLE", "Up to Date");
-  mProperties.SetString("UP_TO_DATE_BODY", "There are no updates available for this product at this time.");
-  mProperties.SetString("NEW_VERSION_TITLE", "New Version");
-  mProperties.SetString("NEW_VERSION_BODY",
-                        "There is an update available for this product.  Would you like to visit the web site to download it?");
-
   mDemo.SetPrefix("popcap");
   mCompanyName = "PopCap";
   mFullCompanyName = "PopCap Games";
@@ -139,15 +125,13 @@ SexyAppBase::~SexyAppBase() {
     });
     SDL_MessageBoxData aMsgBoxData{};
     aMsgBoxData.flags = SDL_MESSAGEBOX_WARNING;
-    std::string const aTitle =
-        mCompanyName + " " + mProperties.GetString("HARDWARE_ACCEL_CONFIRMATION", "Hardware Acceleration Confirmation");
-    std::string const aMessage =
-        mProperties.GetString("HARDWARE_ACCEL_NOT_WORKING",
-                              "Hardware Acceleration may not have been working correctly during this session.\n"
-                              "If you noticed graphics problems, you may want to turn off Hardware Acceleration.\n"
-                              "Would you like to keep Hardware Acceleration switched on?");
+    std::string const aTitle = mCompanyName + " Hardware Acceleration Confirmation";
+    const char *aMessage =
+        "Hardware Acceleration may not have been working correctly during this session.\n"
+        "If you noticed graphics problems, you may want to turn off Hardware Acceleration.\n"
+        "Would you like to keep Hardware Acceleration switched on?";
     aMsgBoxData.title = aTitle.c_str();
-    aMsgBoxData.message = aMessage.c_str();
+    aMsgBoxData.message = aMessage;
     aMsgBoxData.buttons = aButtons.data();
     aMsgBoxData.numbuttons = 2;
     int aResult = 0;
@@ -627,6 +611,10 @@ void SexyAppBase::EndPopup() {
 }
 
 int SexyAppBase::MsgBox(const std::string &theText, const std::string &theTitle, SexyMessageBoxFlags theFlags) {
+  if (HasFlag(theFlags, SexyMessageBoxFlags::MESSAGEBOX_ERROR)) {
+    std::println(stderr, "[SexyAppFramework] - {}: {}", theTitle, theText);
+  }
+
   if (IsScreenSaver()) {
     LogScreenSaverError(theText);
     return 0;
@@ -683,6 +671,8 @@ int SexyAppBase::MsgBox(const std::string &theText, const std::string &theTitle,
 }
 
 void SexyAppBase::Popup(const std::string &theString) {
+  std::println(stderr, "[SexyAppFramework] - FATAL ERROR: {}", theString);
+
   if (IsScreenSaver()) {
     LogScreenSaverError(theString);
     return;
@@ -695,8 +685,7 @@ void SexyAppBase::Popup(const std::string &theString) {
 
   BeginPopup();
   if (!mShutdown) {
-    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, mProperties.GetString("FATAL_ERROR", "FATAL ERROR").c_str(),
-                             theString.c_str(), aInternalWindow);
+    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "FATAL ERROR", theString.c_str(), aInternalWindow);
   }
 
   EndPopup();
@@ -973,31 +962,6 @@ void SexyAppBase::Start() {
   WriteToRegistry();
 }
 
-bool SexyAppBase::LoadProperties(const std::string &theFileName, bool theRequired) {
-  Buffer aBuffer;
-  if (!ReadBufferFromFile(theFileName, &aBuffer)) {
-    if (!theRequired) {
-      return true;
-    }
-    Popup(mProperties.GetString("UNABLE_OPEN_PROPERTIES", "Unable to open properties file ") + theFileName);
-    return false;
-  }
-
-  PropertiesParser aPropertiesParser(mProperties);
-
-  // Load required language-file properties
-  if (!aPropertiesParser.ParsePropertiesBuffer(aBuffer)) {
-    Popup(aPropertiesParser.GetErrorText());
-    return false;
-  }
-  return true;
-}
-
-bool SexyAppBase::LoadProperties() {
-  // Load required language-file properties
-  return LoadProperties("properties\\default.xml", true);
-}
-
 void SexyAppBase::LoadResourceManifest() {
   if (!mResourceManager->ParseResourcesFile("properties\\resources.xml")) {
     ShowResourceError(true);
@@ -1097,7 +1061,7 @@ void SexyAppBase::HandleCmdLineParam(const std::string &theParamName, const std:
   } else if (theParamName == "-changedir") {
     mChangeDirTo = theParamValue;
   } else {
-    Popup(mProperties.GetString("INVALID_COMMANDLINE_PARAM", "Invalid command line parameter: ") + theParamName);
+    Popup("Invalid command line parameter: " + theParamName);
     DoExit(0);
   }
 }
@@ -1113,19 +1077,6 @@ void SexyAppBase::PostRendererInitHook() {
 
 bool SexyAppBase::ChangeDirHook(const char * /*theIntendedPath*/) {
   return false;
-}
-
-void SexyAppBase::InitPropertiesHook() {
-  // Load properties if we need to
-  LoadProperties("properties/partner.xml", false);
-
-  mProdName = mProperties.GetString("ProdName", mProdName);
-  mIsWindowed = mProperties.GetBoolean("DefaultWindowed", mIsWindowed);
-
-  std::string const aNewTitle = mProperties.GetString("Title", "");
-  if (!aNewTitle.empty()) {
-    mTitle = aNewTitle + " " + mProductVersion;
-  }
 }
 
 void SexyAppBase::InitHook() {
@@ -1217,7 +1168,6 @@ void SexyAppBase::Init() {
   }
 
   gPakInterface.AddPakFile("main.pak");
-  InitPropertiesHook();
   ReadFromRegistry();
 
   if (IsScreenSaver()) {

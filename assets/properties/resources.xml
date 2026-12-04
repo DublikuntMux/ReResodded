@@ -5,9 +5,6 @@
   <SetDefaults path="images" idprefix="IMAGE_" />
   <Image id="BLANK" path="blank" />
   <Image id="POPCAP_LOGO" path="PopCap_Logo" />
-  
-  <SetDefaults path="properties" idprefix="IMAGE_" />
-  <Image id="PARTNER_LOGO" path="partner_logo" />
 </Resources>
 
 <Resources id="LoaderBar">
@@ -19,7 +16,7 @@
 
   <SetDefaults path="reanim" idprefix="IMAGE_REANIM_" />
   <Image id="SODROLLCAP" path="SodRollCap" />
-  
+
   <SetDefaults path="data" idprefix="FONT_" />
   <Font id="BRIANNETOD16" path="BrianneTod16.txt" />
 
@@ -28,7 +25,7 @@
   <Sound id="LOADINGBAR_FLOWER" path="loadingbar_flower" />
   <Sound id="LOADINGBAR_ZOMBIE" path="loadingbar_zombie" />
 </Resources>
-  
+
 <Resources id="LoadingFonts">
 
 <SetDefaults path="data" idprefix="FONT_" />
@@ -50,11 +47,11 @@
 <Font id="DWARVENTODCRAFT36GREENINSET" path="DwarvenTodcraft36GreenInset.txt" />
 <Font id="PICO129" path="Pico129.txt" />
 <Font id="BRIANNETOD12" path="BrianneTod12.txt" />
-  
+
 </Resources>
-  
+
 <Resources id="LoadingImages">
-  
+
 <SetDefaults path="images" idprefix="IMAGE_" />
 <Image id="EDITBOX" path="editbox" />
 <Image id="ZOMBATAR_TOS_SLIDER" path="zombatar_tos_slider" />
@@ -78,7 +75,7 @@
 <Image id="BUTTON_DOWN_LEFT" path="button_down_left" />
 <Image id="BUTTON_DOWN_MIDDLE" path="button_down_middle" />
 <Image id="BUTTON_DOWN_RIGHT" path="button_down_right" />
-  
+
 <SetDefaults path="images" idprefix="IMAGE_" />
 
 <!-- Screens -->
@@ -88,7 +85,7 @@
 <Image id="SEEDCHOOSER_BUTTON_GLOW" path="SeedChooser_Button_Glow" />
 <Image id="SEEDCHOOSER_BUTTON2" path="SeedChooser_Button2" />
 <Image id="SEEDCHOOSER_BUTTON2_GLOW" path="SeedChooser_Button2_Glow" />
-<Image id="SEEDCHOOSER_IMITATERADDON" path="SeedChooser_ImitaterAddOn" />  
+<Image id="SEEDCHOOSER_IMITATERADDON" path="SeedChooser_ImitaterAddOn" />
 <Image id="SEEDS" path="seeds" cols="9" />
 <Image id="SEEDPACKET_LARGER" path="SeedPacket_Larger" />
 <Image id="SEEDPACKETSILHOUETTE" path="SeedPacketSilhouette" />
@@ -248,10 +245,10 @@
 <Image id="BUNGEETARGET" path="BungeeTarget" />
 <Image id="SPOTLIGHT" path="spotlight" />
 <Image id="SPOTLIGHT2" path="spotlight2" />
-  
-<SetDefaults path="particles" idprefix="IMAGE_" />  
-<Image id="WHITEPIXEL" path="whitepixel" />  
-<Image id="ZOMBIEPOLEVAULTERHEAD" path="zombiepolevaulterhead" />  
+
+<SetDefaults path="particles" idprefix="IMAGE_" />
+<Image id="WHITEPIXEL" path="whitepixel" />
+<Image id="ZOMBIEPOLEVAULTERHEAD" path="zombiepolevaulterhead" />
 <Image id="ZOMBIEFOOTBALLHEAD" path="ZombieFootballHead" />
 <Image id="POOLSPARKLY" path="poolsparkly" />
 <Image id="WALLNUTPARTICLESSMALL" path="wallnutparticlessmall" cols="5" />
@@ -297,7 +294,7 @@
 <Image id="DUST_PUFFS" path="Dust_puffs" cols="3" />
 
 <SetDefaults path="reanim" idprefix="IMAGE_REANIM_" />
-  
+
 <Image id="WALLNUT_BODY" path="Wallnut_body" />
 <Image id="WALLNUT_CRACKED1" path="Wallnut_cracked1" />
 <Image id="WALLNUT_CRACKED2" path="Wallnut_cracked2" />
@@ -337,7 +334,7 @@
 <Image id="COIN_SILVER_DOLLAR" path="Coin_silver_dollar" />
 <Image id="COIN_GOLD_DOLLAR" path="Coin_gold_dollar" />
 <Image id="DIAMOND" path="Diamond" />
-<Image id="COINGLOW" path="coinglow" />  
+<Image id="COINGLOW" path="coinglow" />
 <Image id="ZOMBIE_DISCO_OUTERARM_HAND" path="Zombie_disco_outerhand" />
 <Image id="ZOMBIE_DISCO_OUTERARM_UPPER2" path="Zombie_disco_outerarm_upper_bone" />
 <Image id="ZOMBIE_BACKUP_INNERARM_HAND" path="Zombie_backup_innerhand" />
@@ -433,50 +430,50 @@
 <Image id="CRAZYDAVE_MOUTH6" path="CrazyDave_Mouth6" />
 <Image id="ZOMBIE_MUSTACHE2" path="Zombie_mustache2" />
 <Image id="ZOMBIE_MUSTACHE3" path="Zombie_mustache3" />
-  
+
 </Resources>
 
 <Resources id="LoadingSounds">
-  
+
 <SetDefaults path="sounds" idprefix="SOUND_" />
 <Sound id="ACHIEVEMENT" path="achievement" />
-<Sound id="AWOOGA" path="awooga" /> 
-<Sound id="BLEEP" path="bleep" /> 
+<Sound id="AWOOGA" path="awooga" />
+<Sound id="BLEEP" path="bleep" />
 <Sound id="BUZZER" path="buzzer" />
 <Sound id="CHOMP" path="chomp" />
 <Sound id="CHOMP2" path="chomp2" />
 <Sound id="CHOMPSOFT" path="chompsoft" />
-<Sound id="EVILLAUGH" path="evillaugh" /> 
-<Sound id="FLOOP" path="floop" /> 
-<Sound id="FROZEN" path="frozen" /> 
-<Sound id="GULP" path="gulp" /> 
-<Sound id="GROAN" path="groan" /> 
-<Sound id="GROAN2" path="groan2" /> 
-<Sound id="GROAN3" path="groan3" /> 
-<Sound id="GROAN4" path="groan4" /> 
-<Sound id="GROAN5" path="groan5" /> 
-<Sound id="GROAN6" path="groan6" /> 
+<Sound id="EVILLAUGH" path="evillaugh" />
+<Sound id="FLOOP" path="floop" />
+<Sound id="FROZEN" path="frozen" />
+<Sound id="GULP" path="gulp" />
+<Sound id="GROAN" path="groan" />
+<Sound id="GROAN2" path="groan2" />
+<Sound id="GROAN3" path="groan3" />
+<Sound id="GROAN4" path="groan4" />
+<Sound id="GROAN5" path="groan5" />
+<Sound id="GROAN6" path="groan6" />
 <Sound id="LOSEMUSIC" path="losemusic" />
-<Sound id="MINDCONTROLLED" path="mindcontrolled" /> 
-<Sound id="PAUSE" path="pause" /> 
-<Sound id="PLANT" path="plant" /> 
-<Sound id="PLANT2" path="plant2" /> 
-<Sound id="POINTS" path="points" /> 
-<Sound id="SEEDLIFT" path="seedlift" /> 
-<Sound id="SIREN" path="siren" /> 
-<Sound id="SLURP" path="slurp" /> 
-<Sound id="SPLAT" path="splat" /> 
-<Sound id="SPLAT2" path="splat2" /> 
-<Sound id="SPLAT3" path="splat3" /> 
-<Sound id="SUKHBIR" path="sukhbir" /> 
-<Sound id="SUKHBIR2" path="sukhbir2" /> 
-<Sound id="SUKHBIR3" path="sukhbir3" /> 
-<Sound id="SUKHBIR4" path="sukhbir4" /> 
-<Sound id="SUKHBIR5" path="sukhbir5" /> 
-<Sound id="SUKHBIR6" path="sukhbir6" /> 
-<Sound id="TAP" path="tap" /> 
-<Sound id="TAP2" path="tap2" /> 
-<Sound id="THROW" path="throw" /> 
+<Sound id="MINDCONTROLLED" path="mindcontrolled" />
+<Sound id="PAUSE" path="pause" />
+<Sound id="PLANT" path="plant" />
+<Sound id="PLANT2" path="plant2" />
+<Sound id="POINTS" path="points" />
+<Sound id="SEEDLIFT" path="seedlift" />
+<Sound id="SIREN" path="siren" />
+<Sound id="SLURP" path="slurp" />
+<Sound id="SPLAT" path="splat" />
+<Sound id="SPLAT2" path="splat2" />
+<Sound id="SPLAT3" path="splat3" />
+<Sound id="SUKHBIR" path="sukhbir" />
+<Sound id="SUKHBIR2" path="sukhbir2" />
+<Sound id="SUKHBIR3" path="sukhbir3" />
+<Sound id="SUKHBIR4" path="sukhbir4" />
+<Sound id="SUKHBIR5" path="sukhbir5" />
+<Sound id="SUKHBIR6" path="sukhbir6" />
+<Sound id="TAP" path="tap" />
+<Sound id="TAP2" path="tap2" />
+<Sound id="THROW" path="throw" />
 <Sound id="THROW2" path="throw2" />
 <Sound id="BLOVER" path="blover" />
 <Sound id="WINMUSIC" path="winmusic" />
@@ -499,10 +496,10 @@
 <Sound id="LIMBS_POP" path="limbs_pop" />
 <Sound id="PLANTERN" path="plantern" />
 <Sound id="POGO_ZOMBIE" path="pogo_zombie" />
-<Sound id="SNOW_PEA_SPARKLES" path="snow_pea_sparkles" />  
-<Sound id="PLANT_WATER" path="plant_water" />  
-<Sound id="ZOMBIE_ENTERING_WATER" path="zombie_entering_water" />  
-<Sound id="ZOMBIE_FALLING_1" path="zombie_falling_1" />  
+<Sound id="SNOW_PEA_SPARKLES" path="snow_pea_sparkles" />
+<Sound id="PLANT_WATER" path="plant_water" />
+<Sound id="ZOMBIE_ENTERING_WATER" path="zombie_entering_water" />
+<Sound id="ZOMBIE_FALLING_1" path="zombie_falling_1" />
 <Sound id="ZOMBIE_FALLING_2" path="zombie_falling_2" />
 <Sound id="PUFF" path="puff" />
 <Sound id="FUME" path="fume" />
@@ -618,14 +615,14 @@
 <Image id="BUSH_DAY_3" path="BD3" />
 <Image id="BUSH_DAY_4" path="BD4" />
 </Resources>
-  
+
 <Resources id="DelayLoad_BackgroundUnsodded">
 <SetDefaults path="images" idprefix="IMAGE_" />
 <Image id="BACKGROUND1UNSODDED" path="background1unsodded" ddsurface="" a8r8g8b8="" />
 <Image id="SOD1ROW" path="sod1row" ddsurface="" />
 <Image id="SOD3ROW" path="sod3row" ddsurface="" />
 </Resources>
-  
+
 <Resources id="DelayLoad_Background2">
 <SetDefaults path="images" idprefix="IMAGE_" />
 <Image id="BACKGROUND2" path="background2" ddsurface="" a8r8g8b8="" />
@@ -637,7 +634,7 @@
 <Image id="BUSH_NIGHT_3" path="BN3" />
 <Image id="BUSH_NIGHT_4" path="BN4" />
 </Resources>
-  
+
 <Resources id="DelayLoad_Background3">
 <SetDefaults path="images" idprefix="IMAGE_" />
 <Image id="BACKGROUND3" path="background3" ddsurface="" a8r8g8b8="" />
@@ -664,21 +661,21 @@
 <Image id="BUSH_FOG_5" path="BF5" />
 <Image id="FOG" path="fog" cols="8" />
 </Resources>
-  
+
 <Resources id="DelayLoad_Background5">
 <SetDefaults path="images" idprefix="IMAGE_" />
 <Image id="BACKGROUND5" path="background5" ddsurface="" a8r8g8b8="" />
 <Image id="BACKGROUND5_GAMEOVER_MASK" path="background5_gameover_mask" />
 <Image id="POLE" path="pole" />
 </Resources>
-  
+
 <Resources id="DelayLoad_Background6">
 <SetDefaults path="images" idprefix="IMAGE_" />
 <Image id="BACKGROUND6BOSS" path="background6boss" ddsurface="" a8r8g8b8="" />
 <Image id="BACKGROUND6_GAMEOVER_MASK" path="background6_gameover_mask" />
 <Image id="POLE_NIGHT" path="pole_night" />
 </Resources>
-  
+
 <Resources id="DelayLoad_MushroomGarden">
 <SetDefaults path="images" idprefix="IMAGE_" />
 <Image id="BACKGROUND_MUSHROOMGARDEN" path="Background_MushroomGarden" />
@@ -699,16 +696,16 @@
 <Image id="AQUARIUM1" path="aquarium1" a8r8g8b8="" />
 <Image id="WAVECENTER" path="wavecenter" rows="12" />
 <Image id="WAVESIDE" path="waveside" rows="12" />
-</Resources>  
+</Resources>
 
 <Resources id="DelayLoad_TreeOfWisdom">
 <SetDefaults path="images" idprefix="IMAGE_" />
 </Resources>
-  
+
 <Resources id="DelayLoad_AwardScreen">
 <SetDefaults path="images" idprefix="IMAGE_" />
 <Image id="AWARDSCREEN_BACK" path="AwardScreen_Back" a8r8g8b8="" />
-</Resources>  
+</Resources>
 
 <Resources id="DelayLoad_ChallengeScreen">
 <SetDefaults path="images" idprefix="IMAGE_" />
@@ -720,7 +717,7 @@
 <Image id="SURVIVAL_THUMBNAILS" path="Survival_Thumbnails" cols="11" />
 <Image id="LOCK" path="lock" />
 <Image id="LOCK_OPEN" path="lock_open" />
-</Resources>  
+</Resources>
 
 <Resources id="DelayLoad_Almanac">
 <SetDefaults path="images" idprefix="IMAGE_" />
@@ -768,7 +765,7 @@
 <Image id="STORE_MUSHROOMGARDENICON" path="Store_MushroomGardenIcon" />
 <Image id="STORE_AQUARIUMGARDENICON" path="Store_AquariumGardenIcon" />
 <Image id="STORE_TREEOFWISDOMICON" path="Store_TreeOfWisdomIcon" />
-<Image id="STORE_FIRSTAIDWALLNUTICON" path="Store_FirstAidWallnutIcon" />  
+<Image id="STORE_FIRSTAIDWALLNUTICON" path="Store_FirstAidWallnutIcon" />
 </Resources>
 
 <Resources id="DelayLoad_ZombieNote">
@@ -810,7 +807,7 @@
   <SetDefaults path="data" idprefix="FONT_" />
   <Font id="BRIANNETOD32" path="BrianneTod32.txt" />
   <Font id="BRIANNETOD32BLACK" path="BrianneTod32Black.txt" />
-  
+
   <SetDefaults path="reanim" idprefix="IMAGE_REANIM_" />
   <Image id="SUNFLOWER_HEAD_SING1" path="SunFlower_head_sing1" />
   <Image id="SUNFLOWER_HEAD_SING2" path="SunFlower_head_sing2" />
@@ -820,7 +817,7 @@
   <Image id="SUNFLOWER_HEAD_WINK" path="SunFlower_head_wink" />
   <Image id="CREDITS_DISCOLIGHTS" path="Credits_DiscoLights" />
   <Image id="CREDITS_FOGMACHINE" path="Credits_fogmachine" />
-  
+
   <SetDefaults path="images" idprefix="IMAGE_" />
   <Image id="CREDITS_ZOMBIENOTE" path="Credits_ZombieNoteBlack" alphagrid="Credits_ZombieNote" />
   <Image id="CREDITS_PLAYBUTTON" path="Credits_PlayButton" />
@@ -852,7 +849,7 @@
 
 <Resources id="DelayLoad_Zombatar">
 	<SetDefaults path="images" idprefix="IMAGE_" />
-	
+
 	<Image id="ZOMBATAR_ACCESSORY_BG" path="zombatar_accessory_bg" />
 	<Image id="ZOMBATAR_PREV_BUTTON" path="zombatar_prev_button" />
 	<Image id="ZOMBATAR_PREV_BUTTON_HIGHLIGHT" path="zombatar_prev_button_highlight" />
@@ -867,51 +864,51 @@
 	<Image id="ZOMBATAR_WIDGET_BG" path="zombatar_widget_bg" />
 	<Image id="ZOMBATAR_WIDGET_INNER_BG" path="zombatar_widget_inner_bg" />
 	<Image id="ZOMBATAR_COLORS_BG" path="zombatar_colors_bg" />
-	
+
 	<Image id="ZOMBATAR_ACCESSORY_BUTTON" path="zombatar_accessory_button" />
 	<Image id="ZOMBATAR_ACCESSORY_BUTTON_HIGHLIGHT" path="zombatar_accessory_button_highlight" />
 	<Image id="ZOMBATAR_ACCESSORY_BUTTON_OVER" path="zombatar_accessory_button_over" />
-	
+
 	<Image id="ZOMBATAR_BACKDROPS_BUTTON" path="zombatar_backdrops_button" />
 	<Image id="ZOMBATAR_BACKDROPS_BUTTON_HIGHLIGHT" path="zombatar_backdrops_button_highlight" />
 	<Image id="ZOMBATAR_BACKDROPS_BUTTON_OVER" path="zombatar_backdrops_button_over" />
-	
+
 	<Image id="ZOMBATAR_CLOTHES_BUTTON" path="zombatar_clothes_button" />
 	<Image id="ZOMBATAR_CLOTHES_BUTTON_HIGHLIGHT" path="zombatar_clothes_button_highlight" />
 	<Image id="ZOMBATAR_CLOTHES_BUTTON_OVER" path="zombatar_clothes_button_over" />
-	
+
 	<Image id="ZOMBATAR_EYEWEAR_BUTTON" path="zombatar_eyewear_button" />
 	<Image id="ZOMBATAR_EYEWEAR_BUTTON_HIGHLIGHT" path="zombatar_eyewear_button_highlight" />
 	<Image id="ZOMBATAR_EYEWEAR_BUTTON_OVER" path="zombatar_eyewear_button_over" />
-	
+
 	<Image id="ZOMBATAR_FACIAL_HAIR_BUTTON" path="zombatar_fhair_button" />
 	<Image id="ZOMBATAR_FACIAL_HAIR_BUTTON_HIGHLIGHT" path="zombatar_fhair_button_highlight" />
 	<Image id="ZOMBATAR_FACIAL_HAIR_BUTTON_OVER" path="zombatar_fhair_button_over" />
-	
+
 	<Image id="ZOMBATAR_HAIR_BUTTON" path="zombatar_hair_button" />
 	<Image id="ZOMBATAR_HAIR_BUTTON_HIGHLIGHT" path="zombatar_hair_button_highlight" />
 	<Image id="ZOMBATAR_HAIR_BUTTON_OVER" path="zombatar_hair_button_over" />
-	
+
 	<Image id="ZOMBATAR_HATS_BUTTON" path="zombatar_hats_button" />
 	<Image id="ZOMBATAR_HATS_BUTTON_HIGHLIGHT" path="zombatar_hats_button_highlight" />
 	<Image id="ZOMBATAR_HATS_BUTTON_OVER" path="zombatar_hats_button_over" />
-	
+
 	<Image id="ZOMBATAR_SKIN_BUTTON" path="zombatar_skin_button" />
 	<Image id="ZOMBATAR_SKIN_BUTTON_HIGHLIGHT" path="zombatar_skin_button_highlight" />
-	
+
 	<Image id="ZOMBATAR_TIDBITS_BUTTON" path="zombatar_tidbits_button" />
 	<Image id="ZOMBATAR_TIDBITS_BUTTON_HIGHLIGHT" path="zombatar_tidbits_button_highlight" />
 	<Image id="ZOMBATAR_TIDBITS_BUTTON_OVER" path="zombatar_tidbits_button_over" />
-	
+
 	<Image id="ZOMBATAR_ACCESSORY_BG_HIGHLIGHT" path="zombatar_accessory_bg_highlight" />
-	
-	
+
+
 	<Image id="ZOMBATAR_COLORPICKER" path="zombatar_colorpicker" />
 	<Image id="ZOMBATAR_COLORPICKER_NONE" path="zombatar_colorpicker_none" />
-	
+
 	<Image id="ZOMBATAR_ACCESSORY_BG_NONE" path="zombatar_accessory_bg_none" />
-	
-	
+
+
 	<Image id="ZOMBATAR_CLOTHES_1" path="zombatar_clothes_1" />
 	<Image id="ZOMBATAR_CLOTHES_2" path="zombatar_clothes_2" />
 	<Image id="ZOMBATAR_CLOTHES_3" path="zombatar_clothes_3" />
@@ -924,7 +921,7 @@
 	<Image id="ZOMBATAR_CLOTHES_10" path="zombatar_clothes_10" />
 	<Image id="ZOMBATAR_CLOTHES_11" path="zombatar_clothes_11" />
 	<Image id="ZOMBATAR_CLOTHES_12" path="zombatar_clothes_12" />
-	
+
 	<Image id="ZOMBATAR_HATS_1" path="zombatar_hats_1" />
 	<Image id="ZOMBATAR_HATS_2" path="zombatar_hats_2" />
 	<Image id="ZOMBATAR_HATS_3" path="zombatar_hats_3" />
@@ -939,7 +936,7 @@
 	<Image id="ZOMBATAR_HATS_12" path="zombatar_hats_12" />
 	<Image id="ZOMBATAR_HATS_13" path="zombatar_hats_13" />
 	<Image id="ZOMBATAR_HATS_14" path="zombatar_hats_14" />
-	
+
 	<Image id="ZOMBATAR_HAIR_1" path="zombatar_hair_1" />
 	<Image id="ZOMBATAR_HAIR_2" path="zombatar_hair_2" />
 	<Image id="ZOMBATAR_HAIR_3" path="zombatar_hair_3" />
@@ -956,7 +953,7 @@
 	<Image id="ZOMBATAR_HAIR_14" path="zombatar_hair_14" />
 	<Image id="ZOMBATAR_HAIR_15" path="zombatar_hair_15" />
 	<Image id="ZOMBATAR_HAIR_16" path="zombatar_hair_16" />
-	
+
 	<Image id="ZOMBATAR_EYEWEAR_1" path="zombatar_eyewear_1" />
 	<Image id="ZOMBATAR_EYEWEAR_2" path="zombatar_eyewear_2" />
 	<Image id="ZOMBATAR_EYEWEAR_3" path="zombatar_eyewear_3" />
@@ -973,7 +970,7 @@
 	<Image id="ZOMBATAR_EYEWEAR_14" path="zombatar_eyewear_14" />
 	<Image id="ZOMBATAR_EYEWEAR_15" path="zombatar_eyewear_15" />
 	<Image id="ZOMBATAR_EYEWEAR_16" path="zombatar_eyewear_16" />
-	
+
 	<Image id="ZOMBATAR_FACIALHAIR_1" path="zombatar_facialhair_1" />
 	<Image id="ZOMBATAR_FACIALHAIR_2" path="zombatar_facialhair_2" />
 	<Image id="ZOMBATAR_FACIALHAIR_3" path="zombatar_facialhair_3" />
@@ -998,7 +995,7 @@
 	<Image id="ZOMBATAR_FACIALHAIR_22" path="zombatar_facialhair_22" />
 	<Image id="ZOMBATAR_FACIALHAIR_23" path="zombatar_facialhair_23" />
 	<Image id="ZOMBATAR_FACIALHAIR_24" path="zombatar_facialhair_24" />
-	
+
 	<Image id="ZOMBATAR_TIDBITS_1" path="zombatar_tidbits_1" />
 	<Image id="ZOMBATAR_TIDBITS_2" path="zombatar_tidbits_2" />
 	<Image id="ZOMBATAR_TIDBITS_3" path="zombatar_tidbits_3" />
@@ -1013,7 +1010,7 @@
 	<Image id="ZOMBATAR_TIDBITS_12" path="zombatar_tidbits_12" />
 	<Image id="ZOMBATAR_TIDBITS_13" path="zombatar_tidbits_13" />
 	<Image id="ZOMBATAR_TIDBITS_14" path="zombatar_tidbits_14" />
-	
+
 	<Image id="ZOMBATAR_ACCESSORY_1" path="zombatar_accessory_1" />
 	<Image id="ZOMBATAR_ACCESSORY_2" path="zombatar_accessory_2" />
 	<Image id="ZOMBATAR_ACCESSORY_3" path="zombatar_accessory_3" />
@@ -1027,9 +1024,9 @@
 	<Image id="ZOMBATAR_ACCESSORY_12" path="zombatar_accessory_12" />
 	<Image id="ZOMBATAR_ACCESSORY_13" path="zombatar_accessory_13" />
 	<Image id="ZOMBATAR_ACCESSORY_14" path="zombatar_accessory_14" />
-	
+
 	<Image id="ZOMBATAR_HATS_1_MASK" path="zombatar_hats_1_mask" />
-	
+
 	<Image id="ZOMBATAR_HAIR_1_MASK" path="zombatar_hair_1_mask" />
 	<Image id="ZOMBATAR_HAIR_2_MASK" path="zombatar_hair_2_mask" />
 	<Image id="ZOMBATAR_HAIR_11_MASK" path="zombatar_hair_11_mask" />
@@ -1037,7 +1034,7 @@
 	<Image id="ZOMBATAR_HAIR_13_MASK" path="zombatar_hair_13_mask" />
 	<Image id="ZOMBATAR_HAIR_14_MASK" path="zombatar_hair_14_mask" />
 	<Image id="ZOMBATAR_HAIR_15_MASK" path="zombatar_hair_15_mask" />
-	
+
 	<Image id="ZOMBATAR_FACIALHAIR_1_MASK" path="zombatar_facialhair_1_mask" />
 	<Image id="ZOMBATAR_FACIALHAIR_4_MASK" path="zombatar_facialhair_4_mask" />
 	<Image id="ZOMBATAR_FACIALHAIR_8_MASK" path="zombatar_facialhair_8_mask" />
@@ -1053,7 +1050,7 @@
 	<Image id="ZOMBATAR_FACIALHAIR_22_MASK" path="zombatar_facialhair_22_mask" />
 	<Image id="ZOMBATAR_FACIALHAIR_23_MASK" path="zombatar_facialhair_23_mask" />
 	<Image id="ZOMBATAR_FACIALHAIR_24_MASK" path="zombatar_facialhair_24_mask" />
-	
+
 	<Image id="ZOMBATAR_EYEWEAR_1_MASK" path="zombatar_eyewear_1_mask" />
 	<Image id="ZOMBATAR_EYEWEAR_2_MASK" path="zombatar_eyewear_2_mask" />
 	<Image id="ZOMBATAR_EYEWEAR_3_MASK" path="zombatar_eyewear_3_mask" />
@@ -1066,40 +1063,40 @@
 	<Image id="ZOMBATAR_EYEWEAR_10_MASK" path="zombatar_eyewear_10_mask" />
 	<Image id="ZOMBATAR_EYEWEAR_11_MASK" path="zombatar_eyewear_11_mask" />
 	<Image id="ZOMBATAR_EYEWEAR_12_MASK" path="zombatar_eyewear_12_mask" />
-	
+
 	<Image id="ZOMBATAR_HATS_3_MASK" path="zombatar_hats_3_mask" />
 	<Image id="ZOMBATAR_HATS_6_MASK" path="zombatar_hats_6_mask" />
 	<Image id="ZOMBATAR_HATS_7_MASK" path="zombatar_hats_7_mask" />
 	<Image id="ZOMBATAR_HATS_8_MASK" path="zombatar_hats_8_mask" />
 	<Image id="ZOMBATAR_HATS_9_MASK" path="zombatar_hats_9_mask" />
 	<Image id="ZOMBATAR_HATS_11_MASK" path="zombatar_hats_11_mask" />
-	
+
 	<Image id="ZOMBATAR_BACKGROUND_BLANK" path="zombatar_background_blank" />
-	
+
 	<Image id="ZOMBATAR_ACCESSORY_15" path="zombatar_accessory_15" />
 	<Image id="ZOMBATAR_ACCESSORY_16" path="zombatar_accessory_16" />
-	
+
 	<Image id="ZOMBATAR_ACCEPT_BUTTON" path="zombatar_accept_button" />
 	<Image id="ZOMBATAR_ACCEPT_BUTTON_HIGHLIGHT" path="zombatar_accept_button_highlight" />
-	
+
 	<Image id="ZOMBATAR_FINISHED_BUTTON" path="zombatar_finished_button" />
 	<Image id="ZOMBATAR_FINISHED_BUTTON_HIGHLIGHT" path="zombatar_finished_button_highlight" />
-	
+
 	<Image id="ZOMBATAR_MAIN_BG" path="zombatar_main_bg" />
-	
+
 	<Image id="ZOMBATAR_BACK_BUTTON" path="zombatar_back_button" />
 	<Image id="ZOMBATAR_BACK_BUTTON_HIGHLIGHT" path="zombatar_back_button_highlight" />
-	
+
 	<Image id="ZOMBATAR_NEWZOMBIE_BUTTON" path="zombatar_newzombie_button" />
 	<Image id="ZOMBATAR_NEWZOMBIE_BUTTON_HIGHLIGHT" path="zombatar_newzombie_button_highlight" />
-	
-	
+
+
 	<Image id="ZOMBATAR_DISPLAY_WINDOW" path="zombatar_display_window" />
 	<Image id="ZOMBATAR_MAINMENUBACK_HIGHLIGHT" path="zombatar_mainmenuback_highlight" />
-	
+
 	<Image id="ZOMBATAR_VIEW_BUTTON" path="zombatar_view_button" />
 	<Image id="ZOMBATAR_VIEW_BUTTON_HIGHLIGHT" path="zombatar_view_button_highlight" />
-	
+
 </Resources>
 
 </ResourceManifest>

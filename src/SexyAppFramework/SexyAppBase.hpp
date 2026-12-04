@@ -22,7 +22,6 @@
 #include "Gamepad.hpp"
 #include "Handles.hpp"
 #include "Platform.hpp" // IWYU pragma: keep (for Windows API - do not remove)
-#include "Properties.hpp"
 #include "Rect.hpp"
 #include "SharedImage.hpp"
 #include "Version.hpp"
@@ -259,7 +258,6 @@ public:
 
   Rect mScreenBounds;
 
-  Properties mProperties;
   std::unique_ptr<Registry> mRegistry;
   std::unique_ptr<ResourceManager> mResourceManager;
 
@@ -456,11 +454,6 @@ public:
 
   virtual bool DrawDirtyStuff();
   virtual void Redraw(Rect *theClipRect);
-
-  // Properties access methods
-  bool LoadProperties(const std::string &theFileName, bool theRequired);
-  bool LoadProperties();
-  virtual void InitPropertiesHook();
 
   // Resource access methods
   void LoadResourceManifest();
