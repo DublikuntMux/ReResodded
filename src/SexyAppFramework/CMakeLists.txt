@@ -1,7 +1,6 @@
 find_package(cpptrace CONFIG REQUIRED)
 find_package(CURL REQUIRED)
 find_package(FFMPEG REQUIRED)
-find_package(Freetype REQUIRED)
 find_package(glm CONFIG REQUIRED)
 find_package(glad CONFIG REQUIRED)
 find_package(imgui CONFIG REQUIRED)
@@ -12,6 +11,11 @@ find_package(SDL3_mixer CONFIG REQUIRED)
 find_package(Threads REQUIRED)
 find_package(utf8cpp CONFIG REQUIRED)
 find_package(ZLIB MODULE REQUIRED)
+
+# Pango's vcpkg port exports pkg-config metadata, including its static dependencies.
+find_package(PkgConfig REQUIRED)
+set(PKG_CONFIG_ARGN ${PKG_CONFIG_ARGN} --static)
+pkg_check_modules(PANGO REQUIRED IMPORTED_TARGET "pangocairo>=1.56" pangoft2)
 
 file(GLOB_RECURSE framework_sources CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp"
@@ -41,7 +45,6 @@ target_link_libraries(SexyAppFramework PUBLIC
     libopenmpt::libopenmpt
     ZLIB::ZLIB
     glm::glm
-    Freetype::Freetype
     glad::glad
     imgui::imgui
     RapidJSON
@@ -52,6 +55,7 @@ target_link_libraries(SexyAppFramework PUBLIC
     Threads::Threads
     ImageLib
     PakLib
+    PRIVATE PkgConfig::PANGO
 )
 
 if(WIN32)

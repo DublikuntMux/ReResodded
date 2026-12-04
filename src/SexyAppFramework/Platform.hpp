@@ -61,8 +61,6 @@ std::string ResolvePath(const std::string &thePath);
 bool AllowAllAccess(const std::string &theFileName);
 bool OpenFolderInFileManager(const std::string &thePath);
 
-std::string FindSystemFont(const std::string &theFace);
-
 bool LocalTime(std::time_t theTime, std::tm &theOutTm);
 uint64_t GetTicks();
 

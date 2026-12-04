@@ -33,6 +33,11 @@
       ]
     },
     "libopenmpt",
+    "pango",
+    {
+      "name": "pkgconf",
+      "host": true
+    },
     "rapidjson",
     "sdl3",
     {

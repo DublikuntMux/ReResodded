@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <charconv>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -9,14 +10,17 @@
 #include <limits>
 #include <span>
 #include <string>
+#include <string_view>
 
 #include "Common.hpp"
 #include "Debug.hpp"
 #include "Font.hpp"
 #include "Image.hpp"
 #include "Rect.hpp"
+#include "SexyAppBase.hpp"
 #include "SexyMatrix.hpp"
 #include "TriVertex.hpp"
+#include "UnicodeText.hpp"
 
 using namespace Sexy;
 
@@ -909,6 +913,47 @@ void ReportLineWidth(int *theMaxWidth, int *theLastWidth, int theWidth) {
   }
 }
 
+std::string ReadUnicodeColorSpans(std::string_view theText, const Color &theColor, UnicodeTextOptions &theOptions) {
+  std::string aText;
+  aText.reserve(theText.size());
+  Color aColor = theColor;
+  unsigned int aSpanStart = 0;
+  const auto anAddSpan = [&] {
+    const auto anEnd = static_cast<unsigned int>(aText.size());
+    if (aSpanStart < anEnd) {
+      theOptions.mSpans.push_back({aSpanStart, anEnd, theOptions.mPixelSize, aColor});
+      aSpanStart = anEnd;
+    }
+  };
+
+  while (!theText.empty()) {
+    if (theText.starts_with("^^")) {
+      aText.push_back('^');
+      theText.remove_prefix(2);
+      continue;
+    }
+    if (theText.size() >= 8 && theText.front() == '^' && theText[7] == '^') {
+      const auto aSpecifier = theText.substr(1, 6);
+      const bool aReset = aSpecifier == "oldclr";
+      unsigned int aValue = 0;
+      const auto aResult = std::from_chars(aSpecifier.data(), aSpecifier.data() + aSpecifier.size(), aValue, 16);
+      if (aReset || aResult.ptr == aSpecifier.data() + aSpecifier.size()) {
+        anAddSpan();
+        aColor = aReset ? theColor : Color(static_cast<int>(aValue), theColor.mAlpha);
+        theText.remove_prefix(8);
+        continue;
+      }
+    }
+    aText.push_back(theText.front());
+    theText.remove_prefix(1);
+  }
+  anAddSpan();
+  if (theOptions.mSpans.size() == 1 && theOptions.mSpans.front().mColor == theColor) {
+    theOptions.mSpans.clear();
+  }
+  return aText;
+}
+
 } // namespace
 
 int Graphics::WriteWordWrapped(const Rect &theRect,
@@ -929,6 +974,49 @@ int Graphics::WriteWordWrapped(const Rect &theRect,
   }
 
   Font *aFont = GetFont();
+
+  if (gSexyAppBase && gSexyAppBase->mUnicodeText &&
+      (std::ranges::any_of(theLine, [](unsigned char c) { return c >= 0x80; }) || aFont->NeedsUnicodeLayout(theLine))) {
+    const int aByteCount = std::min(aLineLength, theMaxChars);
+    std::string_view aText(theLine.data(), static_cast<size_t>(aByteCount));
+    aText = aText.substr(0, static_cast<size_t>(utf8::find_invalid(aText.begin(), aText.end()) - aText.begin()));
+
+    auto anOptions = aFont->GetUnicodeOptions();
+    anOptions.mWrapWidth = std::max(1, theRect.mWidth);
+    anOptions.mLineSpacing = theLineSpacing == -1 ? aFont->GetLineSpacingOffset() : theLineSpacing - aFont->GetHeight();
+    anOptions.mIndent = theLastWidth != nullptr ? *theLastWidth : 0;
+    anOptions.mAlignment = theJustification == 0 ? TextAlignment::Center : theJustification == 1 ? TextAlignment::Right
+                                                                                                 : TextAlignment::Left;
+
+    std::string aStyledText;
+    if (mWriteColoredString && aText.find('^') != std::string_view::npos) {
+      aStyledText = ReadUnicodeColorSpans(aText, anOrigColor, anOptions);
+      aText = aStyledText;
+    }
+    const auto aLayout = gSexyAppBase->mUnicodeText->Layout(aText, anOptions, mDestImage != nullptr);
+    const int aTopOffset = aFont->GetAscent() - aFont->GetAscentPadding() - aLayout.mBaseline;
+    if (mDestImage != nullptr && aLayout.mImage != nullptr) {
+      const float aX = theRect.mX + mTransX + aLayout.mInk.mX;
+      const float aY = theRect.mY + mTransY + aTopOffset + aLayout.mInk.mY;
+      const Rect aSrc(0, 0, aLayout.mInk.mWidth, aLayout.mInk.mHeight);
+      if (anOptions.mShadow) {
+        mDestImage->BltF(aLayout.mImage, aX + 1, aY + 1, aSrc, mClipRect, Color(0, 0, 0, anOrigColor.mAlpha),
+                         mDrawMode);
+      }
+      mDestImage->BltF(aLayout.mImage,
+                       aX, aY, aSrc,
+                       mClipRect,
+                       anOptions.mSpans.empty() ? anOrigColor : Color::WHITE,
+                       mDrawMode);
+    }
+    if (theMaxWidth != nullptr) {
+      *theMaxWidth = aLayout.mWidth;
+    }
+    if (theLastWidth != nullptr) {
+      *theLastWidth = aLayout.mLastLineWidth + (aLayout.mLineCount == 1 ? anOptions.mIndent : 0);
+    }
+    return aLayout.mLineCount != 0 ? std::max(0, aLayout.mHeight + aTopOffset) : 0;
+  }
 
   int aYOffset = aFont->GetAscent() - aFont->GetAscentPadding();
 

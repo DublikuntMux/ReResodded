@@ -27,6 +27,7 @@
 #include "SexyAppFramework/SexyAppBase.hpp"
 #include "SexyAppFramework/SexyMatrix.hpp"
 #include "SexyAppFramework/SharedImage.hpp"
+#include "SexyAppFramework/UnicodeText.hpp"
 #include "TodLib/TodDebug.hpp"
 #include "TodLib/TodStringFile.hpp"
 
@@ -317,6 +318,19 @@ void TodDrawStringMatrix(Graphics *g, Font *theFont,
                          const SexyMatrix3 &theMatrix, const std::string &theString,
                          const Color &theColor) {
   std::string aFinalString = TodStringTranslate(theString);
+  if (gSexyAppBase->mUnicodeText && theFont && theFont->NeedsUnicodeLayout(aFinalString)) {
+    const auto aLayout = gSexyAppBase->mUnicodeText->Layout(
+        aFinalString, theFont->GetUnicodeOptions(), true);
+    if (aLayout.mImage) {
+      const Rect aSrc(0, 0, aLayout.mInk.mWidth, aLayout.mInk.mHeight);
+      SexyTransform2D aTransform;
+      SexyMatrix3Translation(aTransform, aLayout.mInk.mX + aSrc.mWidth * 0.5f,
+                             aLayout.mInk.mY - aLayout.mBaseline + aSrc.mHeight * 0.5f);
+      SexyMatrix3Multiply(aTransform, theMatrix, aTransform);
+      TodBltMatrix(g, aLayout.mImage, aTransform, g->mClipRect, theColor, g->GetDrawMode(), aSrc);
+    }
+    return;
+  }
   gDrawStringMatrixRenderCommandList.Clear();
 
   auto *aFont = dynamic_cast<ImageFont *>(theFont);

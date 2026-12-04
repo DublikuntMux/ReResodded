@@ -2,6 +2,7 @@
 
 #include <memory>
 #include <string>
+#include <string_view>
 
 #include "Color.hpp"
 #include "Common.hpp"
@@ -10,6 +11,7 @@
 namespace Sexy {
 
 class Graphics;
+struct UnicodeTextOptions;
 
 class Font {
 public:
@@ -30,6 +32,8 @@ public:
   virtual int StringWidth(const std::string &theString);
   virtual int CharWidth(SexyChar theChar);
   virtual int CharWidthKern(SexyChar theChar, SexyChar thePrevChar);
+  virtual bool NeedsUnicodeLayout(std::string_view theText);
+  virtual UnicodeTextOptions GetUnicodeOptions() const;
 
   virtual void DrawString(
       Graphics *g, int theX, int theY, const std::string &theString, const Color &theColor, const Rect &theClipRect);

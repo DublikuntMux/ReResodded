@@ -5,6 +5,7 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
 
@@ -196,6 +197,8 @@ public:
   int CharWidth(uint32_t theChar) override;
   int CharWidthKern(uint32_t theChar, uint32_t thePrevChar) override;
   int StringWidth(const std::string &theString) override;
+  bool NeedsUnicodeLayout(std::string_view theText) override;
+  UnicodeTextOptions GetUnicodeOptions() const override;
   void DrawString(
       Graphics *g, int theX, int theY, const std::string &theString, const Color &theColor, const Rect &theClipRect) override;
 

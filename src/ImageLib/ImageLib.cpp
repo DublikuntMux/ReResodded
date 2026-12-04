@@ -1,10 +1,10 @@
 #include "ImageLib.hpp"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <memory>
-#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -95,25 +95,34 @@ bool ImageLib::WriteImage(const std::string &theFileName,
 int ImageLib::gAlphaComposeColor = 0xFFFFFF;
 bool ImageLib::gAutoLoadAlpha = true;
 
-std::unique_ptr<Image> ImageLib::GetImageBackend(const std::string &theFileName, const std::string &theExtension) {
-  std::optional<std::vector<uint8_t>> aFile = gPakInterface.ReadFile(theFileName + theExtension);
-  if (!aFile || aFile->empty() || aFile->size() > INT32_MAX) {
-    return nullptr;
-  }
+namespace {
 
-  const std::vector<uint8_t> &aData = *aFile;
-  const size_t aReadSize = aData.size();
+enum class ImageSource { Loose,
+                         Packed };
+
+struct DecodedImage {
+  std::unique_ptr<Image> mImage;
+  bool mHasAlpha = false;
+};
+
+DecodedImage LoadImage(const std::string &theFileName, ImageSource theSource) {
+  auto const aFile = theSource == ImageSource::Loose ? gPakInterface.ReadLooseFile(theFileName)
+                                                     : gPakInterface.ReadPackedFile(theFileName);
+  if (!aFile || aFile->empty() || aFile->size() > INT32_MAX) {
+    return {};
+  }
 
   int aWidth = 0;
   int aHeight = 0;
+  int aSourceChannels = 0;
   constexpr int CHANNELS = 4;
   // For animated GIFs the loader reads the first image, which is the only frame we use.
   const std::unique_ptr<uint8_t, decltype(&stbi_image_free)> aDecodedImage(
-      stbi_load_from_memory(aData.data(), static_cast<int>(aReadSize), &aWidth, &aHeight, nullptr, CHANNELS),
+      stbi_load_from_memory(aFile->data(), static_cast<int>(aFile->size()), &aWidth, &aHeight, &aSourceChannels, CHANNELS),
       stbi_image_free);
   if (!aDecodedImage || aWidth <= 0 || aHeight <= 0 ||
       aWidth > std::numeric_limits<int>::max() / CHANNELS / aHeight) {
-    return nullptr;
+    return {};
   }
 
   const size_t aPixelCount = static_cast<size_t>(aWidth) * static_cast<size_t>(aHeight);
@@ -134,14 +143,35 @@ std::unique_ptr<Image> ImageLib::GetImageBackend(const std::string &theFileName,
   anImage->mBits = std::move(aBits);
   anImage->mNumChannels = CHANNELS;
 
-  return anImage;
+  return {std::move(anImage), aSourceChannels == 2 || aSourceChannels == 4};
 }
 
-std::unique_ptr<Image> ImageLib::GetImage(const std::string &theFileName, bool theLookForAlphaImage) {
-  if (!gAutoLoadAlpha) {
-    theLookForAlphaImage = false;
+DecodedImage ProbeImage(const std::string &theStem, const std::string &theExtension, ImageSource theSource) {
+  constexpr std::array EXTENSIONS = {".png", ".jpg", ".gif", ".tga"};
+  for (const char *anExtension : EXTENSIONS) {
+    if (theExtension.empty() || CompareNoCase(theExtension, anExtension) == 0) {
+      if (auto aDecoded = LoadImage(theStem + anExtension, theSource); aDecoded.mImage) {
+        return aDecoded;
+      }
+    }
   }
+  return {};
+}
 
+std::unique_ptr<Image> ProbeMask(const std::string &theStem,
+                                 size_t theNameStart,
+                                 const std::string &theExtension,
+                                 ImageSource theSource) {
+  auto aPrefixed = ProbeImage(theStem.substr(0, theNameStart) + "_" + theStem.substr(theNameStart), theExtension, theSource);
+  if (aPrefixed.mImage) {
+    return std::move(aPrefixed.mImage);
+  }
+  return ProbeImage(theStem + "_", theExtension, theSource).mImage;
+}
+
+} // namespace
+
+std::unique_ptr<Image> ImageLib::GetImage(const std::string &theFileName, bool theLookForAlphaImage) {
   const size_t aLastDotPos = theFileName.rfind('.');
   const size_t aSlashPos = theFileName.find_last_of("/\\");
   const size_t aNameStart = aSlashPos == std::string::npos ? 0U : aSlashPos + 1U;
@@ -156,37 +186,18 @@ std::unique_ptr<Image> ImageLib::GetImage(const std::string &theFileName, bool t
     aFilename = theFileName;
   }
 
-  std::unique_ptr<Image> anImage;
-
-  // Probe most common formats first (.png, .jpg, .gif, .tga) to minimize failed opens
-  if ((anImage == nullptr) && ((CompareNoCase(anExt, ".png") == 0) || anExt.empty())) {
-    anImage = GetImageBackend(aFilename, ".png");
+  // A loose image can replace an archived image even when its format differs.
+  auto aLooseImage = ProbeImage(aFilename, anExt, ImageSource::Loose);
+  const bool aHasLooseAlpha = aLooseImage.mImage && aLooseImage.mHasAlpha;
+  auto anImage = aLooseImage.mImage ? std::move(aLooseImage.mImage) : ProbeImage(aFilename, anExt, ImageSource::Packed).mImage;
+  if (!theLookForAlphaImage || !gAutoLoadAlpha) {
+    return anImage;
   }
 
-  if ((anImage == nullptr) && ((CompareNoCase(anExt, ".jpg") == 0) || anExt.empty())) {
-    anImage = GetImageBackend(aFilename, ".jpg");
-  }
-
-  if ((anImage == nullptr) && ((CompareNoCase(anExt, ".gif") == 0) || anExt.empty())) {
-    anImage = GetImageBackend(aFilename, ".gif");
-  }
-
-  if ((anImage == nullptr) && ((CompareNoCase(anExt, ".tga") == 0) || anExt.empty())) {
-    anImage = GetImageBackend(aFilename, ".tga");
-  }
-
-  // Check for alpha images
-  std::unique_ptr<Image> anAlphaImage;
-  if (theLookForAlphaImage) {
-    // Check _ImageName
-    anAlphaImage = GetImage(theFileName.substr(0, aNameStart) + "_" +
-                                theFileName.substr(aNameStart),
-                            false);
-
-    // Check ImageName_
-    if (anAlphaImage == nullptr) {
-      anAlphaImage = GetImage(theFileName + "_", false);
-    }
+  // Keep the replacement's own alpha unless the pack also provides a mask.
+  auto anAlphaImage = ProbeMask(aFilename, aNameStart, anExt, ImageSource::Loose);
+  if (!anAlphaImage && !aHasLooseAlpha) {
+    anAlphaImage = ProbeMask(aFilename, aNameStart, anExt, ImageSource::Packed);
   }
 
   // Compose alpha channel with image

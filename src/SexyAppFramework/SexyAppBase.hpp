@@ -11,7 +11,6 @@
 #include <string>
 #include <thread>
 
-#include <ft2build.h>
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_mouse.h>
 
@@ -25,7 +24,6 @@
 #include "Rect.hpp"
 #include "SharedImage.hpp"
 #include "Version.hpp"
-#include FT_FREETYPE_H
 
 namespace Sexy {
 
@@ -48,6 +46,7 @@ class Renderer;
 class ImGuiManager;
 
 class ResourceManager;
+class UnicodeText;
 
 class WidgetSafeDeleteInfo {
 public:
@@ -186,7 +185,7 @@ public:
   int mNonDrawCount = 0;
   int mFrameTime = 10;
 
-  FT_Library mFreeTypeLib = nullptr;
+  std::unique_ptr<UnicodeText> mUnicodeText;
   std::unique_ptr<Renderer> mRenderer;
   std::unique_ptr<ImGuiManager> mImGuiManager;
   bool mIsDrawing = false;

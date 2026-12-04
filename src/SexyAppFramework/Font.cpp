@@ -2,10 +2,12 @@
 
 #include <iterator>
 #include <string>
+#include <string_view>
 
 #include "Color.hpp"
 #include "Common.hpp"
 #include "Rect.hpp"
+#include "UnicodeText.hpp"
 
 using namespace Sexy;
 
@@ -46,6 +48,14 @@ int Font::CharWidth(SexyChar theChar) {
 
 int Font::CharWidthKern(SexyChar theChar, SexyChar /*thePrevChar*/) {
   return CharWidth(theChar);
+}
+
+bool Font::NeedsUnicodeLayout(std::string_view /*theText*/) {
+  return false;
+}
+
+UnicodeTextOptions Font::GetUnicodeOptions() const {
+  return UnicodeTextOptions(mHeight);
 }
 
 void Font::DrawString(

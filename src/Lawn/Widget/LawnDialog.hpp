@@ -79,6 +79,7 @@ public:
   void SetResultHandler(std::function<void(int)> theHandler);
 
 protected:
+  int GetDialogLinesTop() const;
   void OnDialogResult(int theResult) override;
 
 private:

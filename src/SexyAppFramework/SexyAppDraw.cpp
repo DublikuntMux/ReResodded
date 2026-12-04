@@ -13,6 +13,7 @@
 #include "Rect.hpp"
 #include "Renderer.hpp"
 #include "SexyAppBase.hpp"
+#include "UnicodeText.hpp"
 #include "WidgetManager.hpp"
 
 using namespace Sexy;
@@ -71,6 +72,7 @@ void SexyAppBase::Redraw(Rect *theClipRect) {
       mLastTime = Sexy::Platform::GetTicks();
     }
   } else {
+    mUnicodeText->TrimCache();
     if (gIsFailing) {
       // gDebugStream << SDL_GetTicks() << " Redraw succeeded" << std::endl;
       gIsFailing = false;

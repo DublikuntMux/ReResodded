@@ -29,15 +29,11 @@ extern std::array<TodStringListFormat, 14> gLawnStringFormats;
 
 void TodStringListSetColors(std::span<TodStringListFormat> theFormats);
 void TodWriteStringSetFormat(const char *theFormat, TodStringListFormat &theCurrentFormat);
-bool TodStringListReadName(const char *&thePtr, std::string &theName);
-bool TodStringListReadValue(const char *&thePtr, std::string &theValue);
-bool TodStringListReadItems(const char *theFileText);
 bool TodStringListReadFile(const char *theFileName);
 void TodStringListLoad(const char *theFileName);
 std::string TodStringListFind(const std::string &theName);
 std::string TodStringTranslate(const std::string &theString);
 bool TodStringListExists(const std::string &theString);
-void TodStringRemoveReturnChars(std::string &theString);
 bool CharIsSpaceInFormat(SexyChar theChar, const TodStringListFormat &theCurrentFormat);
 int TodWriteString(Sexy::Graphics *g,
                    const std::string &theString,

@@ -113,7 +113,10 @@ void MessageWidget::SetLabel(const std::string &theNewLabel, MessageStyle theMes
 
     case MessageStyle::MESSAGE_STYLE_HUGE_WAVE:
       mDuration = 750;
-      mReanimType = ReanimationType::REANIM_TEXT_FADE_ON;
+      // The original per-letter animation would split joined or reordered glyphs.
+      if (!GetFont()->NeedsUnicodeLayout(mLabel.data())) {
+        mReanimType = ReanimationType::REANIM_TEXT_FADE_ON;
+      }
       break;
 
     case MessageStyle::MESSAGE_STYLE_SLOT_MACHINE:
@@ -357,7 +360,7 @@ MessageLayout GetMessageLayout(MessageStyle theMessageStyle) {
     return {.mPosY = 550, .mColor = Color(255, 255, 255, 255), .mFadeOut = true};
 
   case MessageStyle::MESSAGE_STYLE_HUGE_WAVE:
-    return {.mPosY = 330, .mColor = Color(255, 0, 0)};
+    return {.mPosY = 330, .mColor = Color(255, 0, 0), .mFadeOut = true};
 
   case MessageStyle::MESSAGE_STYLE_SLOT_MACHINE:
     return {.mPosX = 340, .mPosY = 93, .mMinAlpha = 64};

@@ -1,5 +1,6 @@
 #include "Widget/NewUserDialog.hpp"
 
+#include <algorithm>
 #include <cctype>
 
 #include "Common/ConstEnums.hpp"
@@ -7,6 +8,8 @@
 #include "Common/Resources.hpp"
 #include "LawnApp.hpp"
 #include "SexyAppFramework/Common.hpp"
+#include "SexyAppFramework/Font.hpp"
+#include "SexyAppFramework/Graphics.hpp"
 #include "SexyAppFramework/WidgetManager.hpp"
 #include "Widget/LawnDialog.hpp"
 
@@ -43,8 +46,13 @@ int NewUserDialog::GetPreferredHeight(int theWidth) {
 
 void NewUserDialog::Resize(int theX, int theY, int theWidth, int theHeight) {
   LawnDialog::Resize(theX, theY, theWidth, theHeight);
+  Graphics g;
+  g.SetFont(mLinesFont.get());
+  const int aPromptHeight = GetWordWrappedHeight(&g, GetWidth() - 4, mDialogLines,
+                                                 mLinesFont->GetLineSpacing() + mLineSpacingOffset);
+  const int anEditY = std::max(mHeight - 155, GetDialogLinesTop() + aPromptHeight + 4);
   mNameEditWidget->Resize(
-      mContentInsets.mLeft + 12, mHeight - 155, mWidth - mContentInsets.mLeft - mContentInsets.mRight - 24, 28);
+      mContentInsets.mLeft + 12, anEditY, mWidth - mContentInsets.mLeft - mContentInsets.mRight - 24, 28);
 }
 
 void NewUserDialog::Draw(Graphics *g) {

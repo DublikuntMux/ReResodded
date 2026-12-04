@@ -606,33 +606,6 @@ bool Renderer::CreateImageTexture(Image *theImage) {
   return true;
 }
 
-void Renderer::DeleteTexture(TextureHandle theTexture) {
-  if (theTexture == NO_TEXTURE) {
-    return;
-  }
-  glDeleteTextures(1, &theTexture);
-  gGLTextureCount--;
-}
-
-TextureHandle Renderer::CreateTexture(void *thePixels, int theWidth, int theHeight, RawPixelFormat thePixelFormat, int theAlignment) {
-  GLuint aTexID = 0;
-  glGenTextures(1, &aTexID);
-  glBindTexture(GL_TEXTURE_2D, aTexID);
-  glPixelStorei(GL_UNPACK_ALIGNMENT, theAlignment);
-  glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, theWidth, theHeight, 0, thePixelFormat == RawPixelFormat::RAW_FORMAT_R ? GL_RED : GL_BGRA, GL_UNSIGNED_BYTE, thePixels);
-  if (theAlignment != 4) {
-    glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
-  }
-
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-
-  gGLTextureCount++;
-  return aTexID;
-}
-
 TextureData::~TextureData() {
   Release();
 }

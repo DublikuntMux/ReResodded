@@ -1,3 +1,4 @@
+find_package(Freetype REQUIRED)
 find_package(Stb REQUIRED)
 
 add_executable(ResoddedTools
@@ -28,7 +29,7 @@ target_include_directories(ResoddedTools PRIVATE
     "${PROJECT_SOURCE_DIR}/src/Lawn"
     ${Stb_INCLUDE_DIR}
 )
-target_link_libraries(ResoddedTools PRIVATE SexyAppFramework)
+target_link_libraries(ResoddedTools PRIVATE SexyAppFramework Freetype::Freetype)
 set_target_properties(ResoddedTools PROPERTIES RUNTIME_OUTPUT_DIRECTORY "$<1:${PROJECT_SOURCE_DIR}/Export>")
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set_target_properties(ResoddedTools PROPERTIES BUILD_RPATH "$ORIGIN")

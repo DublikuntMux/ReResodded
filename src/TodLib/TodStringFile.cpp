@@ -9,6 +9,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -17,14 +18,18 @@
 #include "SexyAppFramework/Common.hpp"
 #include "SexyAppFramework/Encoding.hpp"
 #include "SexyAppFramework/Font.hpp"
+#include "SexyAppFramework/Image.hpp"
 #include "SexyAppFramework/Rect.hpp"
+#include "SexyAppFramework/SexyAppBase.hpp"
+#include "SexyAppFramework/UnicodeText.hpp"
 #include "TodLib/TodCommon.hpp"
 #include "TodLib/TodDebug.hpp"
 
 using namespace Sexy;
 
 namespace {
-std::unordered_map<std::string, std::string> gTodStringList;
+using StringList = std::unordered_map<std::string, std::string>;
+StringList gTodStringList;
 } // namespace
 
 std::span<TodStringListFormat> gTodStringFormats;
@@ -52,97 +57,99 @@ void TodStringListSetColors(std::span<TodStringListFormat> theFormats) {
   gTodStringFormats = theFormats;
 }
 
-bool TodStringListReadName(const char *&thePtr, std::string &theName) {
-  const char *aNameStart = strchr(thePtr, '[');
-  if (aNameStart == nullptr) {
-    if (strspn(thePtr, " \n\r\t") != strlen(thePtr)) {
-      TodTrace("[TodLib] - Failed to find string name");
-      return false;
-    }
+namespace {
 
-    theName = "";
-    return true;
-  }
-  const char *aNameEnd = strchr(aNameStart + 1, ']');
-  if (aNameEnd == nullptr) {
-    TodTrace("[TodLib] - Failed to find ']'");
+std::string_view TrimHeader(std::string_view theLine) {
+  constexpr std::string_view WHITESPACE = " \t";
+  const size_t aStart = theLine.find_first_not_of(WHITESPACE);
+  return aStart == std::string_view::npos ? std::string_view{} : theLine.substr(aStart, theLine.find_last_not_of(WHITESPACE) - aStart + 1);
+}
+
+bool IsKeyCharacter(char theChar) {
+  return (theChar >= 'A' && theChar <= 'Z') || (theChar >= 'a' && theChar <= 'z') ||
+         (theChar >= '0' && theChar <= '9') || theChar == '_';
+}
+
+bool ReadStringList(std::string_view theText, StringList &theEntries) {
+  if (theText.contains('\0')) {
     return false;
   }
 
-  const auto aCount = static_cast<size_t>(aNameEnd - aNameStart - 1);
-  theName = Sexy::Trim(std::string(aNameStart + 1, aCount));
-  if (theName.empty()) {
-    TodTrace("[TodLib] - Name Too Short");
-    return false;
-  }
-
-  thePtr = aNameEnd + 1;
-  return true;
-}
-
-void TodStringRemoveReturnChars(std::string &theString) {
-  std::erase(theString, '\r');
-}
-
-bool TodStringListReadValue(const char *&thePtr, std::string &theValue) {
-  const char *aValueEnd = strchr(thePtr, '[');
-  const size_t aLen = aValueEnd ? static_cast<size_t>(aValueEnd - thePtr) : strlen(thePtr);
-  theValue = Sexy::Trim(std::string(thePtr, aLen));
-  TodStringRemoveReturnChars(theValue);
-  thePtr += aLen;
-  return true;
-}
-
-bool TodStringListReadItems(const char *theFileText) {
-  const char *aPtr = theFileText;
   std::string aName;
   std::string aValue;
+  const auto aSaveEntry = [&] {
+    if (!aName.empty()) {
+      theEntries.insert_or_assign(aName, Sexy::Trim(aValue));
+    }
+  };
 
-  for (;;) {
-    if (!TodStringListReadName(aPtr, aName)) {
+  while (!theText.empty()) {
+    const size_t aLineEnd = theText.find_first_of("\r\n");
+    const std::string_view aLine = theText.substr(0, aLineEnd);
+    theText.remove_prefix(aLine.size());
+    if (theText.starts_with("\r\n")) {
+      theText.remove_prefix(2);
+    } else if (!theText.empty()) {
+      theText.remove_prefix(1);
+    }
+
+    const std::string_view aHeader = TrimHeader(aLine);
+    if (aHeader.starts_with('[')) {
+      const bool aClosed = aHeader.ends_with(']');
+      const std::string_view aKey = TrimHeader(aHeader.substr(1, aHeader.size() - 1 - static_cast<size_t>(aClosed)));
+      if (std::ranges::all_of(aKey, IsKeyCharacter)) {
+        if (!aClosed || aKey.empty()) {
+          return false;
+        }
+        aSaveEntry();
+        aName = Sexy::StringToUpper(std::string(aKey));
+        aValue.clear();
+        continue;
+      }
+    }
+
+    if (!aName.empty()) {
+      aValue.append(aLine);
+      aValue.push_back('\n');
+    } else if (!aHeader.empty()) {
       return false;
     }
-    if (aName.empty()) {
-      return true;
-    }
-    if (!TodStringListReadValue(aPtr, aValue)) {
-      return false;
-    }
-
-    std::string const aNameUpper = Sexy::StringToUpper(aName);
-    gTodStringList.insert_or_assign(aNameUpper, aValue);
   }
+
+  aSaveEntry();
+  return !theEntries.empty();
 }
+
+bool LoadStringList(const std::vector<uint8_t> &theBytes, const char *theFileName, const char *theSource) {
+  if (theBytes.empty() || theBytes.size() > INT32_MAX) {
+    TodTrace("[TodLib] - Empty or invalid {} string file '{}'", theSource, theFileName);
+    return false;
+  }
+
+  const std::string aBytes(theBytes.begin(), theBytes.end());
+  const std::optional<std::string> aDecoded = Sexy::ConvertToUtf8IfNeeded(aBytes);
+  StringList anEntries;
+  if (!ReadStringList(aDecoded ? *aDecoded : aBytes, anEntries)) {
+    TodTrace("[TodLib] - Failed to read {} string file '{}'", theSource, theFileName);
+    return false;
+  }
+
+  for (auto &[aName, aValue] : anEntries) {
+    gTodStringList.insert_or_assign(aName, std::move(aValue));
+  }
+  return true;
+}
+
+} // namespace
 
 bool TodStringListReadFile(const char *theFileName) {
   TodTrace("[TodLib] - Loading String File '{}'", theFileName);
-  std::optional<std::vector<uint8_t>> aFile = gPakInterface.ReadFile(theFileName);
-  if (!aFile) {
-    TodTrace("[TodLib] - Failed to open '{}'", theFileName);
-    return false;
+  const auto aPackedFile = gPakInterface.ReadPackedFile(theFileName);
+  const bool aLoadedPacked = aPackedFile && LoadStringList(*aPackedFile, theFileName, "packed");
+  if (const auto aLooseFile = gPakInterface.ReadLooseFile(theFileName)) {
+    return LoadStringList(*aLooseFile, theFileName, "loose") || aLoadedPacked;
   }
-
-  if (aFile->empty() || aFile->size() > INT32_MAX) {
-    TodTrace("[TodLib] - String file is empty or invalid: '{}'", theFileName);
-    return false;
-  }
-
-  std::string aBytes(aFile->begin(), aFile->end());
-  size_t const aRead = aBytes.size();
-  if (aRead == 0) {
-    TodTrace("[TodLib] - Failed to read '{}'", theFileName);
-    return false;
-  }
-  aBytes.resize(aRead);
-
-  std::optional<std::string> aDecoded = Sexy::ConvertToUtf8IfNeeded(aBytes);
-  bool const aSuccess = aDecoded
-                            ? TodStringListReadItems(aDecoded->c_str())
-                            : TodStringListReadItems(aBytes.c_str());
-  if (!aSuccess) {
-    TodTrace("[TodLib] - Failed to read list items from '{}'", theFileName);
-  }
-  return aSuccess;
+  return aLoadedPacked;
 }
 
 void TodStringListLoad(const char *theFileName) {
@@ -312,6 +319,101 @@ int TodWriteWordWrappedHelper(Graphics *g,
       g, theString, theX, theY, theCurrentFormat, theWidth, theJustification, theDrawString, theOffset, theLength);
 }
 
+namespace {
+
+int DrawUnicodeParagraphs(UnicodeText &theLayoutEngine,
+                          Graphics *g,
+                          std::string_view theText,
+                          const Rect &theRect,
+                          Font *theFont,
+                          const Color &theColor,
+                          DrawStringJustification theJustification,
+                          bool theDrawString) {
+  auto anOptions = theFont->GetUnicodeOptions();
+  anOptions.mWrapWidth = std::max(1, theRect.mWidth);
+  if (theJustification == DrawStringJustification::DS_ALIGN_CENTER ||
+      theJustification == DrawStringJustification::DS_ALIGN_CENTER_VERTICAL_MIDDLE) {
+    anOptions.mAlignment = TextAlignment::Center;
+  } else if (theJustification == DrawStringJustification::DS_ALIGN_RIGHT ||
+             theJustification == DrawStringJustification::DS_ALIGN_RIGHT_VERTICAL_MIDDLE) {
+    anOptions.mAlignment = TextAlignment::Right;
+  }
+
+  TodStringListFormat aFormat;
+  aFormat.mNewFont = &theFont;
+  aFormat.mNewColor = theColor;
+  std::string aParagraph;
+  unsigned int aSpanStart = 0;
+  int aHeight = 0;
+  const bool aDraw = theDrawString && g && g->mDestImage;
+  const auto anAddSpan = [&] {
+    const auto anEnd = static_cast<unsigned int>(aParagraph.size());
+    if (aSpanStart < anEnd) {
+      anOptions.mSpans.push_back({aSpanStart, anEnd, (*aFormat.mNewFont)->GetUnicodeOptions().mPixelSize, aFormat.mNewColor});
+      aSpanStart = anEnd;
+    }
+  };
+  const auto aFinishParagraph = [&](bool theHardBreak) {
+    anAddSpan();
+    if (anOptions.mSpans.size() == 1 && anOptions.mSpans.front().mColor == theColor &&
+        anOptions.mSpans.front().mPixelSize == anOptions.mPixelSize) {
+      anOptions.mSpans.clear();
+    }
+    anOptions.mLineSpacing = (*aFormat.mNewFont)->GetLineSpacingOffset() + aFormat.mLineSpacingOffset;
+    const auto aLayout = theLayoutEngine.Layout(aParagraph.empty() ? std::string_view(" ") : aParagraph, anOptions, aDraw);
+    if (aDraw && aLayout.mImage) {
+      g->mDestImage->BltF(aLayout.mImage,
+                          theRect.mX + g->mTransX + aLayout.mInk.mX,
+                          theRect.mY + g->mTransY + aHeight + aLayout.mInk.mY,
+                          Rect(0, 0, aLayout.mInk.mWidth, aLayout.mInk.mHeight),
+                          g->mClipRect,
+                          anOptions.mSpans.empty() ? theColor : Color::WHITE,
+                          g->GetDrawMode());
+    }
+    aHeight += std::max(0, aLayout.mHeight + (theHardBreak ? anOptions.mLineSpacing : 0));
+    aParagraph.clear();
+    anOptions.mSpans.clear();
+    aSpanStart = 0;
+  };
+
+  bool aPrevSpace = false;
+  while (!theText.empty()) {
+    const char aByte = theText.front();
+    theText.remove_prefix(1);
+    if (aByte == '{') {
+      const size_t aFormatEnd = theText.find('}');
+      if (aFormatEnd != std::string_view::npos) {
+        anAddSpan();
+        TodWriteStringSetFormat(theText.data(), aFormat);
+        theText.remove_prefix(aFormatEnd + 1);
+        continue;
+      }
+    }
+    const bool anIgnoreNewlines = TestBit(aFormat.mFormatFlags, TodStringFormatFlag::TOD_FORMAT_IGNORE_NEWLINES);
+    if (aByte == '\n' && !anIgnoreNewlines) {
+      aFinishParagraph(true);
+      aPrevSpace = false;
+      continue;
+    }
+    if (aFormat.mNewColor.mAlpha == 0 && TestBit(aFormat.mFormatFlags, TodStringFormatFlag::TOD_FORMAT_HIDE_UNTIL_MAGNETSHROOM)) {
+      continue;
+    }
+    if (anIgnoreNewlines && (aByte == ' ' || aByte == '\n')) {
+      if (!aPrevSpace) {
+        aParagraph.push_back(' ');
+      }
+      aPrevSpace = true;
+    } else {
+      aParagraph.push_back(aByte);
+      aPrevSpace = false;
+    }
+  }
+  aFinishParagraph(false);
+  return aHeight;
+}
+
+} // namespace
+
 int TodDrawStringWrappedHelper(Graphics *g,
                                const std::string &theText,
                                const Rect &theRect,
@@ -321,6 +423,10 @@ int TodDrawStringWrappedHelper(Graphics *g,
                                bool theDrawString) {
   if (!std::in_range<int>(theText.size())) {
     return 0;
+  }
+  if (gSexyAppBase && gSexyAppBase->mUnicodeText &&
+      (std::ranges::any_of(theText, [](unsigned char c) { return c >= 0x80; }) || theFont->NeedsUnicodeLayout(theText))) {
+    return DrawUnicodeParagraphs(*gSexyAppBase->mUnicodeText, g, theText, theRect, theFont, theColor, theJustification, theDrawString);
   }
   const auto aMaxChars = static_cast<int>(theText.size());
   TodStringListFormat aCurrentFormat;

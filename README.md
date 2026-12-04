@@ -49,6 +49,45 @@ For a release build, replace `debug` with `release` in both preset names.
 For a 32-bit build, use the **x64_x86 Cross Tools Command Prompt** and replace
 `x64` with `x86` in both preset names.
 
+## Translation packs
+
+Create a folder with the layout below. Distribute its contents as a ZIP. To
+install a pack, close the game, extract the ZIP beside `main.pak`, and launch
+the game again. Remove the pack's loose files before switching packs.
+
+```text
+properties/LawnStrings.txt
+images/…                      # optional, original asset paths
+reanim/…                      # optional, original animation image paths
+fonts/…                       # optional .ttf, .otf, or .ttc fonts
+```
+
+- Use [LawnStrings.txt](assets/properties/LawnStrings.txt) as the reference. Save
+  your file as UTF-8, with each `[KEY]` on its own line and the translated text
+  below it. Keep the keys and inline tokens such as `{PLAYER}` or `{STAT}`.
+  You can ship only the entries you translated. The other entries come from
+  `main.pak`. The same applies to `properties/FrameworkStrings.txt` and
+  `properties/ZombatarTOS.txt`.
+- For text baked into artwork, replace the image at its original path in
+  [resources.xml](assets/properties/resources.xml). Preserve the canvas size
+  and sprite-sheet arrangement. If the resource path has no extension, you
+  can provide a PNG with the same basename. For example, translate the
+  Options button by replacing `images/SelectorScreen_Options1.png` and
+  `images/SelectorScreen_Options2.png`. The zombie notes use separate grayscale
+  text masks such as `images/ZombieNote1.png`, where black is transparent and
+  white is opaque.
+- The game uses installed fonts for characters outside its bitmap fonts.
+  Include fonts with your pack to cover scripts that may be missing on the
+  player's system. Check how longer text fits in the game's fixed-size UI.
+  Saved gameplay banners and hints can hold up to 127 bytes of UTF-8 text.
+
+This `LawnStrings.txt` entry changes the title button.
+
+```text
+[CLICK_TO_START]
+انقر للبدء • 点击开始
+```
+
 ## C++ checks
 
 The format targets require clang-format 21 or newer. The tidy target uses clang-tidy

@@ -49,12 +49,6 @@ enum class PixelFormat : int {
   PIXEL_FORMAT_A4R4G4B4 = 0x0002,
 };
 
-enum class RawPixelFormat : int {
-  RAW_FORMAT_RGBA,
-  RAW_FORMAT_RGB,
-  RAW_FORMAT_R,
-};
-
 enum class RendererError : int {
   ERROR_NONE,
   ERROR_VSYNC,
@@ -267,9 +261,6 @@ public:
   void Cleanup();
 
   bool Redraw(Rect *theClipRect);
-
-  static void DeleteTexture(TextureHandle theTexture);
-  static TextureHandle CreateTexture(void *thePixels, int theWidth, int theHeight, RawPixelFormat thePixelFormat, int theAlignment = 4);
 
   static RenderingInfo GetRenderingInfo();
 

@@ -4,7 +4,6 @@
 #include <sys/utsname.h>
 #include <unistd.h>
 
-#include <array>
 #include <charconv>
 #include <clocale>
 #include <cstdlib>
@@ -77,39 +76,6 @@ bool AllowAllAccess(const std::string & /*unused*/) {
 
 bool OpenFolderInFileManager(const std::string &thePath) {
   return SDL_OpenURL(("file://" + thePath).c_str());
-}
-
-std::string FindSystemFont(const std::string &theFace) {
-  auto const aFallbackFonts = std::to_array<const char *>({
-      "/usr/share/fonts/TTF/DejaVuSans.ttf",
-      "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-      "/usr/share/fonts/liberation/LiberationSans-Regular.ttf",
-      "/usr/share/fonts/TTF/LiberationSans-Regular.ttf",
-      "/usr/share/fonts/noto/NotoSans-Regular.ttf",
-      "/usr/share/fonts/Adwaita/AdwaitaSans-Regular.ttf",
-      "/usr/share/fonts/gnu-free/FreeSans.ttf",
-  });
-
-  std::error_code ec;
-  if (!theFace.empty()) {
-    auto const aFontDirs = std::to_array<const char *>({
-        "/usr/share/fonts",
-        "/usr/local/share/fonts",
-    });
-    for (const char *aDir : aFontDirs) {
-      std::string aDirect = std::string(aDir) + "/" + theFace + ".ttf";
-      if (std::filesystem::exists(aDirect, ec)) {
-        return aDirect;
-      }
-    }
-  }
-
-  for (const char *aPath : aFallbackFonts) {
-    if (std::filesystem::exists(aPath, ec)) {
-      return aPath;
-    }
-  }
-  return "";
 }
 
 void SetCurrentThreadPriorityNormal() {

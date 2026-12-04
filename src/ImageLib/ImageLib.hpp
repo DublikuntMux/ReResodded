@@ -35,7 +35,6 @@ bool WriteImage(const std::string &theFileName,
 extern int gAlphaComposeColor;
 extern bool gAutoLoadAlpha;
 
-std::unique_ptr<Image> GetImageBackend(const std::string &theFileName, const std::string &theExtension);
 std::unique_ptr<Image> GetImage(const std::string &theFileName, bool theLookForAlphaImage = true);
 
 } // namespace ImageLib

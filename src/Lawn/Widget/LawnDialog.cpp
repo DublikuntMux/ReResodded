@@ -75,6 +75,12 @@ int LawnDialog::GetTop() {
   return mContentInsets.mTop + mBackgroundInsets.mTop + 99;
 }
 
+int LawnDialog::GetDialogLinesTop() const {
+  const int aHeaderTop = mContentInsets.mTop + mBackgroundInsets.mTop + DIALOG_HEADER_OFFSET;
+  return mDialogHeader.empty() ? aHeaderTop
+                               : aHeaderTop - mHeaderFont->GetAscentPadding() + mHeaderFont->GetHeight() + mSpaceAfterHeader;
+}
+
 Point LawnDialog::CalcRequiredSize(int theExtraX, int theExtraY) {
   int aWidth =
       mBackgroundInsets.mLeft + mBackgroundInsets.mRight + mContentInsets.mLeft + mContentInsets.mRight + theExtraX;
@@ -92,11 +98,7 @@ Point LawnDialog::CalcRequiredSize(int theExtraX, int theExtraY) {
     }
   }
 
-  int aHeight = mBackgroundInsets.mTop + mBackgroundInsets.mBottom + mContentInsets.mTop + mContentInsets.mBottom +
-                theExtraY + DIALOG_HEADER_OFFSET;
-  if (!mDialogHeader.empty()) {
-    aHeight += -mHeaderFont->GetAscentPadding() + mHeaderFont->GetHeight() + mSpaceAfterHeader;
-  }
+  int aHeight = GetDialogLinesTop() + mBackgroundInsets.mBottom + mContentInsets.mBottom + theExtraY;
   if (!mDialogLines.empty()) {
     aWidth += aTopMidWidth;
     Graphics g;
@@ -306,15 +308,15 @@ void LawnDialog::Draw(Graphics *g) {
   g->DrawImage(aBottomRightImage, aPosX, aPosY);
   g->DrawImage(IMAGE_DIALOG_HEADER, (mWidth - IMAGE_DIALOG_HEADER->mWidth) / 2 - 5, 0);
 
-  int aFontY = mContentInsets.mTop + mBackgroundInsets.mTop + DIALOG_HEADER_OFFSET;
   if (!mDialogHeader.empty()) {
-    int const aOffsetY = aFontY - mHeaderFont->GetAscentPadding() + mHeaderFont->GetAscent();
+    int const aOffsetY = mContentInsets.mTop + mBackgroundInsets.mTop + DIALOG_HEADER_OFFSET -
+                         mHeaderFont->GetAscentPadding() + mHeaderFont->GetAscent();
     g->SetFont(mHeaderFont.get());
     g->SetColor(mColors[Dialog::COLOR_HEADER]);
     WriteCenteredLine(g, aOffsetY, mDialogHeader);
-    aFontY = aOffsetY - mHeaderFont->GetAscent() + mHeaderFont->GetHeight() + mSpaceAfterHeader;
   }
 
+  const int aFontY = GetDialogLinesTop();
   g->SetFont(mLinesFont.get());
   g->SetColor(mColors[Dialog::COLOR_LINES]);
   int const aLinesAreaWidth =

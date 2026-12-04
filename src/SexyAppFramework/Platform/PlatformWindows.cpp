@@ -12,7 +12,6 @@
 #include <optional>
 #include <string>
 #include <string_view>
-#include <system_error>
 #include <vector>
 
 #include "Platform.hpp"
@@ -132,15 +131,6 @@ bool OpenFolderInFileManager(const std::string &thePath) {
   anOpenInfo.lpFile = thePath.c_str();
   anOpenInfo.nShow = SW_SHOWDEFAULT;
   return ShellExecuteExA(&anOpenInfo) != 0;
-}
-
-std::string FindSystemFont(const std::string &theFace) {
-  std::string aPath = "C:/Windows/Fonts/" + theFace + ".ttf";
-  std::error_code anError;
-  if (std::filesystem::exists(aPath, anError)) {
-    return aPath;
-  }
-  return "";
 }
 
 void SetCurrentThreadPriorityNormal() {

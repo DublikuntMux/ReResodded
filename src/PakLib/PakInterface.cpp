@@ -318,7 +318,7 @@ const PakRecord *PakInterface::FindRecord(const std::string &theFileName) const 
 }
 
 namespace {
-std::optional<std::vector<uint8_t>> ReadLooseFile(const std::string &thePath) {
+std::optional<std::vector<uint8_t>> ReadFileOnDisk(const std::string &thePath) {
   std::error_code ec;
   const std::uintmax_t aSize = std::filesystem::file_size(thePath, ec); // fails for folders
   std::ifstream aFile(thePath, std::ios::binary);
@@ -354,25 +354,44 @@ std::optional<std::vector<uint8_t>> PakInterface::ReadFile(const std::string &th
 
   // 1. Loose file with this exact name
   if (std::string const aPath = FindLooseFile(theFileName); !aPath.empty()) {
-    return ReadLooseFile(aPath);
+    return ReadFileOnDisk(aPath);
   }
 
   // 2. Loaded archives
-  if (const PakRecord *aRecord = FindRecord(theFileName)) {
-    const std::vector<uint8_t> &aData = aRecord->mCollection->mData;
-    if (aRecord->mStartPos < 0 || aRecord->mSize < 0) {
-      return std::nullopt;
-    }
-    const size_t aStart = std::min(static_cast<size_t>(aRecord->mStartPos), aData.size());
-    const size_t aSize = std::min(static_cast<size_t>(aRecord->mSize), aData.size() - aStart);
-    return std::vector<uint8_t>(aData.begin() + static_cast<std::ptrdiff_t>(aStart), aData.begin() + static_cast<std::ptrdiff_t>(aStart + aSize));
+  if (auto aData = ReadPackedFile(theFileName)) {
+    return aData;
   }
 
 #ifndef _WIN32
   // 3. Loose file whose name differs only in case
   if (std::string const aPath = ResolveCaseInsensitivePath(theFileName); !aPath.empty()) {
-    return ReadLooseFile(aPath);
+    return ReadFileOnDisk(aPath);
   }
 #endif
   return std::nullopt;
+}
+
+std::optional<std::vector<uint8_t>> PakInterface::ReadLooseFile(const std::string &theFileName) const {
+  if (theFileName.empty()) {
+    return std::nullopt;
+  }
+
+#ifdef _WIN32
+  const std::string aPath = FindLooseFile(theFileName);
+#else
+  const std::string aPath = ResolveCaseInsensitivePath(theFileName);
+#endif
+  return aPath.empty() ? std::nullopt : ReadFileOnDisk(aPath);
+}
+
+std::optional<std::vector<uint8_t>> PakInterface::ReadPackedFile(const std::string &theFileName) const {
+  const PakRecord *aRecord = theFileName.empty() ? nullptr : FindRecord(theFileName);
+  if (aRecord == nullptr || aRecord->mStartPos < 0 || aRecord->mSize < 0) {
+    return std::nullopt;
+  }
+
+  const std::vector<uint8_t> &aData = aRecord->mCollection->mData;
+  const size_t aStart = std::min(static_cast<size_t>(aRecord->mStartPos), aData.size());
+  const size_t aSize = std::min(static_cast<size_t>(aRecord->mSize), aData.size() - aStart);
+  return std::vector<uint8_t>(aData.begin() + static_cast<std::ptrdiff_t>(aStart), aData.begin() + static_cast<std::ptrdiff_t>(aStart + aSize));
 }

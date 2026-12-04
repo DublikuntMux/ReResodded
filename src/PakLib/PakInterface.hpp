@@ -64,9 +64,10 @@ public:
 
   bool AddPakFile(const std::string &theFileName);
 
-  // Loose files take precedence over the loaded archives.
   bool FileExists(const std::string &theFileName) const;
   std::optional<std::vector<uint8_t>> ReadFile(const std::string &theFileName) const;
+  std::optional<std::vector<uint8_t>> ReadLooseFile(const std::string &theFileName) const;
+  std::optional<std::vector<uint8_t>> ReadPackedFile(const std::string &theFileName) const;
 
 private:
   static std::string FindLooseFile(const std::string &theFileName);

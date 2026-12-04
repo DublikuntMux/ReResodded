@@ -10,6 +10,7 @@
 #include <optional>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -22,6 +23,7 @@
 #include "SexyAppBase.hpp"
 #include "SharedImage.hpp"
 #include "StringCompare.hpp"
+#include "UnicodeText.hpp"
 #include <PakInterface.hpp>
 
 using namespace Sexy;
@@ -756,7 +758,34 @@ void ImageFont::GenerateActiveFontLayers() {
   }
 }
 
+UnicodeTextOptions ImageFont::GetUnicodeOptions() const {
+  return UnicodeTextOptions(mPointSize > 0 ? mPointSize : mHeight);
+}
+
+bool ImageFont::NeedsUnicodeLayout(std::string_view theText) {
+  Prepare();
+  auto anItr = theText.begin();
+  const auto anEnd = theText.end();
+  while (anItr != anEnd) {
+    const uint32_t aChar = utf8::next(anItr, anEnd);
+    if (aChar < 128) {
+      continue;
+    }
+    const uint32_t aMapped = GetMappedChar(aChar);
+    if (NeedsUnicodeShaping(aChar) || std::ranges::none_of(mActiveLayerList, [aMapped](const auto &theLayer) {
+          return theLayer.mBaseFontLayer->mCharData.contains(aMapped);
+        })) {
+      return true;
+    }
+  }
+  return false;
+}
+
 int ImageFont::StringWidth(const std::string &theString) {
+  auto *anApp = mFontData->mApp;
+  if (anApp && anApp->mUnicodeText && NeedsUnicodeLayout(theString)) {
+    return anApp->mUnicodeText->Layout(theString, GetUnicodeOptions()).mWidth;
+  }
   int aWidth = 0;
   uint32_t aPrevChar = 0;
   auto it = theString.begin();
@@ -806,6 +835,9 @@ int ImageFont::CharWidthKern(uint32_t theChar, uint32_t thePrevChar) {
 }
 
 int ImageFont::CharWidth(uint32_t theChar) {
+  if (theChar >= 128) {
+    return Font::CharWidth(theChar);
+  }
   return CharWidthKern(theChar, 0);
 }
 
@@ -821,13 +853,10 @@ void ImageFont::DrawStringEx(Graphics *g,
                              int theY,
                              const std::string &theString,
                              const Color &theColor,
-                             const Rect * /*theClipRect*/,
+                             const Rect *theClipRect,
                              RectList *theDrawnAreas,
                              int *theWidth) {
   static const CharData EMPTY_CHAR_DATA;
-
-  auto const aLock = std::scoped_lock(gRenderCritSec);
-  gRenderCommandList.Clear();
 
   if (theDrawnAreas != nullptr) {
     theDrawnAreas->clear();
@@ -841,6 +870,28 @@ void ImageFont::DrawStringEx(Graphics *g,
   }
 
   Prepare();
+
+  auto *anApp = mFontData->mApp;
+  if (anApp && anApp->mUnicodeText && NeedsUnicodeLayout(theString)) {
+    const auto aLayout = anApp->mUnicodeText->Layout(theString, GetUnicodeOptions(), true);
+    if (theWidth != nullptr) {
+      *theWidth = aLayout.mWidth;
+    }
+    if (aLayout.mImage) {
+      const Rect aSrc(0, 0, aLayout.mInk.mWidth, aLayout.mInk.mHeight);
+      const int aX = theX + aLayout.mInk.mX;
+      const int aY = theY + aLayout.mInk.mY - aLayout.mBaseline;
+      if (theDrawnAreas != nullptr) {
+        theDrawnAreas->emplace_back(aX, aY, aSrc.mWidth, aSrc.mHeight);
+      }
+      g->mDestImage->BltF(aLayout.mImage, aX + g->mTransX, aY + g->mTransY, aSrc,
+                          theClipRect ? *theClipRect : g->mClipRect, theColor, g->GetDrawMode());
+    }
+    return;
+  }
+
+  auto const aLock = std::scoped_lock(gRenderCritSec);
+  gRenderCommandList.Clear();
 
   bool const aColorizeImages = g->GetColorizeImages();
   g->SetColorizeImages(true);

@@ -57,7 +57,7 @@
 #include "SharedImage.hpp"
 #include "SoundInstance.hpp"
 #include "SoundManager.hpp"
-#include "SysFont.hpp"
+#include "UnicodeText.hpp"
 #include "Version.hpp"
 #include "Widget.hpp"
 #include "WidgetManager.hpp"
@@ -160,6 +160,7 @@ SexyAppBase::~SexyAppBase() {
   mWidgetManager.reset();
   mResourceManager.reset();
   mDebugOverlay.reset();
+  mUnicodeText.reset();
 
   auto aSharedImageItr = mSharedImageMap.begin();
   while (aSharedImageItr != mSharedImageMap.end()) {
@@ -168,11 +169,6 @@ SexyAppBase::~SexyAppBase() {
   }
 
   curl_global_cleanup();
-
-  if (mFreeTypeLib != nullptr) {
-    FT_Done_FreeType(mFreeTypeLib);
-    mFreeTypeLib = nullptr;
-  }
 
   mImGuiManager.reset();
   mRenderer.reset();
@@ -1146,10 +1142,6 @@ void SexyAppBase::Init() {
 
   mImGuiManager = std::make_unique<ImGuiManager>(this);
 
-  if (FT_Init_FreeType(&mFreeTypeLib) != 0) {
-    DoExit(0);
-  }
-
   curl_global_init(CURL_GLOBAL_DEFAULT);
 
   InitDataFolder();
@@ -1168,6 +1160,7 @@ void SexyAppBase::Init() {
   }
 
   gPakInterface.AddPakFile("main.pak");
+  mUnicodeText = std::make_unique<UnicodeText>(this);
   ReadFromRegistry();
 
   if (IsScreenSaver()) {
