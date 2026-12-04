@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cctype>
 #include <charconv>
 #include <cmath>
@@ -12,8 +13,10 @@
 #include <fstream>
 #include <ios>
 #include <limits>
+#include <optional>
 #include <print>
 #include <set>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -27,6 +30,7 @@
 #include FT_GLYPH_H
 #include FT_STROKER_H
 #include FT_SYNTHESIS_H
+#include FT_TRUETYPE_TABLES_H
 #include <stb_image_write.h>
 
 #include "Files.hpp"
@@ -368,7 +372,8 @@ void EmitLayerCommands(std::string &theOut,
                        int theAscentPadding,
                        int theLineSpacingOffset,
                        int thePointSize,
-                       bool theIsOutline) {
+                       bool theIsOutline,
+                       float theOutlineAlpha) {
   theOut += std::format("CreateLayer               {};\n", theLayerName);
   theOut += std::format("LayerSetImage             {} {};\n", theLayerName, QuoteImageName(theImageName));
   theOut += std::format("LayerSetAscent            {} {};\n", theLayerName, theAscent);
@@ -396,7 +401,12 @@ void EmitLayerCommands(std::string &theOut,
   theOut += std::format("LayerSetLineSpacingOffset {} {};\n", theLayerName, theLineSpacingOffset);
   theOut += std::format("LayerSetPointSize         {} {};\n", theLayerName, thePointSize);
   if (theIsOutline) {
-    theOut += std::format("LayerSetColorMult         {} 0;\n", theLayerName);
+    theOut += std::format("LayerSetBaseOrder         {} -1;\n", theLayerName);
+    if (theOutlineAlpha >= 0.9995f) {
+      theOut += std::format("LayerSetColorMult         {} 0;\n", theLayerName);
+    } else {
+      theOut += std::format("LayerSetColorMult         {} (0.000, 0.000, 0.000, {:.3f});\n", theLayerName, theOutlineAlpha);
+    }
   }
   theOut += '\n';
 }
@@ -427,6 +437,11 @@ struct Atlas {
   std::vector<uint8_t> mOutline;
 };
 
+bool HasOutlineLayer(const FontBuildOptions &theOptions) {
+  return theOptions.mOutline > 0.0f || theOptions.mOutlineBlur > 0.0f ||
+         theOptions.mShadowOffsetX != 0 || theOptions.mShadowOffsetY != 0;
+}
+
 bool ValidateOptions(const FontBuildOptions &theOptions, std::string &theError) {
   if (theOptions.mFontPath.empty()) {
     theError = "Font path is empty.";
@@ -448,8 +463,20 @@ bool ValidateOptions(const FontBuildOptions &theOptions, std::string &theError) 
     theError = "Face index must be non-negative.";
     return false;
   }
-  if (theOptions.mOutline < 0) {
+  if (!std::isfinite(theOptions.mOutline) || theOptions.mOutline < 0.0f) {
     theError = "Outline width must be non-negative.";
+    return false;
+  }
+  if (!std::isfinite(theOptions.mOutlineBlur) || theOptions.mOutlineBlur < 0.0f || theOptions.mOutlineBlur > 256.0f) {
+    theError = "Outline blur must be between 0 and 256.";
+    return false;
+  }
+  if (!std::isfinite(theOptions.mOutlineAlpha) || theOptions.mOutlineAlpha < 0.0f || theOptions.mOutlineAlpha > 1.0f) {
+    theError = "Outline alpha must be between 0 and 1.";
+    return false;
+  }
+  if (std::abs(theOptions.mShadowOffsetX) > 256 || std::abs(theOptions.mShadowOffsetY) > 256) {
+    theError = "Shadow offset must be within [-256, 256].";
     return false;
   }
   if (theOptions.mPadding < 0) {
@@ -462,7 +489,7 @@ bool ValidateOptions(const FontBuildOptions &theOptions, std::string &theError) 
   }
 
   const auto aPixelSize = static_cast<int64_t>(theOptions.mPointSize) * theOptions.mDpi / 72;
-  if (aPixelSize > 4096 || theOptions.mOutline > 4096 ||
+  if (aPixelSize > 4096 || theOptions.mOutline > 4096.0f ||
       theOptions.mPointSize > std::numeric_limits<FT_F26Dot6>::max() / 64) {
     theError = "Font size or outline width exceeds the rasterizer limit.";
     return false;
@@ -537,8 +564,8 @@ void ApplySyntheticStyle(FT_GlyphSlot theSlot, const FontBuildOptions &theOption
   }
 }
 
-BitmapData RenderOutlineBitmap(FT_GlyphSlot theSlot, FT_Stroker theStroker, FT_Render_Mode theRenderMode, int theOutline) {
-  if (theOutline <= 0 || theSlot->format != FT_GLYPH_FORMAT_OUTLINE) {
+BitmapData RenderOutlineBitmap(FT_GlyphSlot theSlot, FT_Stroker theStroker, FT_Render_Mode theRenderMode, float theOutline) {
+  if (theOutline <= 0.0f || theSlot->format != FT_GLYPH_FORMAT_OUTLINE) {
     return {};
   }
   FtGlyph aOutGlyph;
@@ -551,6 +578,114 @@ BitmapData RenderOutlineBitmap(FT_GlyphSlot theSlot, FT_Stroker theStroker, FT_R
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
   const auto *aBmpGlyph = reinterpret_cast<const FT_BitmapGlyphRec *>(aOutGlyph.mHandle);
   return ExtractBitmap(aBmpGlyph->bitmap, aBmpGlyph->left, aBmpGlyph->top);
+}
+
+BitmapData BlurBitmap(const BitmapData &theSrc, float theSigma) {
+  if (theSigma <= 0.0f || theSrc.mWidth <= 0 || theSrc.mHeight <= 0 || theSrc.mAlpha.empty()) {
+    return theSrc;
+  }
+
+  const int aRadius = std::max(1, static_cast<int>(std::ceil(theSigma * 2.5f)));
+  std::vector<float> aKernel(static_cast<size_t>(aRadius) * 2 + 1);
+  float aKernelSum = 0.0f;
+  const float aInvTwoSigmaSq = 1.0f / (2.0f * theSigma * theSigma);
+  for (int i = -aRadius; i <= aRadius; ++i) {
+    const float aWeight = std::exp(-static_cast<float>(i * i) * aInvTwoSigmaSq);
+    aKernel[static_cast<size_t>(i + aRadius)] = aWeight;
+    aKernelSum += aWeight;
+  }
+  for (float &aWeight : aKernel) {
+    aWeight /= aKernelSum;
+  }
+
+  const int aPadW = theSrc.mWidth + 2 * aRadius;
+  const int aPadH = theSrc.mHeight + 2 * aRadius;
+
+  std::vector<float> aTemp(static_cast<size_t>(aPadW) * static_cast<size_t>(theSrc.mHeight), 0.0f);
+  for (int y = 0; y < theSrc.mHeight; ++y) {
+    const uint8_t *aSrcRow = theSrc.mAlpha.data() + static_cast<size_t>(y) * static_cast<size_t>(theSrc.mWidth);
+    float *aDstRow = aTemp.data() + static_cast<size_t>(y) * static_cast<size_t>(aPadW);
+    for (int x = 0; x < aPadW; ++x) {
+      float aAcc = 0.0f;
+      for (int k = -aRadius; k <= aRadius; ++k) {
+        const int aSx = x - aRadius + k;
+        if (aSx >= 0 && aSx < theSrc.mWidth) {
+          aAcc += static_cast<float>(aSrcRow[aSx]) * aKernel[static_cast<size_t>(k + aRadius)];
+        }
+      }
+      aDstRow[x] = aAcc;
+    }
+  }
+
+  std::vector<uint8_t> aBlurred(static_cast<size_t>(aPadW) * static_cast<size_t>(aPadH), 0);
+  int aMinX = aPadW;
+  int aMaxX = -1;
+  int aMinY = aPadH;
+  int aMaxY = -1;
+  for (int y = 0; y < aPadH; ++y) {
+    uint8_t *aDstRow = aBlurred.data() + static_cast<size_t>(y) * static_cast<size_t>(aPadW);
+    for (int x = 0; x < aPadW; ++x) {
+      float aAcc = 0.0f;
+      for (int k = -aRadius; k <= aRadius; ++k) {
+        const int aSy = y - aRadius + k;
+        if (aSy >= 0 && aSy < theSrc.mHeight) {
+          aAcc += aTemp[static_cast<size_t>(aSy) * static_cast<size_t>(aPadW) + static_cast<size_t>(x)] *
+                  aKernel[static_cast<size_t>(k + aRadius)];
+        }
+      }
+      const auto aVal = static_cast<uint8_t>(std::clamp(static_cast<int>(std::lround(aAcc)), 0, 255));
+      aDstRow[x] = aVal;
+      if (aVal >= 2) {
+        aMinX = std::min(aMinX, x);
+        aMaxX = std::max(aMaxX, x);
+        aMinY = std::min(aMinY, y);
+        aMaxY = std::max(aMaxY, y);
+      }
+    }
+  }
+
+  if (aMaxX < aMinX || aMaxY < aMinY) {
+    return {};
+  }
+
+  BitmapData aOut;
+  aOut.mWidth = aMaxX - aMinX + 1;
+  aOut.mHeight = aMaxY - aMinY + 1;
+  aOut.mLeft = theSrc.mLeft - aRadius + aMinX;
+  aOut.mTop = theSrc.mTop + aRadius - aMinY;
+  aOut.mAlpha.resize(static_cast<size_t>(aOut.mWidth) * static_cast<size_t>(aOut.mHeight));
+  for (int y = 0; y < aOut.mHeight; ++y) {
+    const uint8_t *aSrcRow = aBlurred.data() + static_cast<size_t>(aMinY + y) * static_cast<size_t>(aPadW) + aMinX;
+    uint8_t *aDstRow = aOut.mAlpha.data() + static_cast<size_t>(y) * static_cast<size_t>(aOut.mWidth);
+    std::memcpy(aDstRow, aSrcRow, static_cast<size_t>(aOut.mWidth));
+  }
+  return aOut;
+}
+
+BitmapData UnionBitmaps(const BitmapData &theA, const BitmapData &theB) {
+  const bool aHasA = theA.mWidth > 0 && theA.mHeight > 0 && !theA.mAlpha.empty();
+  const bool aHasB = theB.mWidth > 0 && theB.mHeight > 0 && !theB.mAlpha.empty();
+  if (!aHasA) {
+    return theB;
+  }
+  if (!aHasB) {
+    return theA;
+  }
+
+  const int aLeft = std::min(theA.mLeft, theB.mLeft);
+  const int aRight = std::max(theA.mLeft + theA.mWidth, theB.mLeft + theB.mWidth);
+  const int aTop = std::max(theA.mTop, theB.mTop);
+  const int aBottom = std::min(theA.mTop - theA.mHeight, theB.mTop - theB.mHeight);
+
+  BitmapData aOut;
+  aOut.mLeft = aLeft;
+  aOut.mTop = aTop;
+  aOut.mWidth = aRight - aLeft;
+  aOut.mHeight = aTop - aBottom;
+  aOut.mAlpha.assign(static_cast<size_t>(aOut.mWidth) * static_cast<size_t>(aOut.mHeight), 0);
+  BlitMax(aOut.mAlpha, aOut.mWidth, aOut.mHeight, theA.mLeft - aLeft, aTop - theA.mTop, theA);
+  BlitMax(aOut.mAlpha, aOut.mWidth, aOut.mHeight, theB.mLeft - aLeft, aTop - theB.mTop, theB);
+  return aOut;
 }
 
 bool RenderGlyphs(FT_Library theLibrary, FT_Face theFace, const FontBuildOptions &theOptions,
@@ -566,28 +701,30 @@ bool RenderGlyphs(FT_Library theLibrary, FT_Face theFace, const FontBuildOptions
   }
 
   FtStroker aStroker;
-  if (theOptions.mOutline > 0) {
+  if (theOptions.mOutline > 0.0f) {
     if (FT_Stroker_New(theLibrary, &aStroker.mHandle) != 0) {
       theError = "Failed to initialize FreeType stroker.";
       return false;
     }
+    const auto aStrokeRadius = std::max<FT_Fixed>(1, static_cast<FT_Fixed>(std::lround(theOptions.mOutline * 64.0f)));
     FT_Stroker_Set(aStroker.mHandle,
-                   static_cast<FT_Fixed>(theOptions.mOutline) * 64,
+                   aStrokeRadius,
                    FT_STROKER_LINECAP_ROUND,
                    FT_STROKER_LINEJOIN_ROUND,
                    0);
   }
 
   const FT_Render_Mode aRenderMode = theOptions.mAntialias ? FT_RENDER_MODE_NORMAL : FT_RENDER_MODE_MONO;
+  const bool aWantsOutlineLayer = HasOutlineLayer(theOptions);
 
   auto &aGlyphs = theRaster.mGlyphs;
   auto &aEmptyWidthChars = theRaster.mEmptyWidthChars;
   aGlyphs.reserve(theCodepoints.size());
 
-  int aMaxTop = static_cast<int>(std::ceil(theFace->size->metrics.ascender / 64.0));
+  const int aMetricsAscent = static_cast<int>(std::ceil(theFace->size->metrics.ascender / 64.0));
+  int aMaxTop = std::max(0, aMetricsAscent);
   int aMaxBottom = static_cast<int>(std::ceil(-theFace->size->metrics.descender / 64.0));
-  bool aHasCapTop = false;
-  int aCapTop = 0;
+  int aMaxFillTop = 0;
 
   for (uint32_t const aCp : theCodepoints) {
     const FT_UInt aGlyphIdx = FT_Get_Char_Index(theFace, aCp);
@@ -610,6 +747,24 @@ bool RenderGlyphs(FT_Library theLibrary, FT_Face theFace, const FontBuildOptions
     }
 
     BitmapData aFillBmp = ExtractBitmap(aSlot->bitmap, aSlot->bitmap_left, aSlot->bitmap_top);
+    if (aWantsOutlineLayer) {
+      if (theOptions.mOutline <= 0.0f) {
+        aOutlineBmp = aFillBmp;
+      }
+      if (theOptions.mOutlineBlur > 0.0f) {
+        aOutlineBmp = BlurBitmap(aOutlineBmp, theOptions.mOutlineBlur);
+      }
+      if (theOptions.mShadowOffsetX != 0 || theOptions.mShadowOffsetY != 0) {
+        BitmapData aShifted = aOutlineBmp;
+        aShifted.mLeft += theOptions.mShadowOffsetX;
+        aShifted.mTop -= theOptions.mShadowOffsetY;
+        if (theOptions.mOutline > 0.0f) {
+          aOutlineBmp = UnionBitmaps(aOutlineBmp, aShifted);
+        } else {
+          aOutlineBmp = std::move(aShifted);
+        }
+      }
+    }
 
     const bool aHasFill = aFillBmp.mWidth > 0 && aFillBmp.mHeight > 0;
     const bool aHasOutline = aOutlineBmp.mWidth > 0 && aOutlineBmp.mHeight > 0;
@@ -621,9 +776,8 @@ bool RenderGlyphs(FT_Library theLibrary, FT_Face theFace, const FontBuildOptions
       continue;
     }
 
-    if (aHasFill && (aCp == 'A' || (!aHasCapTop && aCp == 'H'))) {
-      aCapTop = aFillBmp.mTop;
-      aHasCapTop = true;
+    if (aHasFill) {
+      aMaxFillTop = std::max(aMaxFillTop, aFillBmp.mTop);
     }
 
     int aLeft = 0;
@@ -677,7 +831,8 @@ bool RenderGlyphs(FT_Library theLibrary, FT_Face theFace, const FontBuildOptions
 
   theRaster.mAscent = std::max(1, aMaxTop);
   theRaster.mCellHeight = std::max(1, theRaster.mAscent + std::max(0, aMaxBottom));
-  theRaster.mAscentPadding = aHasCapTop ? std::max(0, theRaster.mAscent - aCapTop) : 0;
+  const int aNominalAscent = aMetricsAscent > 0 ? aMetricsAscent : aMaxFillTop;
+  theRaster.mAscentPadding = std::max(0, theRaster.mAscent - aNominalAscent);
   theRaster.mSpaceWidth = aSpaceWidth;
   return true;
 }
@@ -711,10 +866,11 @@ bool PackAtlas(Raster &theRaster, const FontBuildOptions &theOptions, Atlas &the
   theAtlas.mWidth = aAtlasWidth;
   theAtlas.mHeight = aAtlasHeight;
   const auto aPixelCount = static_cast<size_t>(aAtlasWidth) * static_cast<size_t>(aAtlasHeight);
+  const bool aHasOutlineLayer = HasOutlineLayer(theOptions);
   auto &aMainAtlas = theAtlas.mMain;
   auto &aOutlineAtlas = theAtlas.mOutline;
   aMainAtlas.assign(aPixelCount, 0);
-  if (theOptions.mOutline > 0) {
+  if (aHasOutlineLayer) {
     aOutlineAtlas.assign(aPixelCount, 0);
   }
 
@@ -724,7 +880,7 @@ bool PackAtlas(Raster &theRaster, const FontBuildOptions &theOptions, Atlas &the
       const int aDy = aGlyph.mAtlasY + (theRaster.mAscent - aGlyph.mFill.mTop);
       BlitMax(aMainAtlas, aAtlasWidth, aAtlasHeight, aDx, aDy, aGlyph.mFill);
     }
-    if (theOptions.mOutline > 0 && aGlyph.mOutline.mWidth > 0 && aGlyph.mOutline.mHeight > 0) {
+    if (aHasOutlineLayer && aGlyph.mOutline.mWidth > 0 && aGlyph.mOutline.mHeight > 0) {
       const int aDx = aGlyph.mAtlasX + (aGlyph.mOutline.mLeft - aGlyph.mBoxLeft);
       const int aDy = aGlyph.mAtlasY + (theRaster.mAscent - aGlyph.mOutline.mTop);
       BlitMax(aOutlineAtlas, aAtlasWidth, aAtlasHeight, aDx, aDy, aGlyph.mOutline);
@@ -734,10 +890,400 @@ bool PackAtlas(Raster &theRaster, const FontBuildOptions &theOptions, Atlas &the
   return true;
 }
 
+bool ReadBe16(std::span<const uint8_t> theData, size_t theOffset, uint16_t &theOut) {
+  if (theOffset > theData.size() || theData.size() - theOffset < 2) {
+    return false;
+  }
+  theOut = static_cast<uint16_t>((static_cast<unsigned int>(theData[theOffset]) << 8u) |
+                                 static_cast<unsigned int>(theData[theOffset + 1]));
+  return true;
+}
+
+bool ReadBeS16(std::span<const uint8_t> theData, size_t theOffset, int16_t &theOut) {
+  uint16_t aRaw = 0;
+  if (!ReadBe16(theData, theOffset, aRaw)) {
+    return false;
+  }
+  theOut = static_cast<int16_t>(aRaw);
+  return true;
+}
+
+bool ReadBe32(std::span<const uint8_t> theData, size_t theOffset, uint32_t &theOut) {
+  if (theOffset > theData.size() || theData.size() - theOffset < 4) {
+    return false;
+  }
+  theOut = (static_cast<uint32_t>(theData[theOffset]) << 24u) |
+           (static_cast<uint32_t>(theData[theOffset + 1]) << 16u) |
+           (static_cast<uint32_t>(theData[theOffset + 2]) << 8u) |
+           static_cast<uint32_t>(theData[theOffset + 3]);
+  return true;
+}
+
+std::optional<uint16_t> LookupGposCoverage(std::span<const uint8_t> theData, size_t theOffset, uint16_t theGlyph) {
+  uint16_t aFormat = 0;
+  uint16_t aCount = 0;
+  if (!ReadBe16(theData, theOffset, aFormat) || !ReadBe16(theData, theOffset + 2, aCount)) {
+    return std::nullopt;
+  }
+  if (aFormat == 1) {
+    size_t aLo = 0;
+    size_t aHi = aCount;
+    while (aLo < aHi) {
+      const size_t aMid = aLo + (aHi - aLo) / 2;
+      uint16_t aEntry = 0;
+      if (!ReadBe16(theData, theOffset + 4 + aMid * 2, aEntry)) {
+        return std::nullopt;
+      }
+      if (aEntry == theGlyph) {
+        return static_cast<uint16_t>(aMid);
+      }
+      if (aEntry < theGlyph) {
+        aLo = aMid + 1;
+      } else {
+        aHi = aMid;
+      }
+    }
+    return std::nullopt;
+  }
+  if (aFormat == 2) {
+    size_t aLo = 0;
+    size_t aHi = aCount;
+    while (aLo < aHi) {
+      const size_t aMid = aLo + (aHi - aLo) / 2;
+      const size_t aRec = theOffset + 4 + aMid * 6;
+      uint16_t aStart = 0;
+      uint16_t aEnd = 0;
+      uint16_t aStartCov = 0;
+      if (!ReadBe16(theData, aRec, aStart) || !ReadBe16(theData, aRec + 2, aEnd) || !ReadBe16(theData, aRec + 4, aStartCov)) {
+        return std::nullopt;
+      }
+      if (theGlyph < aStart) {
+        aHi = aMid;
+      } else if (theGlyph > aEnd) {
+        aLo = aMid + 1;
+      } else {
+        return static_cast<uint16_t>(aStartCov + (theGlyph - aStart));
+      }
+    }
+  }
+  return std::nullopt;
+}
+
+uint16_t LookupGposClassDef(std::span<const uint8_t> theData, size_t theOffset, uint16_t theGlyph) {
+  uint16_t aFormat = 0;
+  if (!ReadBe16(theData, theOffset, aFormat)) {
+    return 0;
+  }
+  if (aFormat == 1) {
+    uint16_t aStart = 0;
+    uint16_t aCount = 0;
+    if (!ReadBe16(theData, theOffset + 2, aStart) || !ReadBe16(theData, theOffset + 4, aCount) ||
+        theGlyph < aStart || (theGlyph - aStart) >= aCount) {
+      return 0;
+    }
+    uint16_t aClass = 0;
+    return ReadBe16(theData, theOffset + 6 + static_cast<size_t>(theGlyph - aStart) * 2, aClass) ? aClass : 0;
+  }
+  if (aFormat == 2) {
+    uint16_t aCount = 0;
+    if (!ReadBe16(theData, theOffset + 2, aCount)) {
+      return 0;
+    }
+    size_t aLo = 0;
+    size_t aHi = aCount;
+    while (aLo < aHi) {
+      const size_t aMid = aLo + (aHi - aLo) / 2;
+      const size_t aRec = theOffset + 4 + aMid * 6;
+      uint16_t aStart = 0;
+      uint16_t aEnd = 0;
+      uint16_t aClass = 0;
+      if (!ReadBe16(theData, aRec, aStart) || !ReadBe16(theData, aRec + 2, aEnd) || !ReadBe16(theData, aRec + 4, aClass)) {
+        return 0;
+      }
+      if (theGlyph < aStart) {
+        aHi = aMid;
+      } else if (theGlyph > aEnd) {
+        aLo = aMid + 1;
+      } else {
+        return aClass;
+      }
+    }
+  }
+  return 0;
+}
+
+size_t GposValueRecordSize(uint16_t theFormat) {
+  return static_cast<size_t>(std::popcount(theFormat & 0x00FFu)) * 2;
+}
+
+int ReadGposXAdvance(std::span<const uint8_t> theData, size_t theOffset, uint16_t theFormat) {
+  if ((theFormat & 0x0004u) == 0) {
+    return 0;
+  }
+  const auto aFieldIndex = static_cast<size_t>(std::popcount(theFormat & 0x0003u));
+  int16_t aValue = 0;
+  return ReadBeS16(theData, theOffset + aFieldIndex * 2, aValue) ? static_cast<int>(aValue) : 0;
+}
+
+bool LookupPairPosFormat1(std::span<const uint8_t> theData, size_t theSubtable, uint16_t theFirst, uint16_t theSecond, int &theDelta) {
+  uint16_t aCovOff = 0;
+  uint16_t aValFmt1 = 0;
+  uint16_t aValFmt2 = 0;
+  uint16_t aPairSetCount = 0;
+  if (!ReadBe16(theData, theSubtable + 2, aCovOff) || !ReadBe16(theData, theSubtable + 4, aValFmt1) ||
+      !ReadBe16(theData, theSubtable + 6, aValFmt2) || !ReadBe16(theData, theSubtable + 8, aPairSetCount)) {
+    return false;
+  }
+  const auto aCovIdx = LookupGposCoverage(theData, theSubtable + aCovOff, theFirst);
+  if (!aCovIdx || *aCovIdx >= aPairSetCount) {
+    return false;
+  }
+  uint16_t aPairSetOff = 0;
+  if (!ReadBe16(theData, theSubtable + 10 + static_cast<size_t>(*aCovIdx) * 2, aPairSetOff)) {
+    return false;
+  }
+  const size_t aPairSet = theSubtable + aPairSetOff;
+  uint16_t aPairCount = 0;
+  if (!ReadBe16(theData, aPairSet, aPairCount)) {
+    return false;
+  }
+  const size_t aSize1 = GposValueRecordSize(aValFmt1);
+  const size_t aSize2 = GposValueRecordSize(aValFmt2);
+  const size_t aRecordSize = 2 + aSize1 + aSize2;
+  size_t aLo = 0;
+  size_t aHi = aPairCount;
+  while (aLo < aHi) {
+    const size_t aMid = aLo + (aHi - aLo) / 2;
+    const size_t aRec = aPairSet + 2 + aMid * aRecordSize;
+    uint16_t aSecondGlyph = 0;
+    if (!ReadBe16(theData, aRec, aSecondGlyph)) {
+      return false;
+    }
+    if (aSecondGlyph == theSecond) {
+      theDelta = ReadGposXAdvance(theData, aRec + 2, aValFmt1) + ReadGposXAdvance(theData, aRec + 2 + aSize1, aValFmt2);
+      return true;
+    }
+    if (aSecondGlyph < theSecond) {
+      aLo = aMid + 1;
+    } else {
+      aHi = aMid;
+    }
+  }
+  return false;
+}
+
+bool LookupPairPosFormat2(std::span<const uint8_t> theData, size_t theSubtable, uint16_t theFirst, uint16_t theSecond, int &theDelta) {
+  uint16_t aCovOff = 0;
+  uint16_t aValFmt1 = 0;
+  uint16_t aValFmt2 = 0;
+  uint16_t aClassDef1Off = 0;
+  uint16_t aClassDef2Off = 0;
+  uint16_t aClass1Count = 0;
+  uint16_t aClass2Count = 0;
+  if (!ReadBe16(theData, theSubtable + 2, aCovOff) || !ReadBe16(theData, theSubtable + 4, aValFmt1) ||
+      !ReadBe16(theData, theSubtable + 6, aValFmt2) || !ReadBe16(theData, theSubtable + 8, aClassDef1Off) ||
+      !ReadBe16(theData, theSubtable + 10, aClassDef2Off) || !ReadBe16(theData, theSubtable + 12, aClass1Count) ||
+      !ReadBe16(theData, theSubtable + 14, aClass2Count)) {
+    return false;
+  }
+  if (!LookupGposCoverage(theData, theSubtable + aCovOff, theFirst)) {
+    return false;
+  }
+  const uint16_t aClass1 = LookupGposClassDef(theData, theSubtable + aClassDef1Off, theFirst);
+  const uint16_t aClass2 = LookupGposClassDef(theData, theSubtable + aClassDef2Off, theSecond);
+  if (aClass1 >= aClass1Count || aClass2 >= aClass2Count) {
+    return false;
+  }
+  const size_t aSize1 = GposValueRecordSize(aValFmt1);
+  const size_t aSize2 = GposValueRecordSize(aValFmt2);
+  const size_t aPairSize = aSize1 + aSize2;
+  if (aPairSize == 0) {
+    theDelta = 0;
+    return true;
+  }
+  const uint64_t aIndex = static_cast<uint64_t>(aClass1) * static_cast<uint64_t>(aClass2Count) + aClass2;
+  const uint64_t aByteOffset = aIndex * static_cast<uint64_t>(aPairSize);
+  if (theSubtable + 16 > theData.size() || aByteOffset > static_cast<uint64_t>(theData.size() - (theSubtable + 16))) {
+    return false;
+  }
+  const size_t aRec = theSubtable + 16 + static_cast<size_t>(aByteOffset);
+  theDelta = ReadGposXAdvance(theData, aRec, aValFmt1) + ReadGposXAdvance(theData, aRec + aSize1, aValFmt2);
+  return true;
+}
+
+bool LookupPairPosSubtable(std::span<const uint8_t> theData, size_t theSubtable, uint16_t theLookupType,
+                           uint16_t theFirst, uint16_t theSecond, int &theDelta) {
+  if (theLookupType == 9) {
+    uint16_t aFormat = 0;
+    uint16_t aExtType = 0;
+    uint32_t aExtOff = 0;
+    if (!ReadBe16(theData, theSubtable, aFormat) || aFormat != 1 || !ReadBe16(theData, theSubtable + 2, aExtType) ||
+        aExtType != 2 || !ReadBe32(theData, theSubtable + 4, aExtOff)) {
+      return false;
+    }
+    theSubtable += aExtOff;
+    theLookupType = aExtType;
+  }
+  if (theLookupType != 2) {
+    return false;
+  }
+  uint16_t aPosFormat = 0;
+  if (!ReadBe16(theData, theSubtable, aPosFormat)) {
+    return false;
+  }
+  if (aPosFormat == 1) {
+    return LookupPairPosFormat1(theData, theSubtable, theFirst, theSecond, theDelta);
+  }
+  if (aPosFormat == 2) {
+    return LookupPairPosFormat2(theData, theSubtable, theFirst, theSecond, theDelta);
+  }
+  return false;
+}
+
+struct GposKernLookup {
+  uint16_t mType = 0;
+  std::vector<size_t> mSubtables;
+};
+
+struct GposKerningTable {
+  std::vector<uint8_t> mData;
+  std::vector<GposKernLookup> mLookups;
+
+  int LookupPairUnits(uint16_t theFirst, uint16_t theSecond) const {
+    int aTotal = 0;
+    for (const auto &aLookup : mLookups) {
+      for (const size_t aSubtable : aLookup.mSubtables) {
+        int aDelta = 0;
+        if (LookupPairPosSubtable(mData, aSubtable, aLookup.mType, theFirst, theSecond, aDelta)) {
+          aTotal += aDelta;
+          break;
+        }
+      }
+    }
+    return aTotal;
+  }
+};
+
+GposKerningTable LoadGposKerningTable(FT_Face theFace) {
+  GposKerningTable aTable;
+  constexpr FT_ULong GPOS_TAG = FT_MAKE_TAG('G', 'P', 'O', 'S');
+  FT_ULong aLength = 0;
+  if (FT_Load_Sfnt_Table(theFace, GPOS_TAG, 0, nullptr, &aLength) != 0 || aLength < 10) {
+    return aTable;
+  }
+  aTable.mData.resize(aLength);
+  if (FT_Load_Sfnt_Table(theFace, GPOS_TAG, 0, aTable.mData.data(), &aLength) != 0) {
+    aTable.mData.clear();
+    return aTable;
+  }
+
+  uint16_t aMajor = 0;
+  uint16_t aFeatureListOff = 0;
+  uint16_t aLookupListOff = 0;
+  if (!ReadBe16(aTable.mData, 0, aMajor) || aMajor != 1 || !ReadBe16(aTable.mData, 6, aFeatureListOff) ||
+      !ReadBe16(aTable.mData, 8, aLookupListOff)) {
+    return aTable;
+  }
+
+  uint16_t aFeatureCount = 0;
+  if (!ReadBe16(aTable.mData, aFeatureListOff, aFeatureCount)) {
+    return aTable;
+  }
+  std::set<uint16_t> aKernLookupIndices;
+  constexpr uint32_t KERN_TAG = 0x6B65726Eu; // 'kern'
+  for (uint16_t i = 0; i < aFeatureCount; ++i) {
+    const size_t aRec = aFeatureListOff + 2 + static_cast<size_t>(i) * 6;
+    uint32_t aTag = 0;
+    uint16_t aFeatureOff = 0;
+    if (!ReadBe32(aTable.mData, aRec, aTag) || !ReadBe16(aTable.mData, aRec + 4, aFeatureOff)) {
+      break;
+    }
+    if (aTag != KERN_TAG) {
+      continue;
+    }
+    const size_t aFeatureBase = aFeatureListOff + aFeatureOff;
+    uint16_t aIdxCount = 0;
+    if (!ReadBe16(aTable.mData, aFeatureBase + 2, aIdxCount)) {
+      continue;
+    }
+    for (uint16_t j = 0; j < aIdxCount; ++j) {
+      uint16_t aLookupIdx = 0;
+      if (ReadBe16(aTable.mData, aFeatureBase + 4 + static_cast<size_t>(j) * 2, aLookupIdx)) {
+        aKernLookupIndices.insert(aLookupIdx);
+      }
+    }
+  }
+
+  uint16_t aLookupCount = 0;
+  if (!ReadBe16(aTable.mData, aLookupListOff, aLookupCount)) {
+    return aTable;
+  }
+  for (const uint16_t aLookupIdx : aKernLookupIndices) {
+    if (aLookupIdx >= aLookupCount) {
+      continue;
+    }
+    uint16_t aLookupOff = 0;
+    if (!ReadBe16(aTable.mData, aLookupListOff + 2 + static_cast<size_t>(aLookupIdx) * 2, aLookupOff)) {
+      continue;
+    }
+    const size_t aLookupBase = aLookupListOff + aLookupOff;
+    uint16_t aLookupType = 0;
+    uint16_t aSubtableCount = 0;
+    if (!ReadBe16(aTable.mData, aLookupBase, aLookupType) || (aLookupType != 2 && aLookupType != 9) ||
+        !ReadBe16(aTable.mData, aLookupBase + 4, aSubtableCount)) {
+      continue;
+    }
+    GposKernLookup aLookup;
+    aLookup.mType = aLookupType;
+    aLookup.mSubtables.reserve(aSubtableCount);
+    for (uint16_t s = 0; s < aSubtableCount; ++s) {
+      uint16_t aSubOff = 0;
+      if (ReadBe16(aTable.mData, aLookupBase + 6 + static_cast<size_t>(s) * 2, aSubOff)) {
+        aLookup.mSubtables.push_back(aLookupBase + aSubOff);
+      }
+    }
+    if (!aLookup.mSubtables.empty()) {
+      aTable.mLookups.push_back(std::move(aLookup));
+    }
+  }
+
+  return aTable;
+}
+
 std::vector<KerningPair> CollectKerning(FT_Face theFace, bool theKerning, const std::vector<RenderedGlyph> &theGlyphs) {
   // Collect ASCII kerning pairs (SexyAppFramework requires pair length == 2 bytes).
   std::vector<KerningPair> aKerningPairs;
-  if (theKerning && FT_HAS_KERNING(theFace) != 0) {
+  if (!theKerning) {
+    return aKerningPairs;
+  }
+
+  const GposKerningTable aGpos = LoadGposKerningTable(theFace);
+  if (!aGpos.mLookups.empty()) {
+    for (const auto &aFirst : theGlyphs) {
+      if (aFirst.mCodepoint >= 0x80 || aFirst.mGlyphIndex > 0xFFFFu) {
+        continue;
+      }
+      for (const auto &aSecond : theGlyphs) {
+        if (aSecond.mCodepoint >= 0x80 || aSecond.mGlyphIndex > 0xFFFFu) {
+          continue;
+        }
+        const int aUnits = aGpos.LookupPairUnits(static_cast<uint16_t>(aFirst.mGlyphIndex),
+                                                 static_cast<uint16_t>(aSecond.mGlyphIndex));
+        if (aUnits != 0) {
+          const FT_Pos aScaled = FT_MulFix(static_cast<FT_Long>(aUnits), theFace->size->metrics.x_scale);
+          const int aKern = static_cast<int>(std::lround(aScaled / 64.0));
+          if (aKern != 0) {
+            aKerningPairs.push_back({aFirst.mCodepoint, aSecond.mCodepoint, aKern});
+          }
+        }
+      }
+    }
+    if (!aKerningPairs.empty()) {
+      return aKerningPairs;
+    }
+  }
+
+  if (FT_HAS_KERNING(theFace) != 0) {
     for (const auto &aFirst : theGlyphs) {
       if (aFirst.mCodepoint >= 0x80) {
         continue;
@@ -791,11 +1337,12 @@ bool WriteFont(const FontBuildOptions &theOptions, const Raster &theRaster, cons
   const std::string aOutlineStem = aStem + "Outline";
   const fs::path aOutlineImagePath = aDir / (aImagePrefix + aOutlineStem + ".png");
 
+  const bool aHasOutlineLayer = HasOutlineLayer(theOptions);
   if (!WriteAtlasPng(aMainImagePath, theAtlas.mWidth, theAtlas.mHeight, theAtlas.mMain, theOptions.mImageFormat, theError)) {
     return false;
   }
 
-  if (theOptions.mOutline > 0 && !WriteAtlasPng(aOutlineImagePath, theAtlas.mWidth, theAtlas.mHeight, theAtlas.mOutline, theOptions.mImageFormat, theError)) {
+  if (aHasOutlineLayer && !WriteAtlasPng(aOutlineImagePath, theAtlas.mWidth, theAtlas.mHeight, theAtlas.mOutline, theOptions.mImageFormat, theError)) {
     return false;
   }
 
@@ -836,7 +1383,7 @@ bool WriteFont(const FontBuildOptions &theOptions, const Raster &theRaster, cons
     EmitWrappedList(aDescText, "KerningValues", aKernValues, 16);
   }
 
-  if (theOptions.mOutline > 0) {
+  if (aHasOutlineLayer) {
     EmitLayerCommands(aDescText,
                       "Outline",
                       aOutlineStem,
@@ -847,7 +1394,8 @@ bool WriteFont(const FontBuildOptions &theOptions, const Raster &theRaster, cons
                       theRaster.mAscentPadding,
                       theOptions.mLineSpacingOffset,
                       theOptions.mPointSize,
-                      true);
+                      true,
+                      theOptions.mOutlineAlpha);
   }
 
   EmitLayerCommands(aDescText,
@@ -860,7 +1408,8 @@ bool WriteFont(const FontBuildOptions &theOptions, const Raster &theRaster, cons
                     theRaster.mAscentPadding,
                     theOptions.mLineSpacingOffset,
                     theOptions.mPointSize,
-                    false);
+                    false,
+                    1.0f);
 
   aDescText += std::format("SetDefaultPointSize  {};\n", theOptions.mPointSize);
 
@@ -880,7 +1429,7 @@ bool WriteFont(const FontBuildOptions &theOptions, const Raster &theRaster, cons
   if (theResult) {
     theResult->mDescriptorPath = aDescPath.string();
     theResult->mMainImagePath = aMainImagePath.string();
-    theResult->mOutlineImagePath = (theOptions.mOutline > 0) ? aOutlineImagePath.string() : std::string();
+    theResult->mOutlineImagePath = aHasOutlineLayer ? aOutlineImagePath.string() : std::string();
     theResult->mGlyphCount = static_cast<int>(theRaster.mGlyphs.size());
     theResult->mKerningCount = static_cast<int>(theKerningPairs.size());
     theResult->mAtlasWidth = theAtlas.mWidth;
@@ -991,28 +1540,40 @@ int RunFont(Arguments theArgs) {
         "  --subset <ascii,latin1,latin-ext,cyrillic,greek,punctuation,all>\n"
         "  --range <first-last>  --chars <text>  --chars-file <path>\n"
         "  --bold  --italic  --no-antialias  --no-kerning\n"
-        "  --outline <px>  --padding <px>  --max-width <px>  --format <alpha|rgba>\n"
+        "  --outline <px>  --outline-blur <px>  --outline-alpha <0..1>\n"
+        "  --shadow-x <px>  --shadow-y <px>\n"
+        "  --padding <px>  --max-width <px>  --format <alpha|rgba>\n"
         "  -h/--help\n");
     return 0;
   }
   FontBuildOptions anOptions;
   std::vector<std::string_view> aPaths;
-  using OptionMember = int FontBuildOptions::*;
-  constexpr auto NUMBERS = std::to_array<std::pair<std::string_view, OptionMember>>({
+  using IntOptionMember = int FontBuildOptions::*;
+  using FloatOptionMember = float FontBuildOptions::*;
+  constexpr auto NUMBERS = std::to_array<std::pair<std::string_view, IntOptionMember>>({
       {"-s", &FontBuildOptions::mPointSize},
       {"--size", &FontBuildOptions::mPointSize},
       {"--dpi", &FontBuildOptions::mDpi},
       {"--face", &FontBuildOptions::mFaceIndex},
-      {"--outline", &FontBuildOptions::mOutline},
+      {"--shadow-x", &FontBuildOptions::mShadowOffsetX},
+      {"--shadow-y", &FontBuildOptions::mShadowOffsetY},
       {"--padding", &FontBuildOptions::mPadding},
       {"--max-width", &FontBuildOptions::mMaxAtlasWidth},
       {"--line-spacing", &FontBuildOptions::mLineSpacingOffset},
   });
+  constexpr auto FLOATS = std::to_array<std::pair<std::string_view, FloatOptionMember>>({
+      {"--outline", &FontBuildOptions::mOutline},
+      {"--outline-blur", &FontBuildOptions::mOutlineBlur},
+      {"--outline-alpha", &FontBuildOptions::mOutlineAlpha},
+  });
   for (size_t i = 0; i < theArgs.size(); ++i) {
     const auto aFlag = theArgs[i];
     const auto *const aNumber = std::ranges::find(NUMBERS, aFlag, &decltype(NUMBERS)::value_type::first);
+    const auto *const aFloat = std::ranges::find(FLOATS, aFlag, &decltype(FLOATS)::value_type::first);
     if (aNumber != std::end(NUMBERS)) {
       anOptions.*aNumber->second = ParseInt(OptionValue(theArgs, i));
+    } else if (aFloat != std::end(FLOATS)) {
+      anOptions.*aFloat->second = ParseFloat(OptionValue(theArgs, i));
     } else if (aFlag == "--subset") {
       AddFontSubsets(anOptions, OptionValue(theArgs, i));
     } else if (aFlag == "--range") {

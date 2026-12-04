@@ -15,6 +15,7 @@ void WriteFile(const fs::path &thePath, std::string_view theData);
 std::string_view OptionValue(Arguments theArgs, size_t &theIndex);
 bool WantsHelp(Arguments theArgs);
 int ParseInt(std::string_view theText);
+float ParseFloat(std::string_view theText);
 int RunGui();
 
 } // namespace Tools

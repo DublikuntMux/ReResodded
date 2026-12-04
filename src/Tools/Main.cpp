@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <charconv>
+#include <cmath>
 #include <cstdio>
 #include <exception>
 #include <filesystem>
@@ -69,6 +70,24 @@ int ParseInt(std::string_view theText) {
   const auto [aNext, anError] = std::from_chars(theText.data(), anEnd, aValue);
   if (anError != std::errc{} || aNext != anEnd) {
     throw std::invalid_argument(std::format("Invalid integer '{}'", theText));
+  }
+  return aValue;
+}
+
+float ParseFloat(std::string_view theText) {
+  if (theText.starts_with('+')) {
+    theText.remove_prefix(1);
+  }
+  if (theText.empty()) {
+    throw std::invalid_argument("Expected a number");
+  }
+  float aValue{};
+  const char *anEnd = theText.data() + theText.size();
+  // from_chars takes a bounded input range.
+  // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage)
+  const auto [aNext, anError] = std::from_chars(theText.data(), anEnd, aValue);
+  if (anError != std::errc{} || aNext != anEnd || !std::isfinite(aValue)) {
+    throw std::invalid_argument(std::format("Invalid number '{}'", theText));
   }
   return aValue;
 }

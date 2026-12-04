@@ -24,7 +24,11 @@ struct FontBuildOptions {
   bool mBold = false;
   bool mItalic = false;
   bool mAntialias = true;
-  int mOutline = 0;
+  float mOutline = 0.0f;
+  float mOutlineBlur = 0.0f;
+  float mOutlineAlpha = 1.0f;
+  int mShadowOffsetX = 0;
+  int mShadowOffsetY = 0;
   int mPadding = 1;
   int mMaxAtlasWidth = 2048;
   int mLineSpacingOffset = 0;

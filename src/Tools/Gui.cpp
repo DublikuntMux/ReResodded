@@ -176,7 +176,14 @@ struct FontTab {
     ImGui::Checkbox("Antialiasing", &mOptions.mAntialias);
     ImGui::SameLine();
     ImGui::Checkbox("Kerning", &mOptions.mKerning);
-    ImGui::InputInt("Outline", &mOptions.mOutline);
+    ImGui::InputFloat("Outline", &mOptions.mOutline, 0.5f, 1.0f, "%.2f");
+    ImGui::InputFloat("Outline blur", &mOptions.mOutlineBlur, 0.25f, 1.0f, "%.2f");
+    ImGui::SliderFloat("Outline alpha", &mOptions.mOutlineAlpha, 0.0f, 1.0f, "%.2f");
+    std::array<int, 2> aShadowOffset = {mOptions.mShadowOffsetX, mOptions.mShadowOffsetY};
+    if (ImGui::InputInt2("Shadow offset", aShadowOffset.data())) {
+      mOptions.mShadowOffsetX = aShadowOffset[0];
+      mOptions.mShadowOffsetY = aShadowOffset[1];
+    }
     ImGui::InputInt("Padding", &mOptions.mPadding);
     ImGui::InputInt("Max atlas width", &mOptions.mMaxAtlasWidth);
     ImGui::InputInt("Line spacing", &mOptions.mLineSpacingOffset);
