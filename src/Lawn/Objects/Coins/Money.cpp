@@ -52,7 +52,8 @@ Point Money::GetCollectDestination() const {
     return {442, 558};
   }
 
-  return {39, 558};
+  int const aBoardX = mBoard ? mBoard->mX : 0;
+  return {39 - mApp->mSideWidth - aBoardX, 558};
 }
 
 void Money::UpdateCollected() {

@@ -468,8 +468,10 @@ void Board::DrawUITop(Graphics *g) {
   }
 
   if (mApp->mGameScene == GameScenes::SCENE_PLAYING || mApp->mGameMode == GameMode::GAMEMODE_TREE_OF_WISDOM) {
-    mWaves.DrawProgressMeter(g);
-    mCompletion.DrawLevel(g);
+    Graphics aRightHud(*g);
+    aRightHud.Translate(mApp->mSideWidth - mX, 0);
+    mWaves.DrawProgressMeter(&aRightHud);
+    mCompletion.DrawLevel(&aRightHud);
   }
   if (mStoreButton && mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_LAST_STAND) {
     mStoreButton->Draw(g);

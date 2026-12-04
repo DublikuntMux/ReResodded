@@ -280,7 +280,7 @@ void BoardBank::DrawUICoinBank(Graphics *g) {
     return;
   }
 
-  int aPosX = 57;
+  int aPosX = 57 - mBoard.mApp->mSideWidth - mBoard.mX;
   int const aPosY = 599 - Sexy::IMAGE_COINBANK->GetHeight();
   if (mBoard.mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN ||
       mBoard.mApp->mCrazyDaveState != CrazyDaveState::CRAZY_DAVE_OFF) {
