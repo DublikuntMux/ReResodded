@@ -774,9 +774,12 @@ void BoardWaves::UpdateZombieSpawning() {
     return;
   }
 
-  if (mZombieCountDown > 200 && mZombieCountDownStart - mZombieCountDown > 400 &&
+  const bool aLittleTrouble = mBoard.mApp->IsLittleTroubleLevel();
+  const int anEarlyWaveCountDown = aLittleTrouble ? 90 : 200;
+  const int aMinTimeBeforeEarlyWave = aLittleTrouble ? 180 : 400;
+  if (mZombieCountDown > anEarlyWaveCountDown && mZombieCountDownStart - mZombieCountDown > aMinTimeBeforeEarlyWave &&
       TotalZombiesHealthInWave(mCurrentWave - 1) <= mZombieHealthToNextWave) {
-    mZombieCountDown = 200;
+    mZombieCountDown = anEarlyWaveCountDown;
   }
   if (mZombieCountDown == 5) {
     if (IsFlagWave(mCurrentWave)) {
@@ -840,7 +843,7 @@ void BoardWaves::StartZombieCountDown() {
   } else {
     mZombieHealthToNextWave = static_cast<int>(RandRangeFloat(0.5f, 0.65f) * mZombieHealthWaveStart);
     if (mBoard.mApp->HasTrait(GameModeTraits::FAST_WAVES)) {
-      mZombieCountDown = 750;
+      mZombieCountDown = mBoard.mApp->IsLittleTroubleLevel() ? 320 : 750;
     } else {
       mZombieCountDown = ZOMBIE_COUNTDOWN + Rand(ZOMBIE_COUNTDOWN_RANGE);
     }
