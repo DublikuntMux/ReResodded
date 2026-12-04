@@ -330,6 +330,7 @@ void WidgetContainer::MarkDirtyFull(WidgetContainer *theWidget) {
     return;
   }
 
+  Rect const aScreenRect = (mWidgetManager != nullptr) ? mWidgetManager->mMouseDestRect : Rect(0, 0, mWidth, mHeight);
   auto anItr = aFoundWidgetItr;
   if (anItr != mWidgets.begin()) {
     anItr--;
@@ -342,7 +343,7 @@ void WidgetContainer::MarkDirtyFull(WidgetContainer *theWidget) {
           // Clip the widget's bounds to the screen and check if it fully overlapped by this non-transparent widget underneath it
           // If it is fully overlapped then we can stop marking dirty underneath it since it's not transparent.
           Rect const aRect = Rect(theWidget->mX, theWidget->mY, theWidget->mWidth, theWidget->mHeight)
-                                 .Intersection(Rect(0, 0, mWidth, mHeight));
+                                 .Intersection(aScreenRect);
           if ((aWidget->Contains(aRect.mX, aRect.mY) &&
                aWidget->Contains(aRect.mX + aRect.mWidth - 1, aRect.mY + aRect.mHeight - 1))) {
             // If this widget is fully contained within a lower widget, there is no need to dig down
@@ -352,7 +353,7 @@ void WidgetContainer::MarkDirtyFull(WidgetContainer *theWidget) {
           }
         }
 
-        if (aWidget->Intersects(theWidget)) {
+        if (!aWidget->mClip || !theWidget->mClip || aWidget->Intersects(theWidget)) {
           MarkDirty(aWidget);
         }
       }
@@ -368,7 +369,7 @@ void WidgetContainer::MarkDirtyFull(WidgetContainer *theWidget) {
   anItr = aFoundWidgetItr;
   while (anItr != mWidgets.end()) {
     Widget *aWidget = *anItr;
-    if (aWidget->mVisible && aWidget->Intersects(theWidget)) {
+    if (aWidget->mVisible && (!theWidget->mClip || !aWidget->mClip || aWidget->Intersects(theWidget))) {
       MarkDirty(aWidget);
     }
 
@@ -402,7 +403,7 @@ void WidgetContainer::MarkDirty(WidgetContainer *theWidget) {
       Widget *aWidget = *anItr;
       if (aWidget == theWidget) {
         aFound = true;
-      } else if (aFound && (aWidget->mVisible && aWidget->Intersects(theWidget))) {
+      } else if (aFound && aWidget->mVisible && (!theWidget->mClip || !aWidget->mClip || aWidget->Intersects(theWidget))) {
         MarkDirty(aWidget);
       }
 

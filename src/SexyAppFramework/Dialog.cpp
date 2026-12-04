@@ -299,16 +299,21 @@ void Dialog::MouseDrag(int x, int y) {
     int aNewX = mX + x - mDragMouseX;
     int aNewY = mY + y - mDragMouseY;
 
-    if (aNewX < -8) {
-      aNewX = -8;
-    } else if (aNewX + mWidth > mWidgetManager->mWidth + 8) {
-      aNewX = mWidgetManager->mWidth - mWidth + 8;
+    const Rect &aBounds = mWidgetManager->mMouseDestRect;
+    int const aMinX = aBounds.mX - 8;
+    int const aMaxX = aBounds.mX + aBounds.mWidth - mWidth + 8;
+    if (aNewX < aMinX) {
+      aNewX = aMinX;
+    } else if (aNewX > aMaxX) {
+      aNewX = aMaxX;
     }
 
-    if (aNewY < -8) {
-      aNewY = -8;
-    } else if (aNewY + mHeight > mWidgetManager->mHeight + 8) {
-      aNewY = mWidgetManager->mHeight - mHeight + 8;
+    int const aMinY = aBounds.mY - 8;
+    int const aMaxY = aBounds.mY + aBounds.mHeight - mHeight + 8;
+    if (aNewY < aMinY) {
+      aNewY = aMinY;
+    } else if (aNewY > aMaxY) {
+      aNewY = aMaxY;
     }
 
     mDragMouseX = mX + x - aNewX;
