@@ -26,8 +26,7 @@
 using namespace Sexy;
 
 CheatDialog::CheatDialog(LawnApp *theApp)
-    : LawnDialog(
-          theApp, true, "CHEAT", "Enter New Level:", "", Dialog::BUTTONS_OK_CANCEL) {
+    : LawnDialog(theApp, true, "[CHEAT_DIALOG_HEADER]", "[CHEAT_DIALOG_PROMPT]", "", Dialog::BUTTONS_OK_CANCEL) {
   mVerticalCenterText = false;
   mLevelEditWidget = CreateEditWidget(0, this, this);
   mLevelEditWidget->mMaxChars = 12;
@@ -140,9 +139,7 @@ bool CheatDialog::ApplyCheat() {
   }
 
   if (aLevel <= 0) {
-    mApp->ShowDialog("Enter Level",
-                     "Invalid Level. Do 'number' or 'area-subarea' or 'Cnumber' or 'Farea-subarea'.",
-                     "OK",
+    mApp->ShowDialog("[CHEAT_INVALID_LEVEL_HEADER]", "[CHEAT_INVALID_LEVEL_BODY]", "[DIALOG_BUTTON_OK]",
                      Dialog::BUTTONS_FOOTER);
     return false;
   }

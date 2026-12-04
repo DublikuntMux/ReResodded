@@ -203,9 +203,11 @@ void StatsHouseWidget::SyncStats() {
   mPlantCount = FormatCount(aPlantsLost);
 
   int const aMinutes = aPlayer->mPlayTimeActivePlayer / SECONDS_PER_MINUTE;
-  auto const aPlaytime = TodReplaceNumberString(TodStringTranslate("[STATS_PLAYTIME_VALUE]"), "{HOURS}", aMinutes / MINUTES_PER_HOUR);
+  auto const aPlaytime = TodReplaceNumberString("[STATS_PLAYTIME_VALUE]", "{HOURS}", aMinutes / MINUTES_PER_HOUR);
+  const std::string aStage = Trim(LawnApp::GetStageString(std::max(1, aPlayer->GetLevel())));
+  const std::string aAdventure = TodReplaceString("[STATS_ADVENTURE_VALUE]", "{STAGE}", aStage);
   mRecordValues = {
-      std::format("{} ({}x)", LawnApp::GetStageString(std::max(1, aPlayer->GetLevel())), aPlayer->mFinishedAdventure),
+      TodReplaceNumberString(aAdventure, "{COUNT}", aPlayer->mFinishedAdventure),
       TodReplaceNumberString(aPlaytime, "{MINUTES}", aMinutes % MINUTES_PER_HOUR),
       TodReplaceNumberString(TodStringTranslate("[STATS_ENDLESS_VALUE]"), "{COUNT}", ChallengeRecord(*aPlayer, GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_3)),
       std::format("{} / {}", std::ranges::count(aPlayer->mEarnedAchievements, true), aPlayer->mEarnedAchievements.size()),

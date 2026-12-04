@@ -29,6 +29,7 @@
 #include "TodLib/ReanimAtlas.hpp"
 #include "TodLib/TodCommon.hpp"
 #include "TodLib/TodDebug.hpp"
+#include "TodLib/TodStringFile.hpp"
 
 using namespace Sexy;
 
@@ -684,7 +685,8 @@ bool Reanimation::DrawTrackWithFrameTime(Graphics *g,
   if (aImage != nullptr) {
     SexyMatrix3Translation(aMatrix, aImage->GetCelWidth() * 0.5f, aImage->GetCelHeight() * 0.5f);
   } else if (aHasText) {
-    SexyMatrix3Translation(aMatrix, -aTransform.mFont->StringWidth(aTransform.mText) * 0.5f, aTransform.mFont->mAscent);
+    const std::string aText = TodStringTranslate(aTransform.mText);
+    SexyMatrix3Translation(aMatrix, -aTransform.mFont->StringWidth(aText) * 0.5f, aTransform.mFont->mAscent);
   } else if (CompareNoCase(mDefinition->mTracks[theTrackIndex].mName, "fullscreen") != 0) {
     return false;
   }

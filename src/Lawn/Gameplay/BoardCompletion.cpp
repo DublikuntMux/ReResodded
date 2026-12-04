@@ -1,6 +1,5 @@
 #include "Gameplay/BoardCompletion.hpp"
 
-#include <format>
 #include <memory>
 #include <string>
 
@@ -22,6 +21,7 @@
 #include "Objects/SeedPacket.hpp"
 #include "Save/PlayerInfo.hpp"
 #include "Save/SaveContext.hpp"
+#include "SexyAppFramework/Common.hpp"
 #include "SexyAppFramework/Graphics.hpp"
 #include "SexyAppFramework/SexyAppBase.hpp"
 #include "SexyAppFramework/SoundInstance.hpp"
@@ -359,18 +359,17 @@ Zombie *BoardCompletion::GetWinningZombie() {
 }
 
 void BoardCompletion::DrawLevel(Graphics *g) const {
-
   std::string aLevelStr;
   if (mBoard.mApp->IsAdventureMode()) {
-    aLevelStr = TodStringTranslate("[LEVEL]") + "" + LawnApp::GetStageString(mBoard.mLevel);
+    aLevelStr = TodReplaceString("[ADVENTURE_LEVEL]", "{STAGE}", Trim(LawnApp::GetStageString(mBoard.mLevel)));
   } else {
-    aLevelStr = mBoard.mApp->GetCurrentChallengeDef().mChallengeName;
+    aLevelStr = TodStringTranslate(mBoard.mApp->GetCurrentChallengeDef().mChallengeName);
+    std::string aProgress;
     if (mBoard.mApp->IsSurvivalMode() || mBoard.mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_LAST_STAND) {
       int const aFlags = GetSurvivalFlagsCompleted();
       if (aFlags > 0) {
         std::string const aFlagStr = LawnApp::Pluralize(aFlags, "[ONE_FLAG]", "[COUNT_FLAGS]");
-        std::string aCompletedStr = TodReplaceString("[FLAGS_COMPLETED]", "{FLAGS}", aFlagStr);
-        aLevelStr = std::format("{} - {}", TodStringTranslate(aLevelStr), aCompletedStr);
+        aProgress = TodReplaceString("[FLAGS_COMPLETED]", "{FLAGS}", aFlagStr);
       }
     } else if (mBoard.mApp->IsPuzzleMode() && mBoard.mApp->HasTrait(GameModeTraits::ENDLESS)) {
       int aStreak = mBoard.mChallenge->mSurvivalStage;
@@ -378,9 +377,12 @@ void BoardCompletion::DrawLevel(Graphics *g) const {
         aStreak++;
       }
       if (aStreak > 0) {
-        std::string aStreakStr = TodReplaceNumberString("[ENDLESS_STREAK]", "{STREAK}", aStreak);
-        aLevelStr = std::format("{} - {}", TodStringTranslate(aLevelStr), aStreakStr);
+        aProgress = TodReplaceNumberString("[ENDLESS_STREAK]", "{STREAK}", aStreak);
       }
+    }
+    if (!aProgress.empty()) {
+      const std::string aLevelProgress = TodReplaceString("[LEVELS_COMPLETED]", "{CHALLENGE}", aLevelStr);
+      aLevelStr = TodReplaceString(aLevelProgress, "{PROGRESS}", aProgress);
     }
   }
 

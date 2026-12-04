@@ -1395,7 +1395,7 @@
 <t></t>
 <t></t>
 <t></t>
-<t><x>397.9</x><y>66.7</y><sx>0.8</sx><sy>0.8</sy><f>0</f><font>FONT_BRIANNETOD32</font><text>We are the undead</text></t>
+<t><x>397.9</x><y>66.7</y><sx>0.8</sx><sy>0.8</sy><f>0</f><font>FONT_BRIANNETOD32</font><text>[CREDITS_CAPTION_29]</text></t>
 <t></t>
 <t></t>
 <t></t>
@@ -1583,7 +1583,7 @@
 <t></t>
 <t></t>
 <t></t>
-<t><x>368</x><y>231.1</y><sx>0.8</sx><sy>0.8</sy><f>0</f><font>FONT_BRIANNETOD32</font><text>We are the undead</text></t>
+<t><x>368</x><y>231.1</y><sx>0.8</sx><sy>0.8</sy><f>0</f><font>FONT_BRIANNETOD32</font><text>[CREDITS_CAPTION_29]</text></t>
 <t></t>
 <t></t>
 <t></t>
@@ -1771,7 +1771,7 @@
 <t></t>
 <t></t>
 <t></t>
-<t><x>647.1</x><y>318</y><sx>0.8</sx><sy>0.8</sy><f>0</f><font>FONT_BRIANNETOD32</font><text>We are the undead</text></t>
+<t><x>647.1</x><y>318</y><sx>0.8</sx><sy>0.8</sy><f>0</f><font>FONT_BRIANNETOD32</font><text>[CREDITS_CAPTION_29]</text></t>
 <t></t>
 <t></t>
 <t><f>-1</f></t>
@@ -1815,7 +1815,7 @@
 <t></t>
 <t></t>
 <t></t>
-<t><f>0</f><text>We are SO the undead</text></t>
+<t><f>0</f><text>[CREDITS_CAPTION_30]</text></t>
 <t></t>
 <t></t>
 </track>

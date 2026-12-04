@@ -7,6 +7,7 @@
 #include "Gameplay/GameModes.hpp"
 #include "LawnApp.hpp"
 #include "Objects/Zombie.hpp"
+#include "TodLib/TodCommon.hpp"
 
 Minigame::Minigame(Challenge &theChallenge)
     : mApp(theChallenge.mApp), mBoard(theChallenge.mBoard), mChallenge(&theChallenge) {
@@ -26,6 +27,12 @@ void Minigame::LevelAwardSpawned(Coin * /*theAward*/) {
 
 std::string Minigame::GetProgressText() {
   return "";
+}
+
+std::string Minigame::FormatProgressText(int theCurrent, int theGoal, const char *theUnit) {
+  const std::string aCurrent = TodReplaceNumberString("[PROGRESS_METER_TEXT]", "{CURRENT}", theCurrent);
+  const std::string aProgress = TodReplaceNumberString(aCurrent, "{GOAL}", theGoal);
+  return TodReplaceString(aProgress, "{UNIT}", theUnit);
 }
 
 std::string Minigame::GetGameOverMessage() {

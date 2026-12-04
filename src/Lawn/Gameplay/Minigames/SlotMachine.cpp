@@ -1,7 +1,5 @@
 #include "Gameplay/Minigames/SlotMachine.hpp"
 
-#include <format>
-
 #include "Common/ConstEnums.hpp"
 #include "Common/LawnCommon.hpp"
 #include "Common/Resources.hpp"
@@ -23,7 +21,6 @@
 #include "TodLib/Reanimator.hpp"
 #include "TodLib/TodCommon.hpp"
 #include "TodLib/TodFoley.hpp"
-#include "TodLib/TodStringFile.hpp"
 
 using namespace Sexy;
 
@@ -204,5 +201,5 @@ bool SlotMachine::MouseDown(int /*x*/, int /*y*/, int /*theClickCount*/, HitResu
 }
 
 std::string SlotMachine::GetProgressText() {
-  return std::format("{} / {} {}", ClampInt(mBoard->mBank.mSunMoney, 0, SLOT_MACHINE_WINNING_SCORE), SLOT_MACHINE_WINNING_SCORE, TodStringTranslate("[SUN]"));
+  return FormatProgressText(ClampInt(mBoard->mBank.mSunMoney, 0, SLOT_MACHINE_WINNING_SCORE), SLOT_MACHINE_WINNING_SCORE, "[SUN]");
 }

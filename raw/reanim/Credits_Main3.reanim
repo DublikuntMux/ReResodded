@@ -21988,7 +21988,7 @@
 <t></t>
 <t></t>
 <t></t>
-<t><x>400.1</x><y>13</y><sx>0.8</sx><sy>0.8</sy><f>0</f><font>FONT_BRIANNETOD32</font><text>I like your</text></t>
+<t><x>400.1</x><y>13</y><sx>0.8</sx><sy>0.8</sy><f>0</f><font>FONT_BRIANNETOD32</font><text>[CREDITS_CAPTION_23]</text></t>
 <t></t>
 <t></t>
 <t></t>
@@ -22020,7 +22020,7 @@
 <t></t>
 <t></t>
 <t></t>
-<t><x>389.1</x><y>173</y><f>0</f><text>There's butter</text></t>
+<t><x>389.1</x><y>173</y><f>0</f><text>[CREDITS_CAPTION_24]</text></t>
 <t></t>
 <t></t>
 <t></t>
@@ -22052,7 +22052,7 @@
 <t></t>
 <t></t>
 <t></t>
-<t><x>408.1</x><y>316</y><f>0</f><text>I'm gonna eat</text></t>
+<t><x>408.1</x><y>316</y><f>0</f><text>[CREDITS_CAPTION_25]</text></t>
 <t></t>
 <t></t>
 <t></t>
@@ -22103,39 +22103,7 @@
 <t></t>
 <t></t>
 <t></t>
-<t><x>400</x><y>527.4</y><sx>1</sx><sy>1</sy><f>0</f><text>There's a zombie on your lawn</text></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t><f>-1</f></t>
-<t><f>0</f></t>
-<t></t>
+<t><x>400</x><y>527.4</y><sx>1</sx><sy>1</sy><f>0</f><text>[CREDITS_CAPTION_01]</text></t>
 <t></t>
 <t></t>
 <t></t>
@@ -22194,8 +22162,40 @@
 <t></t>
 <t></t>
 <t></t>
+<t></t>
+<t></t>
+<t></t>
 <t><f>-1</f></t>
-<t><f>0</f><text>We don't want zombies on the lawn</text></t>
+<t><f>0</f></t>
+<t></t>
+<t></t>
+<t></t>
+<t></t>
+<t></t>
+<t></t>
+<t></t>
+<t></t>
+<t></t>
+<t></t>
+<t></t>
+<t></t>
+<t></t>
+<t></t>
+<t></t>
+<t></t>
+<t></t>
+<t></t>
+<t></t>
+<t></t>
+<t></t>
+<t></t>
+<t></t>
+<t></t>
+<t></t>
+<t></t>
+<t></t>
+<t><f>-1</f></t>
+<t><f>0</f><text>[CREDITS_CAPTION_02]</text></t>
 <t></t>
 <t></t>
 <t></t>
@@ -22321,7 +22321,7 @@
 <t></t>
 <t></t>
 <t></t>
-<t><x>400.1</x><y>48</y><sx>0.8</sx><sy>0.8</sy><f>0</f><font>FONT_BRIANNETOD32</font><text>tricycle</text></t>
+<t><x>400.1</x><y>48</y><sx>0.8</sx><sy>0.8</sy><f>0</f><font>FONT_BRIANNETOD32</font><text>[CREDITS_CAPTION_26]</text></t>
 <t></t>
 <t></t>
 <t></t>
@@ -22353,7 +22353,7 @@
 <t></t>
 <t></t>
 <t></t>
-<t><x>389.1</x><y>209</y><f>0</f><text>on my head</text></t>
+<t><x>389.1</x><y>209</y><f>0</f><text>[CREDITS_CAPTION_27]</text></t>
 <t></t>
 <t></t>
 <t></t>
@@ -22385,7 +22385,7 @@
 <t></t>
 <t></t>
 <t></t>
-<t><x>410.1</x><y>351</y><f>0</f><text>your brains!</text></t>
+<t><x>410.1</x><y>351</y><f>0</f><text>[CREDITS_CAPTION_28]</text></t>
 <t></t>
 <t></t>
 <t></t>

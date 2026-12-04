@@ -331,7 +331,7 @@ void GameSelector::SyncProfile(bool theShowLoading) {
   if (theShowLoading) {
     mLoading = true;
 
-    auto *aLoadingDialog = mApp->ShowDialog("Loading...", "", "", Dialog::BUTTONS_NONE);
+    auto *aLoadingDialog = mApp->ShowDialog("[LOADING_DIALOG_HEADER]", "", "", Dialog::BUTTONS_NONE);
     mApp->DrawDirtyStuff();
     mApp->PreloadForUser();
     mApp->KillDialog(aLoadingDialog);
@@ -436,7 +436,7 @@ void GameSelector::Draw(Graphics *g) {
 
   if (mApp->mPlayerInfo && (static_cast<unsigned int>(!mApp->mPlayerInfo->mName.empty()) != 0u) && mSelectorState != SelectorAnimState::SELECTOR_OPEN &&
       mSelectorState != SelectorAnimState::SELECTOR_NEW_USER) {
-    std::string const aWelcomeStr = mApp->mPlayerInfo->mName + '!';
+    std::string const aWelcomeStr = StrFormat(TodStringTranslate("[WELCOME_USER_NAME]").c_str(), mApp->mPlayerInfo->mName.c_str());
 
     int const aSignIdx = aSelectorReanim->FindTrackIndex("woodsign1");
     SexyTransform2D aOverlayMatrix;
@@ -574,11 +574,8 @@ void GameSelector::DrawPreviewNotice(Graphics *g) {
   g->SetFont(Sexy::FONT_BRIANNETOD16);
   g->SetColor(Color(200, 200, 200));
 
-  if (gIsPartnerBuild) {
-    g->DrawString("PRESS/PARTNER PREVIEW BUILD: DO NOT DISTRIBUTE", 27, 594);
-  } else {
-    g->DrawString("BETA BUILD: DO NOT DISTRIBUTE", 27, 594);
-  }
+  const char *aNotice = gIsPartnerBuild ? "[PARTNER_PREVIEW_NOTICE]" : "[BETA_BUILD_NOTICE]";
+  g->DrawString(TodStringTranslate(aNotice), 27, 594);
 }
 
 void GameSelector::DrawTrophy(Graphics *g) const {

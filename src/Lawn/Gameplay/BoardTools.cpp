@@ -40,6 +40,7 @@
 #include "TodLib/TodCommon.hpp"
 #include "TodLib/TodDebug.hpp"
 #include "TodLib/TodFoley.hpp"
+#include "TodLib/TodStringFile.hpp"
 #include "Widget/GameButton.hpp"
 #include "Widget/SeedChooserScreen.hpp"
 
@@ -328,7 +329,8 @@ void BoardTools::DrawZenTool(Graphics *g, GameObjectType theTool, int theX, int 
     g->DrawImage(theImage, theImageX, theImageY);
     g->SetColorizeImages(false);
 
-    TodDrawString(g, std::format("x{}", theCharges), theX + 64, theY + 65, Sexy::FONT_HOUSEOFTERROR16, Color::WHITE,
+    const std::string aCharges = StrFormat(TodStringTranslate("[MULTIPLIED_X]").c_str(), theCharges);
+    TodDrawString(g, aCharges, theX + 64, theY + 65, Sexy::FONT_HOUSEOFTERROR16, Color::WHITE,
                   DrawStringJustification::DS_ALIGN_RIGHT);
   };
   const Color aUsedUpColor(128, 128, 128);

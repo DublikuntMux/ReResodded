@@ -91,7 +91,7 @@ std::string FormatStatCount(int theCount) {
 } // namespace
 
 AlmanacDialog::AlmanacDialog(LawnApp *theApp)
-    : LawnDialog(theApp, true, "Almanac", "", "", BUTTONS_NONE) {
+    : LawnDialog(theApp, true, "[ALMANAC_HEADER]", "", "", BUTTONS_NONE) {
   mDrawStandardBack = false;
   mClip = false;
   mMouseInsets = mApp->GetSideInsets();

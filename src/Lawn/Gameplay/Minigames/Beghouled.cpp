@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <array>
 #include <cstdlib>
-#include <format>
 #include <numbers>
 #include <span>
 
@@ -41,7 +40,6 @@
 #include "TodLib/TodDebug.hpp"
 #include "TodLib/TodFoley.hpp"
 #include "TodLib/TodParticle.hpp"
-#include "TodLib/TodStringFile.hpp"
 #include "Widget/GameButton.hpp"
 #include "Widget/StoreScreen.hpp"
 
@@ -1013,5 +1011,5 @@ void Beghouled::ZombieAtePlant(Zombie * /*theZombie*/, Plant *thePlant) {
 }
 
 std::string Beghouled::GetProgressText() {
-  return std::format("{} / {} {}", mChallenge->mChallengeScore, BEGHOULED_WINNING_SCORE, TodStringTranslate("[MATCHES]"));
+  return FormatProgressText(mChallenge->mChallengeScore, BEGHOULED_WINNING_SCORE, "[MATCHES]");
 }

@@ -295,12 +295,14 @@ void StoreScreen::DrawItemIcon(Graphics *g, int theItemPosition, StoreItem theIt
     g->DrawImage(Sexy::IMAGE_WATERINGCANGOLD, aPosX - 14, aPosY - 4);
   } else if (theItemType == StoreItem::STORE_ITEM_FERTILIZER) {
     g->DrawImage(Sexy::IMAGE_FERTILIZER, aPosX - 11, aPosY - 2);
-    TodDrawString(g, "x5", aPosX + 54, aPosY + 62, Sexy::FONT_HOUSEOFTERROR16, Color::WHITE, DrawStringJustification::DS_ALIGN_RIGHT);
+    const std::string aQuantity = StrFormat(TodStringTranslate("[MULTIPLIED_X]").c_str(), 5);
+    TodDrawString(g, aQuantity, aPosX + 54, aPosY + 62, Sexy::FONT_HOUSEOFTERROR16, Color::WHITE, DrawStringJustification::DS_ALIGN_RIGHT);
   } else if (theItemType == StoreItem::STORE_ITEM_PHONOGRAPH) {
     g->DrawImage(Sexy::IMAGE_PHONOGRAPH, aPosX - 12, aPosY + 3);
   } else if (theItemType == StoreItem::STORE_ITEM_BUG_SPRAY) {
     g->DrawImage(Sexy::IMAGE_BUG_SPRAY, aPosX - 12, aPosY + 3);
-    TodDrawString(g, "x5", aPosX + 54, aPosY + 62, Sexy::FONT_HOUSEOFTERROR16, Color::WHITE, DrawStringJustification::DS_ALIGN_RIGHT);
+    const std::string aQuantity = StrFormat(TodStringTranslate("[MULTIPLIED_X]").c_str(), 5);
+    TodDrawString(g, aQuantity, aPosX + 54, aPosY + 62, Sexy::FONT_HOUSEOFTERROR16, Color::WHITE, DrawStringJustification::DS_ALIGN_RIGHT);
   } else if (theItemType == StoreItem::STORE_ITEM_GARDENING_GLOVE) {
     g->DrawImage(Sexy::IMAGE_ZEN_GARDENGLOVE, aPosX - 12, aPosY + 3);
   } else if (theItemType == StoreItem::STORE_ITEM_WHEEL_BARROW) {

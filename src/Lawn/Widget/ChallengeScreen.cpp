@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
-#include <format>
 #include <memory>
 
 #include "Common/ConstEnums.hpp"
@@ -74,8 +73,8 @@ std::array<ChallengeDefinition, NUM_CHALLENGE_MODES> gChallengeDefs = {
         {GameMode::GAMEMODE_CHALLENGE_SHOVEL, 10, ChallengePage::CHALLENGE_PAGE_LIMBO, 2, 0, "[CAN_YOU_DIG_IT]"},
         {GameMode::GAMEMODE_CHALLENGE_STORMY_NIGHT, 13, ChallengePage::CHALLENGE_PAGE_LIMBO, 2, 1, "[DARK_STORMY_NIGHT]"},
         {GameMode::GAMEMODE_CHALLENGE_BUNGEE_BLITZ, 9, ChallengePage::CHALLENGE_PAGE_LIMBO, 2, 2, "[BUNGEE_BLITZ]"},
-        {GameMode::GAMEMODE_CHALLENGE_SQUIRREL, 10, ChallengePage::CHALLENGE_PAGE_LIMBO, 2, 3, "Squirrel"},
-        {GameMode::GAMEMODE_TREE_OF_WISDOM, 10, ChallengePage::CHALLENGE_PAGE_LIMBO, 2, 4, "Tree of Wisdom"},
+        {GameMode::GAMEMODE_CHALLENGE_SQUIRREL, 10, ChallengePage::CHALLENGE_PAGE_LIMBO, 2, 3, "[SQUIRREL]"},
+        {GameMode::GAMEMODE_TREE_OF_WISDOM, 10, ChallengePage::CHALLENGE_PAGE_LIMBO, 2, 4, "[TREE_OF_WISDOM]"},
         {GameMode::GAMEMODE_SCARY_POTTER_1, 10, ChallengePage::CHALLENGE_PAGE_PUZZLE, 0, 0, "[SCARY_POTTER_1]"},
         {GameMode::GAMEMODE_SCARY_POTTER_2, 10, ChallengePage::CHALLENGE_PAGE_PUZZLE, 0, 1, "[SCARY_POTTER_2]"},
         {GameMode::GAMEMODE_SCARY_POTTER_3, 10, ChallengePage::CHALLENGE_PAGE_PUZZLE, 0, 2, "[SCARY_POTTER_3]"},
@@ -96,7 +95,7 @@ std::array<ChallengeDefinition, NUM_CHALLENGE_MODES> gChallengeDefs = {
         {GameMode::GAMEMODE_PUZZLE_I_ZOMBIE_8, 11, ChallengePage::CHALLENGE_PAGE_PUZZLE, 3, 2, "[I_ZOMBIE_8]"},
         {GameMode::GAMEMODE_PUZZLE_I_ZOMBIE_9, 11, ChallengePage::CHALLENGE_PAGE_PUZZLE, 3, 3, "[I_ZOMBIE_9]"},
         {GameMode::GAMEMODE_PUZZLE_I_ZOMBIE_ENDLESS, 11, ChallengePage::CHALLENGE_PAGE_PUZZLE, 3, 4, "[I_ZOMBIE_ENDLESS]"},
-        {GameMode::GAMEMODE_INTRO, 10, ChallengePage::CHALLENGE_PAGE_LIMBO, 2, 3, "Intro"},
+        {GameMode::GAMEMODE_INTRO, 10, ChallengePage::CHALLENGE_PAGE_LIMBO, 2, 3, "[INTRO]"},
     },
 };
 
@@ -118,7 +117,7 @@ ChallengeScreen::ChallengeScreen(LawnApp *theApp, ChallengePage thePage) : mApp(
     ButtonWidget *aPageButton = mPageButton[aPageIdx].get();
     aPageButton->mDoFinger = true;
     if (aPageIdx == static_cast<int>(ChallengePage::CHALLENGE_PAGE_LIMBO)) {
-      aPageButton->mLabel = TodStringTranslate("Limbo Page");
+      aPageButton->mLabel = TodStringTranslate("[LIMBO_PAGE_BUTTON]");
     } else {
       aPageButton->mLabel = TodReplaceNumberString("[PAGE_X]", "{PAGE}", aPageIdx);
     }
@@ -444,7 +443,7 @@ void ChallengeScreen::Draw(Graphics *g) {
 
   const int aTrophiesGot = mApp->GetNumTrophies(mPageIndex);
   if (aTrophiesTotal > 0) {
-    std::string const aTrophyString = std::format("{}/{}", aTrophiesGot, aTrophiesTotal);
+    std::string const aTrophyString = StrFormat(TodStringTranslate("[NUMBER_OF_TROPHIES]").c_str(), aTrophiesGot, aTrophiesTotal);
     TodDrawString(g, aTrophyString, 739, 73, Sexy::FONT_DWARVENTODCRAFT15, Color(255, 240, 0), DrawStringJustification::DS_ALIGN_CENTER);
   }
   TodDrawImageScaledF(g, Sexy::IMAGE_TROPHY, 718, 26, 0.5f, 0.5f);

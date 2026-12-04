@@ -2,7 +2,6 @@
 
 #include <cstdint>
 #include <exception>
-#include <format>
 #include <fstream>
 #include <ios>
 #include <iterator>
@@ -13,7 +12,9 @@
 #include "Gameplay/Board.hpp"
 #include "LawnApp.hpp"
 #include "Save/SaveContext.hpp"
+#include "TodLib/TodCommon.hpp"
 #include "TodLib/TodDebug.hpp"
+#include "TodLib/TodStringFile.hpp"
 
 using namespace Sexy;
 
@@ -33,12 +34,13 @@ bool LawnLoadGame(Board *theBoard, const std::string &theFilePath) {
     int aVersion = 0;
     aContext.Sync("version", aVersion);
     if (aVersion != SAVE_VERSION) {
-      TodErrorMessageBox(std::format("Save file version error: \nwanted: {}, got: {}", SAVE_VERSION, aVersion), "[LawnProject] - Save Error");
+      const std::string aMessage = TodReplaceNumberString("[SAVE_VERSION_ERROR]", "{EXPECTED}", SAVE_VERSION);
+      TodErrorMessageBox(TodReplaceNumberString(aMessage, "{ACTUAL}", aVersion), TodStringTranslate("[SAVE_ERROR_HEADER]"));
       return false;
     }
     aContext.Sync("board", *theBoard);
   } catch (const std::exception &e) {
-    TodErrorMessageBox(std::format("Save file read error: {}", e.what()), "[LawnProject] - Save Error");
+    TodErrorMessageBox(TodReplaceString("[SAVE_READ_ERROR]", "{ERROR}", e.what()), TodStringTranslate("[SAVE_ERROR_HEADER]"));
     return false;
   }
 
@@ -55,7 +57,7 @@ bool LawnSaveGame(Board *theBoard, const std::string &theFilePath) {
     aContext.Sync("board", *theBoard);
     nlohmann::json::to_cbor(aContext.GetRoot(), aBytes);
   } catch (const std::exception &e) {
-    TodErrorMessageBox(std::format("Save file write error: {}", e.what()), "[LawnProject] - Save Error");
+    TodErrorMessageBox(TodReplaceString("[SAVE_WRITE_ERROR]", "{ERROR}", e.what()), TodStringTranslate("[SAVE_ERROR_HEADER]"));
     return false;
   }
 

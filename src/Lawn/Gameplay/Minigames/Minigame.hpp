@@ -83,6 +83,8 @@ public:
   }
 
 protected:
+  static std::string FormatProgressText(int theCurrent, int theGoal, const char *theUnit);
+
   LawnApp *mApp;
   Board *mBoard;
   Challenge *mChallenge;

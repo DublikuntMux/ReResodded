@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <array>
-#include <format>
 #include <span>
 
 #include "Common/ConstEnums.hpp"
@@ -43,7 +42,6 @@
 #include "TodLib/TodDebug.hpp"
 #include "TodLib/TodFoley.hpp"
 #include "TodLib/TodParticle.hpp"
-#include "TodLib/TodStringFile.hpp"
 #include "Widget/GameButton.hpp"
 #include "Widget/StoreScreen.hpp"
 
@@ -676,7 +674,7 @@ PlantingReason IZombie::CanPlantAt(int theGridX, int /*theGridY*/, SeedType theS
 }
 
 std::string IZombie::GetProgressText() {
-  return std::format("{} / {} {}", mChallenge->mChallengeScore, I_ZOMBIE_WINNING_SCORE, TodStringTranslate("[BRAINS]"));
+  return FormatProgressText(mChallenge->mChallengeScore, I_ZOMBIE_WINNING_SCORE, "[BRAINS]");
 }
 
 std::string IZombie::GetGameOverMessage() {

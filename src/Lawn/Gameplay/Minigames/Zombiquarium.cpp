@@ -1,7 +1,6 @@
 #include "Gameplay/Minigames/Zombiquarium.hpp"
 
 #include <array>
-#include <format>
 #include <string>
 
 #include "Common/ConstEnums.hpp"
@@ -27,7 +26,6 @@
 #include "System/Music.hpp"
 #include "TodLib/TodCommon.hpp"
 #include "TodLib/TodFoley.hpp"
-#include "TodLib/TodStringFile.hpp"
 #include "Widget/GameButton.hpp"
 #include "Widget/StoreScreen.hpp"
 
@@ -187,7 +185,7 @@ void Zombiquarium::LevelAwardSpawned(Coin *theAward) {
 }
 
 std::string Zombiquarium::GetProgressText() {
-  return std::format("{} / {} {}", ClampInt(mBoard->mBank.mSunMoney, 0, ZOMBIQUARIUM_WINNING_SCORE), ZOMBIQUARIUM_WINNING_SCORE, TodStringTranslate("[SUN]"));
+  return FormatProgressText(ClampInt(mBoard->mBank.mSunMoney, 0, ZOMBIQUARIUM_WINNING_SCORE), ZOMBIQUARIUM_WINNING_SCORE, "[SUN]");
 }
 
 std::string Zombiquarium::GetGameOverMessage() {

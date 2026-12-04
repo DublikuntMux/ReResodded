@@ -1,6 +1,6 @@
 #include "ResoddedFramework/SettingsDialog.hpp"
 
-#include <format>
+#include <string>
 
 #include "Common/ConstEnums.hpp"
 #include "Common/LawnCommon.hpp"
@@ -85,8 +85,8 @@ void SettingsDialog::ButtonDepress(int theId) {
   case SettingsDialog::SETTINGS_OPEN_SAVE_FOLDER: {
     std::string aSaveFileFolder = GetAppDataFolder();
     if (!Sexy::Platform::OpenFolderInFileManager(aSaveFileFolder)) {
-      std::string const aFailString = std::format("Couldn't open the folder on this platform.\nThe path is: \n{}", aSaveFileFolder);
-      mApp->ShowDialog("Failed", aFailString, "OK", Dialog::BUTTONS_FOOTER);
+      const std::string aFailString = TodReplaceString("[SETTINGS_OPEN_USERDATA_FAILED]", "{PATH}", aSaveFileFolder);
+      mApp->ShowDialog("[SETTINGS_FAILED]", aFailString, "[DIALOG_BUTTON_OK]", Dialog::BUTTONS_FOOTER);
     }
     break;
   }
@@ -102,19 +102,13 @@ void SettingsDialog::CheckboxChecked(int theId, bool theChecked) {
     RendererError const anError = mApp->mRenderer->UpdateVSync();
     if (anError == RendererError::ERROR_VSYNC) {
       mVSyncCheckbox->SetChecked(!theChecked, false);
-      std::string const aFailString = std::format("V-Sync couldn't be toggled {}\n\nYour video card does not\nmeet the minimum requirements\nfor this feature.",
-                                                  (theChecked ? "on" : "off"));
-      mApp->ShowDialog("Failed", aFailString, "OK", Dialog::BUTTONS_FOOTER);
+      const char *aMessage = theChecked ? "[SETTINGS_VSYNC_ENABLE_FAILED]" : "[SETTINGS_VSYNC_DISABLE_FAILED]";
+      mApp->ShowDialog("[SETTINGS_FAILED]", aMessage, "[DIALOG_BUTTON_OK]", Dialog::BUTTONS_FOOTER);
     }
   } break;
   case SettingsDialog::SETTINGS_FULLSCREEN:
     if (!theChecked && mApp->mForceFullscreen) {
-      mApp->ShowDialog("No Windowed Mode",
-                       "Windowed mode is only available if your desktop was running in either\n"
-                       "16 bit or 32 bit color mode when you started the game.\n\n"
-                       "If you'd like to run in Windowed mode then you need to quit the game and switch your "
-                       "desktop to 16 or 32 bit color mode.",
-                       "OK", Dialog::BUTTONS_FOOTER);
+      mApp->ShowDialog("[NO_WINDOWED_MODE]", "[INVALID_WINDOWS_MODE]", "[DIALOG_BUTTON_OK]", Dialog::BUTTONS_FOOTER);
 
       mFullscreenCheckbox->SetChecked(true, false);
     } else {

@@ -417,18 +417,11 @@ int Plant::GetCost(SeedType theSeedType, SeedType theImitaterType) {
 }
 
 std::string Plant::GetNameString(SeedType theSeedType, SeedType theImitaterType) {
-  const PlantDefinition &aPlantDef = (*theSeedType);
-  std::string const aName = std::format("[{}]", aPlantDef.mPlantName);
-  std::string aTranslatedName = TodStringTranslate(aName);
-
   if (theSeedType == SeedType::Of<Plants::Imitater>() && IsValidImitaterType(theImitaterType)) {
-    const PlantDefinition &aImitaterDef = (*theImitaterType);
-    std::string const aImitaterName = std::format("[{}]", aImitaterDef.mPlantName);
-    std::string aTranslatedImitaterName = TodStringTranslate(aImitaterName);
-    return std::format("{} {}", aTranslatedName, aTranslatedImitaterName);
+    return TodReplaceString("[IMITATED_PLANT]", "{PLANT}", std::format("[{}]", theImitaterType->mPlantName));
   }
 
-  return aTranslatedName;
+  return TodStringTranslate(std::format("[{}]", theSeedType->mPlantName));
 }
 
 bool Plant::IsValidImitaterType(SeedType theImitaterType) {

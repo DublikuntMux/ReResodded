@@ -13300,7 +13300,7 @@
 </track>
 <track>
 <name>Words</name>
-<t><x>393.8</x><y>498.2</y><a>0</a><font>FONT_BRIANNETOD32</font><text>Plants vs. Zombies</text></t>
+<t><x>393.8</x><y>498.2</y><a>0</a><font>FONT_BRIANNETOD32</font><text>[CREDITS_GAME_TITLE]</text></t>
 <t><a>0.5</a></t>
 <t><a>1</a></t>
 <t></t>
@@ -13319,7 +13319,7 @@
 <t></t>
 <t><a>0.5</a></t>
 <t><a>0</a></t>
-<t><y>498.3</y><text>Credits</text></t>
+<t><y>498.3</y><text>[CREDITS]</text></t>
 <t><a>0.5</a></t>
 <t><a>1</a></t>
 <t></t>
@@ -13440,7 +13440,7 @@
 <t></t>
 <t></t>
 <t></t>
-<t><y>527.4</y><f>0</f><a>1</a><text>There's a zombie on your lawn</text></t>
+<t><y>527.4</y><f>0</f><a>1</a><text>[CREDITS_CAPTION_01]</text></t>
 <t></t>
 <t></t>
 <t></t>
@@ -13533,7 +13533,7 @@
 <t></t>
 <t><f>-1</f></t>
 <t></t>
-<t><f>0</f><text>We don't want zombies on the lawn</text></t>
+<t><f>0</f><text>[CREDITS_CAPTION_02]</text></t>
 <t></t>
 <t></t>
 <t></t>
@@ -13565,7 +13565,7 @@
 <t></t>
 <t><f>-1</f></t>
 <t></t>
-<t><f>0</f><text>I know your type: tall, dark, and dead</text></t>
+<t><f>0</f><text>[CREDITS_CAPTION_03]</text></t>
 <t></t>
 <t></t>
 <t></t>
@@ -13585,40 +13585,13 @@
 <t></t>
 <t></t>
 <t></t>
-<t><text>You want to bite all the petals off of my head</text></t>
+<t><text>[CREDITS_CAPTION_04]</text></t>
 <t></t>
 <t></t>
 <t></t>
 <t></t>
 <t></t>
 <t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t><f>-1</f></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t></t>
-<t><f>0</f><text>the one who planted me here</text></t>
 <t></t>
 <t></t>
 <t></t>
@@ -13638,7 +13611,14 @@
 <t></t>
 <t></t>
 <t></t>
-<t><f>0</f><text>I'm just a sunflower but see</text></t>
+<t></t>
+<t></t>
+<t></t>
+<t></t>
+<t></t>
+<t></t>
+<t></t>
+<t><f>0</f><text>[CREDITS_CAPTION_05]</text></t>
 <t></t>
 <t></t>
 <t></t>
@@ -13653,7 +13633,27 @@
 <t></t>
 <t></t>
 <t></t>
-<t><text>me power an entire infantry</text></t>
+<t><f>-1</f></t>
+<t></t>
+<t></t>
+<t></t>
+<t></t>
+<t><f>0</f><text>[CREDITS_CAPTION_06]</text></t>
+<t></t>
+<t></t>
+<t></t>
+<t></t>
+<t></t>
+<t></t>
+<t></t>
+<t></t>
+<t></t>
+<t></t>
+<t></t>
+<t></t>
+<t></t>
+<t></t>
+<t><text>[CREDITS_CAPTION_07]</text></t>
 <t></t>
 <t></t>
 <t></t>
@@ -13670,7 +13670,7 @@
 <t></t>
 <t></t>
 <t></t>
-<t><text>You  like the taste of brains</text></t>
+<t><text>[CREDITS_CAPTION_08]</text></t>
 <t></t>
 <t></t>
 <t></t>
@@ -13681,7 +13681,7 @@
 <t></t>
 <t></t>
 <t></t>
-<t><text>we don't like zombies</text></t>
+<t><text>[CREDITS_CAPTION_09]</text></t>
 <t></t>
 <t></t>
 <t></t>
@@ -13737,7 +13737,7 @@
 <t></t>
 <t></t>
 <t></t>
-<t><x>400.1</x><y>468.2</y><sx>0.75</sx><sy>0.749</sy><f>0</f><a>0</a><font>FONT_BRIANNETOD32</font><text>Game Design</text></t>
+<t><x>400.1</x><y>468.2</y><sx>0.75</sx><sy>0.749</sy><f>0</f><a>0</a><font>FONT_BRIANNETOD32</font><text>[CREDIT_GAME_DESIGN]</text></t>
 <t><a>0.38</a></t>
 <t><a>0.75</a></t>
 <t></t>
@@ -13760,7 +13760,7 @@
 <t></t>
 <t><a>0.38</a></t>
 <t><a>0</a></t>
-<t><y>466.8</y><text>Programming</text></t>
+<t><y>466.8</y><text>[CREDITS_PROGRAMMING]</text></t>
 <t><a>0.38</a></t>
 <t><a>0.75</a></t>
 <t></t>
@@ -13783,7 +13783,7 @@
 <t></t>
 <t><a>0.38</a></t>
 <t><a>0</a></t>
-<t><y>468.2</y><sx>0.751</sx><text>Art</text></t>
+<t><y>468.2</y><sx>0.751</sx><text>[CREDITS_ART]</text></t>
 <t><a>0.38</a></t>
 <t><a>0.75</a></t>
 <t></t>
@@ -13806,7 +13806,7 @@
 <t></t>
 <t><a>0.38</a></t>
 <t><a>0</a></t>
-<t><y>466.8</y><sx>0.75</sx><text>Music &amp; Sound</text></t>
+<t><y>466.8</y><sx>0.75</sx><text>[CREDITS_MUSIC_SOUND]</text></t>
 <t><a>0.38</a></t>
 <t><a>0.75</a></t>
 <t></t>
@@ -14010,7 +14010,7 @@
 <t></t>
 <t></t>
 <t></t>
-<t><x>402</x><y>527.4</y><sx>1</sx><sy>1</sy><f>0</f><a>1</a><text>And then eat the brains of</text></t>
+<t><x>402</x><y>527.4</y><sx>1</sx><sy>1</sy><f>0</f><a>1</a><text>[CREDITS_CAPTION_10]</text></t>
 <t></t>
 <t></t>
 <t></t>

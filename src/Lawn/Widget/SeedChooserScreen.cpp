@@ -105,7 +105,7 @@ void SeedChooserScreen::CreateMenuButton() {
 
 void SeedChooserScreen::CreateRandomButton() {
   mRandomButton = std::make_unique<GameButton>(SEED_CHOOSER_SCREEN_RANDOM);
-  mRandomButton->SetLabel("(Debug Play)");
+  mRandomButton->SetLabel("[DEBUG_PLAY_BUTTON]");
   mRandomButton->mButtonImage = Sexy::IMAGE_BLANK;
   mRandomButton->mOverImage = Sexy::IMAGE_BLANK;
   mRandomButton->mDownImage = Sexy::IMAGE_BLANK;

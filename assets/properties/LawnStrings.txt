@@ -4,6 +4,9 @@ English_United States
 [CURRENCY_SYMBOL]
 $
 
+[CURRENCY_GROUP_SEPARATOR]
+,
+
 [CURRENCY_STRING]
 {CURRENCY_SYMBOL}{AMOUNT}
 
@@ -2386,6 +2389,9 @@ You made it to a streak of {STREAK}
 [ENDLESS_STREAK]
 Streak: {STREAK}
  
+[ADVENTURE_LEVEL]
+Level {STAGE}
+
 [LEVEL]
 Level
 
@@ -3397,6 +3403,41 @@ Please enter your name:
 [STORE]
 Store
 
+[SETTINGS_FAILED]
+Failed
+
+[SETTINGS_OPEN_USERDATA_FAILED]
+Couldn't open the folder on this platform.
+The path is:
+{PATH}
+
+[SETTINGS_VSYNC_ENABLE_FAILED]
+V-Sync couldn't be toggled on
+
+Your video card does not
+meet the minimum requirements
+for this feature.
+
+[SETTINGS_VSYNC_DISABLE_FAILED]
+V-Sync couldn't be toggled off
+
+Your video card does not
+meet the minimum requirements
+for this feature.
+
+[SAVE_ERROR_HEADER]
+Save Error
+
+[SAVE_VERSION_ERROR]
+Save file version error:
+wanted: {EXPECTED}, got: {ACTUAL}
+
+[SAVE_READ_ERROR]
+Save file read error: {ERROR}
+
+[SAVE_WRITE_ERROR]
+Save file write error: {ERROR}
+
 [NO_WINDOWED_MODE]
 No Windowed Mode
 
@@ -3483,6 +3524,30 @@ Sound FX
 [OPTIONS_FULL_SCREEN]
 Full Screen
 
+[LOADING_DIALOG_HEADER]
+Loading...
+
+[PARTNER_PREVIEW_NOTICE]
+PRESS/PARTNER PREVIEW BUILD: DO NOT DISTRIBUTE
+
+[BETA_BUILD_NOTICE]
+BETA BUILD: DO NOT DISTRIBUTE
+
+[CHEAT_DIALOG_HEADER]
+CHEAT
+
+[CHEAT_DIALOG_PROMPT]
+Enter New Level:
+
+[CHEAT_INVALID_LEVEL_HEADER]
+Enter Level
+
+[CHEAT_INVALID_LEVEL_BODY]
+Invalid Level. Do 'number' or 'area-subarea' or 'Cnumber' or 'Farea-subarea'.
+
+[DEBUG_PLAY_BUTTON]
+(Debug Play)
+
 [LIMBO_PAGE_BUTTON]
 Limbo Page
 
@@ -3499,13 +3564,13 @@ Do you want to continue your current game or restart the level?
 Do you want to continue your current game or start a new game?
 
 [PROGRESS_METER_TEXT]
-%d/%d %s
+{CURRENT} / {GOAL} {UNIT}
 
 [NUMBER_OF_TROPHIES]
 %d/%d
 
 [LEVELS_COMPLETED]
-%s - %s
+{CHALLENGE} - {PROGRESS}
 
 [WELCOME_USER_NAME]
 %s!
@@ -3524,6 +3589,99 @@ Intro
 
 [IMITATED_PLANT]
 Imitater {PLANT}
+
+[CREDITS_GAME_TITLE]
+Plants vs. Zombies
+
+[CREDITS_CAPTION_01]
+There's a zombie on your lawn
+
+[CREDITS_CAPTION_02]
+We don't want zombies on the lawn
+
+[CREDITS_CAPTION_03]
+I know your type: tall, dark, and dead
+
+[CREDITS_CAPTION_04]
+You want to bite all the petals off of my head
+
+[CREDITS_CAPTION_05]
+the one who planted me here
+
+[CREDITS_CAPTION_06]
+I'm just a sunflower but see
+
+[CREDITS_CAPTION_07]
+me power an entire infantry
+
+[CREDITS_CAPTION_08]
+You  like the taste of brains
+
+[CREDITS_CAPTION_09]
+we don't like zombies
+
+[CREDITS_CAPTION_10]
+And then eat the brains of
+
+[CREDITS_CAPTION_11]
+I used to play
+
+[CREDITS_CAPTION_12]
+Road cones
+
+[CREDITS_CAPTION_13]
+I have a
+
+[CREDITS_CAPTION_14]
+Maybe it's time to reevaluate
+
+[CREDITS_CAPTION_15]
+I know you have a lot of food on your plate
+
+[CREDITS_CAPTION_16]
+Brains are quite rich in cholesterol
+
+[CREDITS_CAPTION_17]
+You're dead so it doesn't matter,
+
+[CREDITS_CAPTION_18]
+Instead we'll use this solar power
+
+[CREDITS_CAPTION_19]
+to make a lawn defense at any hour
+
+[CREDITS_CAPTION_20]
+football
+
+[CREDITS_CAPTION_21]
+protect my head
+
+[CREDITS_CAPTION_22]
+screen-door shield
+
+[CREDITS_CAPTION_23]
+I like your
+
+[CREDITS_CAPTION_24]
+There's butter
+
+[CREDITS_CAPTION_25]
+I'm gonna eat
+
+[CREDITS_CAPTION_26]
+tricycle
+
+[CREDITS_CAPTION_27]
+on my head
+
+[CREDITS_CAPTION_28]
+your brains!
+
+[CREDITS_CAPTION_29]
+We are the undead
+
+[CREDITS_CAPTION_30]
+We are SO the undead
 
 [CREDIT_GAME_DESIGN]
 Game Design
@@ -3753,6 +3911,9 @@ TREE WISDOM
 
 [STATS_ZEN_GARDEN_LABEL]
 ZEN GARDEN
+
+[STATS_ADVENTURE_VALUE]
+{STAGE} ({COUNT}x)
 
 [STATS_PLAYTIME_VALUE]
 {HOURS}h {MINUTES}m

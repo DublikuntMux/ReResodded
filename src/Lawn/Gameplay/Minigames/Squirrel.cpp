@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <array>
-#include <format>
 #include <span>
 
 #include "Common/ConstEnums.hpp"
@@ -25,7 +24,6 @@
 #include "System/Achievements.hpp"
 #include "System/Music.hpp"
 #include "TodLib/TodCommon.hpp"
-#include "TodLib/TodStringFile.hpp"
 #include "Widget/GameButton.hpp"
 #include "Widget/StoreScreen.hpp"
 
@@ -217,5 +215,5 @@ void Squirrel::Update() {
 }
 
 std::string Squirrel::GetProgressText() {
-  return std::format("{} / {} {}", mChallenge->mChallengeScore, MAX_SQUIRRELS, TodStringTranslate("[SQUIRRELS]"));
+  return FormatProgressText(mChallenge->mChallengeScore, MAX_SQUIRRELS, "[SQUIRRELS]");
 }

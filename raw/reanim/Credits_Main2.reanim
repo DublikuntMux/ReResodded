@@ -13942,7 +13942,7 @@
 <t></t>
 <t></t>
 <t></t>
-<t><x>365.1</x><y>31</y><sx>0.8</sx><sy>0.8</sy><f>0</f><font>FONT_BRIANNETOD32</font><text>I used to play</text></t>
+<t><x>365.1</x><y>31</y><sx>0.8</sx><sy>0.8</sy><f>0</f><font>FONT_BRIANNETOD32</font><text>[CREDITS_CAPTION_11]</text></t>
 <t></t>
 <t></t>
 <t></t>
@@ -13974,7 +13974,7 @@
 <t></t>
 <t></t>
 <t></t>
-<t><x>389.1</x><y>173</y><f>0</f><text>Road cones</text></t>
+<t><x>389.1</x><y>173</y><f>0</f><text>[CREDITS_CAPTION_12]</text></t>
 <t></t>
 <t></t>
 <t></t>
@@ -14006,7 +14006,7 @@
 <t></t>
 <t></t>
 <t></t>
-<t><x>385.1</x><y>288</y><f>0</f><text>I have a</text></t>
+<t><x>385.1</x><y>288</y><f>0</f><text>[CREDITS_CAPTION_13]</text></t>
 <t></t>
 <t></t>
 <t></t>
@@ -14057,7 +14057,7 @@
 <t></t>
 <t></t>
 <t></t>
-<t><x>400</x><y>527.4</y><sx>1</sx><sy>1</sy><f>0</f><text>There's a zombie on your lawn</text></t>
+<t><x>400</x><y>527.4</y><sx>1</sx><sy>1</sy><f>0</f><text>[CREDITS_CAPTION_01]</text></t>
 <t></t>
 <t></t>
 <t></t>
@@ -14149,7 +14149,7 @@
 <t></t>
 <t></t>
 <t></t>
-<t><text>We don't want zombies on the lawn</text></t>
+<t><text>[CREDITS_CAPTION_02]</text></t>
 <t></t>
 <t></t>
 <t></t>
@@ -14181,7 +14181,7 @@
 <t><f>-1</f></t>
 <t></t>
 <t></t>
-<t><f>0</f><text>Maybe it's time to reevaluate</text></t>
+<t><f>0</f><text>[CREDITS_CAPTION_14]</text></t>
 <t></t>
 <t></t>
 <t></t>
@@ -14203,7 +14203,7 @@
 <t></t>
 <t></t>
 <t></t>
-<t><text>I know you have a lot of food on your plate</text></t>
+<t><text>[CREDITS_CAPTION_15]</text></t>
 <t></t>
 <t></t>
 <t></t>
@@ -14223,7 +14223,7 @@
 <t></t>
 <t></t>
 <t></t>
-<t><text>Brains are quite rich in cholesterol</text></t>
+<t><text>[CREDITS_CAPTION_16]</text></t>
 <t></t>
 <t></t>
 <t></t>
@@ -14253,7 +14253,7 @@
 <t></t>
 <t></t>
 <t></t>
-<t><f>0</f><text>You're dead so it doesn't matter,</text></t>
+<t><f>0</f><text>[CREDITS_CAPTION_17]</text></t>
 <t></t>
 <t></t>
 <t></t>
@@ -14270,7 +14270,7 @@
 <t></t>
 <t></t>
 <t></t>
-<t><text>Instead we'll use this solar power</text></t>
+<t><text>[CREDITS_CAPTION_18]</text></t>
 <t></t>
 <t></t>
 <t></t>
@@ -14285,7 +14285,7 @@
 <t></t>
 <t></t>
 <t></t>
-<t><text>to make a lawn defense at any hour</text></t>
+<t><text>[CREDITS_CAPTION_19]</text></t>
 <t></t>
 <t></t>
 <t></t>
@@ -14329,7 +14329,7 @@
 <t></t>
 <t></t>
 <t></t>
-<t><x>368.1</x><y>66</y><sx>0.8</sx><sy>0.8</sy><f>0</f><font>FONT_BRIANNETOD32</font><text>football</text></t>
+<t><x>368.1</x><y>66</y><sx>0.8</sx><sy>0.8</sy><f>0</f><font>FONT_BRIANNETOD32</font><text>[CREDITS_CAPTION_20]</text></t>
 <t></t>
 <t></t>
 <t></t>
@@ -14361,7 +14361,7 @@
 <t></t>
 <t></t>
 <t></t>
-<t><x>389.1</x><y>209</y><f>0</f><text>protect my head</text></t>
+<t><x>389.1</x><y>209</y><f>0</f><text>[CREDITS_CAPTION_21]</text></t>
 <t></t>
 <t></t>
 <t></t>
@@ -14393,7 +14393,7 @@
 <t></t>
 <t></t>
 <t></t>
-<t><x>387.1</x><y>323</y><f>0</f><text>screen-door shield</text></t>
+<t><x>387.1</x><y>323</y><f>0</f><text>[CREDITS_CAPTION_22]</text></t>
 <t></t>
 <t></t>
 <t></t>

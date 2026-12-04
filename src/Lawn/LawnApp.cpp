@@ -1298,10 +1298,8 @@ void LawnApp::URLOpenFailed(const std::string &theURL) {
   KillDialog(OPEN_URL_DIALOG);
   CopyToClipboard(theURL);
 
-  std::string const aString = "Please open the following URL in your browser\n\n" + theURL +
-                              "\n\nFor your convenience, this URL has already been copied to your clipboard.";
-
-  ShowDialog("Open Browser", aString, "OK", Dialog::BUTTONS_FOOTER);
+  const std::string aMessage = StrFormat(TodStringTranslate("[OPEN_URL]").c_str(), theURL.c_str());
+  ShowDialog("[OPEN_BROWSER]", aMessage, "[DIALOG_BUTTON_OK]", Dialog::BUTTONS_FOOTER);
 }
 
 void LawnApp::URLOpenSucceeded(const std::string &theURL) {
@@ -1310,7 +1308,7 @@ void LawnApp::URLOpenSucceeded(const std::string &theURL) {
 }
 
 bool LawnApp::OpenURL(const std::string &theURL, bool theShutdownOnOpen) {
-  ShowDialog("Opening Browser", "Opening Browser", "", Dialog::BUTTONS_NONE, {.mKey = &OPEN_URL_DIALOG});
+  ShowDialog("[OPENING_BROWSER]", "[OPENING_BROWSER]", "", Dialog::BUTTONS_NONE, {.mKey = &OPEN_URL_DIALOG});
 
   DrawDirtyStuff();
 
@@ -2142,15 +2140,16 @@ void LawnApp::InitHook() {
 }
 
 std::string LawnApp::GetMoneyString(int theAmount) {
-  int aValue = theAmount * 10;
-  if (aValue > 999999) {
-    return std::format("${},{:03},{:03}", aValue / 1000000, (aValue - aValue / 1000000 * 1000000) / 1000,
-                       aValue - aValue / 1000 * 1000);
-  }
+  const int64_t aValue = static_cast<int64_t>(theAmount) * 10;
+  std::string aAmount = std::to_string(aValue);
   if (aValue > 9999) {
-    return std::format("${},{:03}", aValue / 1000, aValue - aValue / 1000 * 1000);
+    const std::string aSeparator = TodStringTranslate("[CURRENCY_GROUP_SEPARATOR]");
+    for (std::size_t aPos = aAmount.size(); aPos > 3; aPos -= 3) {
+      aAmount.insert(aPos - 3, aSeparator);
+    }
   }
-  return std::format("${}", aValue);
+  const std::string aCurrency = TodReplaceString("[CURRENCY_STRING]", "{CURRENCY_SYMBOL}", "[CURRENCY_SYMBOL]");
+  return TodReplaceString(aCurrency, "{AMOUNT}", aAmount);
 }
 
 std::string LawnGetCurrentLevelName() {
