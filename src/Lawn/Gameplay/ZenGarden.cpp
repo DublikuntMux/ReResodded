@@ -2081,11 +2081,11 @@ void ZenGarden::SetupForZenTutorial() const {
 }
 
 SeedType ZenGarden::PickRandomSeedType() {
-  const auto aSeeds = SeedType::Range(SeedType::Of<Plants::Peashooter>(), SeedType::Of<Plants::GatlingPea>()) |
-                      std::views::filter([](SeedType theSeedType) {
-                        return theSeedType != SeedType::Of<Plants::Marigold>() && theSeedType != SeedType::Of<Plants::FlowerPot>();
-                      }) |
-                      std::ranges::to<std::vector>();
+  const auto aSeeds = std::ranges::to<std::vector>(
+      SeedType::Range(SeedType::Of<Plants::Peashooter>(), SeedType::Of<Plants::GatlingPea>()) |
+      std::views::filter([](SeedType theSeedType) {
+        return theSeedType != SeedType::Of<Plants::Marigold>() && theSeedType != SeedType::Of<Plants::FlowerPot>();
+      }));
   return TodPickFromArray(std::span(aSeeds));
 }
 

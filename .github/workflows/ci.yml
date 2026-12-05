@@ -39,6 +39,7 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/setup-cpp
+        id: setup
         with:
           arch: ${{ matrix.arch }}
 
@@ -89,6 +90,12 @@ jobs:
             $options += "-DRUN_CLANG_TIDY_EXE=$env:RUN_CLANG_TIDY_EXE"
           }
           cmake --preset $env:CONFIGURE_PRESET @options
+
+      - uses: ./.github/actions/save-vcpkg-cache
+        if: ${{ !cancelled() }}
+        with:
+          arch: ${{ matrix.arch }}
+          restored-key: ${{ steps.setup.outputs.vcpkg-cache-key }}
 
       - name: Check formatting
         run: cmake --build --preset ${{ matrix.build }} --target format-check

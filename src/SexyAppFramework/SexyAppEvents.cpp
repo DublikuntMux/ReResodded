@@ -296,7 +296,7 @@ void SexyAppBase::HandleGamepadEvent(const SDL_Event &theEvent) {
     }
     break;
   case SDL_EVENT_GAMEPAD_ADDED: {
-    const auto aSlot = std::ranges::find(mGamepads, nullptr);
+    const auto aSlot = std::ranges::find(mGamepads, nullptr, &std::unique_ptr<Gamepad>::get);
     if (aSlot != mGamepads.end()) {
       *aSlot = std::make_unique<Gamepad>();
       (*aSlot)->SetDeviceID(theEvent.gdevice.which);

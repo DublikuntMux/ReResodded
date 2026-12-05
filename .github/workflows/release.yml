@@ -108,6 +108,7 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/setup-cpp
+        id: setup
         with:
           arch: ${{ matrix.arch }}
 
@@ -116,6 +117,12 @@ jobs:
           LAWN_VERSION: ${{ needs.version.outputs.version }}
         shell: pwsh
         run: cmake --preset ${{ matrix.configure }} "-DLAWN_VERSION=$env:LAWN_VERSION"
+
+      - uses: ./.github/actions/save-vcpkg-cache
+        if: ${{ !cancelled() }}
+        with:
+          arch: ${{ matrix.arch }}
+          restored-key: ${{ steps.setup.outputs.vcpkg-cache-key }}
 
       - name: Build game
         run: cmake --build --preset ${{ matrix.build }} --target LawnProject

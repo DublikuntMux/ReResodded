@@ -4,6 +4,10 @@ inputs:
   arch:
     description: Target architecture (x64 or x86).
     required: true
+outputs:
+  vcpkg-cache-key:
+    description: Key of the restored vcpkg binary cache, empty when nothing was restored.
+    value: ${{ steps.restore.outputs.cache-matched-key }}
 runs:
   using: composite
   steps:
@@ -33,10 +37,10 @@ runs:
         "VCPKG_ROOT=$env:VCPKG_INSTALLATION_ROOT" >> $env:GITHUB_ENV
         "VCPKG_DEFAULT_BINARY_CACHE=$cache" >> $env:GITHUB_ENV
 
-    - name: Cache vcpkg binaries
-      uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+    - name: Restore vcpkg binaries
+      id: restore
+      uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
       with:
         path: ${{ env.VCPKG_DEFAULT_BINARY_CACHE }}
-        key: vcpkg-${{ runner.os }}-${{ inputs.arch }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}
+        key: vcpkg-${{ runner.os }}-${{ inputs.arch }}
         restore-keys: vcpkg-${{ runner.os }}-${{ inputs.arch }}-
-        save-always: true

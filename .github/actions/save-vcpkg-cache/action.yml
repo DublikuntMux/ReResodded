@@ -1,0 +1,34 @@
+name: Save vcpkg binary cache
+description: Save the vcpkg binary cache when vcpkg added packages to it.
+inputs:
+  arch:
+    description: Target architecture (x64 or x86).
+    required: true
+  restored-key:
+    description: Cache key restored by setup-cpp.
+    required: false
+    default: ''
+runs:
+  using: composite
+  steps:
+    - name: Hash vcpkg binaries
+      id: hash
+      shell: pwsh
+      env:
+        ARCH: ${{ inputs.arch }}
+      run: |
+        $cache = $env:VCPKG_DEFAULT_BINARY_CACHE
+        $names = if ($cache -and (Test-Path $cache)) {
+          Get-ChildItem -Recurse -File $cache | ForEach-Object Name | Sort-Object -CaseSensitive
+        }
+        if (-not $names) { exit 0 }
+        $bytes = [Text.Encoding]::UTF8.GetBytes($names -join "`n")
+        $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
+        "key=vcpkg-$env:RUNNER_OS-$env:ARCH-$hash" >> $env:GITHUB_OUTPUT
+
+    - name: Save vcpkg binaries
+      if: steps.hash.outputs.key != '' && steps.hash.outputs.key != inputs.restored-key
+      uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
+      with:
+        path: ${{ env.VCPKG_DEFAULT_BINARY_CACHE }}
+        key: ${{ steps.hash.outputs.key }}
