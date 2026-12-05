@@ -91,8 +91,8 @@ private:
     int mBottomMargin; // room below the scrolling text
     int mScrollbarY;
   };
-  static constexpr DescriptionArea PLANT_DESCRIPTION_AREA = {.mX = 485, .mY = 309, .mMaxSpace = 192, .mBottomMargin = 4, .mScrollbarY = 310}; // Cost, Recharge, Planted, Lost offset
-  static constexpr DescriptionArea ZOMBIE_DESCRIPTION_AREA = {.mX = 484, .mY = 377, .mMaxSpace = ALMANAC_ZOMBIE_MAX_SPACE, .mBottomMargin = 0, .mScrollbarY = 377};
+  static constexpr DescriptionArea PLANT_DESCRIPTION_AREA = {.mX = 485, .mY = 309, .mMaxSpace = 192, .mBottomMargin = 4, .mScrollbarY = 310};  // Cost, Recharge, Planted, Lost offset
+  static constexpr DescriptionArea ZOMBIE_DESCRIPTION_AREA = {.mX = 484, .mY = 377, .mMaxSpace = 140, .mBottomMargin = 4, .mScrollbarY = 377}; // Killed offset
 
   void DrawPlantGrid(Sexy::Graphics *g);
   void DrawPlantPortrait(Sexy::Graphics *g);

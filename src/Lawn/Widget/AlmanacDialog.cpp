@@ -587,19 +587,14 @@ void AlmanacDialog::DrawZombieCard(Graphics *g) {
   TodDrawString(
       g, aName, 613, 362, Sexy::FONT_DWARVENTODCRAFT18GREENINSET, Color(190, 255, 235, 255), DrawStringJustification::DS_ALIGN_CENTER);
 
+  bool const aHasDescription = ZombieHasDescription(mSelectedZombie);
+  bool const aShowKilled = aHasDescription && mApp->mPlayerInfo != nullptr;
   std::string aDescription;
   std::string aHeaderName;
   DrawStringJustification aAlign = DrawStringJustification::DS_ALIGN_CENTER_VERTICAL_MIDDLE;
-  if (ZombieHasDescription(mSelectedZombie)) {
+  if (aHasDescription) {
     aDescription = TodStringTranslate(std::format("[{}_DESCRIPTION]", aZombieDef.mZombieName));
-    if (mApp->mPlayerInfo != nullptr) {
-      std::string const aKilledLine = TodReplaceString(
-          std::format("\n\n{{KEYWORD}}{{KILLED}}:{{STAT}} {}", FormatStatCount(mApp->mPlayerInfo->GetZombieKills(mSelectedZombie))),
-          "{KILLED}", "[ALMANAC_ZOMBIE_KILLED]");
-      aDescription += aKilledLine;
-    }
     aHeaderName = TodStringTranslate(std::format("[{}_DESCRIPTION_HEADER]", aZombieDef.mZombieName));
-
     aAlign = DrawStringJustification::DS_ALIGN_LEFT;
   } else {
     aDescription = "[NOT_ENCOUNTERED_YET]";
@@ -616,7 +611,20 @@ void AlmanacDialog::DrawZombieCard(Graphics *g) {
     }
   }
 
-  DrawDescription(g, ZOMBIE_DESCRIPTION_AREA, aHeaderName, aDescription, aAlign);
+  DescriptionArea aDescriptionArea = ZOMBIE_DESCRIPTION_AREA;
+  if (!aShowKilled) {
+    aDescriptionArea.mMaxSpace = ALMANAC_ZOMBIE_MAX_SPACE;
+    aDescriptionArea.mBottomMargin = 0;
+  }
+  DrawDescription(g, aDescriptionArea, aHeaderName, aDescription, aAlign);
+
+  if (aShowKilled) {
+    std::string const aKilledStr = TodReplaceString(
+        std::format("{{KEYWORD}}{{KILLED}}:{{STAT}} {}", FormatStatCount(mApp->mPlayerInfo->GetZombieKills(mSelectedZombie))),
+        "{KILLED}", "[ALMANAC_ZOMBIE_KILLED]");
+    TodDrawStringWrapped(
+        g, aKilledStr, Rect(484, 520, 258, 24), Sexy::FONT_BRIANNETOD12, Color::WHITE, DrawStringJustification::DS_ALIGN_LEFT);
+  }
 }
 
 void AlmanacDialog::Draw(Graphics *g) {
