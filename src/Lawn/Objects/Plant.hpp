@@ -426,6 +426,8 @@ protected:
   /// @brief Change where the Plant reaches for the Zombie
   /// @return False if it can't reach the Zombie at all
   virtual bool AdjustReach(Zombie *theZombie, Sexy::Rect &theAttackRect, int &theExtraRange);
+  /// @brief FindTargetZombie picks the Zombie with the highest weight
+  virtual int GetTargetWeight(Zombie *theZombie);
 
   // Steps of UpdateShooter and UpdateShooting
   virtual void Launch();
@@ -449,7 +451,6 @@ private:
   bool ShootsThroughPortals() const;
   bool IsInTargetRow(Zombie *theZombie, int theRow);
   bool IsZombieInReach(Zombie *theZombie, Sexy::Rect theAttackRect);
-  int GetTargetWeight(Zombie *theZombie);
 
   // Steps of Draw.
   void DrawSquished(Sexy::Graphics *g, float theOffsetX, float theOffsetY) const;

@@ -394,6 +394,12 @@ bool Chomper::AdjustReach(Zombie *theZombie, Rect &theAttackRect, int &theExtraR
   return true;
 }
 
+// A zombie it can eat is targeted over one it can only bite, then the one worth the most points, then the leftmost one.
+int Chomper::GetTargetWeight(Zombie *theZombie) {
+  int const aEdibleWeight = theZombie->HasTrait(ZombieTraits::CHOMPER_ONLY_BITES) ? 0 : 1000000;
+  return aEdibleWeight + theZombie->GetDefinition().mZombieValue * 10000 + Plant::GetTargetWeight(theZombie);
+}
+
 constinit const PlantDefinition TangleKelp::DEFINITION = {
     .mReanimationType = ReanimationType::REANIM_TANGLEKELP,
     .mPacketIndex = 17,

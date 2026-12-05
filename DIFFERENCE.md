@@ -18,6 +18,7 @@
 ### Behavior
 
 - **Sea-shroom** recharges in 15 seconds.
+- **Chomper** prioritizes zombies it can eat over ones it can only bite, then the zombie worth the most points, then the leftmost one.
 - **Magnet-shroom** prioritizes screen doors over buckets.
 - **Garlic** can be replaced using Wall-Nut First Aid. Ladder Zombies can place ladders on it.
 - **Marigold** produces only gold coins, including periodic Zen Garden drops.

@@ -81,6 +81,7 @@ protected:
   void Setup(Reanimation *theBodyReanim) override;
   void UpdateBehavior() override;
   bool AdjustReach(Zombie *theZombie, Sexy::Rect &theAttackRect, int &theExtraRange) override;
+  int GetTargetWeight(Zombie *theZombie) override;
 };
 
 class TangleKelp : public ClassOf<TangleKelp, Plant> {
