@@ -1,6 +1,5 @@
 #include "Widget/AwardScreen.hpp"
 
-#include <algorithm>
 #include <array>
 #include <memory>
 #include <string>
@@ -19,6 +18,7 @@
 #include "Save/PlayerInfo.hpp"
 #include "SexyAppFramework/Color.hpp"
 #include "SexyAppFramework/Common.hpp"
+#include "SexyAppFramework/Font.hpp"
 #include "SexyAppFramework/Rect.hpp"
 #include "SexyAppFramework/SexyAppBase.hpp"
 #include "SexyAppFramework/Widget.hpp"
@@ -34,6 +34,19 @@
 using namespace Sexy;
 
 namespace {
+
+// Achievement list layout: one entry (icon + text) per achievement, inside the scrollable view.
+constexpr int ACHIEVEMENT_VIEW_TOP = 90;
+constexpr int ACHIEVEMENT_VIEW_HEIGHT = 420;
+constexpr int ACHIEVEMENT_ROW_HEIGHT = 100;
+constexpr int ACHIEVEMENT_ENTRY_HEIGHT = 92;
+constexpr int ACHIEVEMENT_ENTRY_X = 90;
+constexpr int ACHIEVEMENT_ENTRY_WIDTH = 620;
+constexpr int ACHIEVEMENT_ENTRY_PADDING = 15;
+constexpr int ACHIEVEMENT_ICON_SIZE = 70;
+constexpr int ACHIEVEMENT_ICON_TEXT_GAP = 20;
+constexpr int ACHIEVEMENT_TEXT_X = ACHIEVEMENT_ENTRY_X + ACHIEVEMENT_ENTRY_PADDING + ACHIEVEMENT_ICON_SIZE + ACHIEVEMENT_ICON_TEXT_GAP;
+constexpr int ACHIEVEMENT_TEXT_WIDTH = ACHIEVEMENT_ENTRY_X + ACHIEVEMENT_ENTRY_WIDTH - ACHIEVEMENT_ENTRY_PADDING - ACHIEVEMENT_TEXT_X;
 
 // What the level before the current one gave
 const LevelAward &GetLastAward(const LawnApp &theApp) {
@@ -119,26 +132,24 @@ void AwardScreen::CollectAchievements() {
 }
 
 void AwardScreen::LayOutAchievements() {
-  const int aTotalHeight = 76 * static_cast<int>(mAchievementItems.size());
-  const int aDestY = 284 - aTotalHeight / 2;
-  int aTopY = std::max(aDestY, 90); // clamp it to like 90 pixels on the Y axis.
-  bool const anIsScrolling = aDestY < 90;
-  int const aVisibleWindow = 420;
+  const int aTotalHeight = ACHIEVEMENT_ROW_HEIGHT * static_cast<int>(mAchievementItems.size()) - (ACHIEVEMENT_ROW_HEIGHT - ACHIEVEMENT_ENTRY_HEIGHT);
+  bool const anIsScrolling = aTotalHeight > ACHIEVEMENT_VIEW_HEIGHT;
+  int aTopY = anIsScrolling ? ACHIEVEMENT_VIEW_TOP : ACHIEVEMENT_VIEW_TOP + (ACHIEVEMENT_VIEW_HEIGHT - aTotalHeight) / 2;
   for (auto &anAchievementItem : mAchievementItems) {
     anAchievementItem.mDestY = aTopY;
     if (anIsScrolling) {
       anAchievementItem.mStartY = aTotalHeight + 100;
       anAchievementItem.mY = anAchievementItem.mStartY;
     }
-    aTopY += 76;
+    aTopY += ACHIEVEMENT_ROW_HEIGHT;
   }
   if (anIsScrolling) {
     mScrollBar = std::make_unique<LawnScrollbar>(mApp);
-    mScrollBar->mAllowedMouseZone = Rect(20, 90, 780, 420);
+    mScrollBar->mAllowedMouseZone = Rect(20, ACHIEVEMENT_VIEW_TOP, 780, ACHIEVEMENT_VIEW_HEIGHT);
     mScrollBar->mThumbColor = Color(131, 69, 32);
     mScrollBar->mBaseColor = Color(233, 149, 88);
-    int const aScrollableRange = aTotalHeight - aVisibleWindow;
-    mScrollBar->mSliderHeightPercent = static_cast<float>(aVisibleWindow) / static_cast<float>(aTotalHeight);
+    int const aScrollableRange = aTotalHeight - ACHIEVEMENT_VIEW_HEIGHT;
+    mScrollBar->mSliderHeightPercent = static_cast<float>(ACHIEVEMENT_VIEW_HEIGHT) / static_cast<float>(aTotalHeight);
     mScrollBar->SetMaxValue(aScrollableRange);
     mScrollBar->Resize(770, 90, 8, 480);
   }
@@ -288,7 +299,7 @@ void AwardScreen::Draw(Graphics *g) {
 void AwardScreen::DrawAchievements(Graphics *g) {
   mApp->DrawBackground(g, Sexy::IMAGE_CHALLENGE_BACKGROUND);
   TodDrawString(g, "[ACHIEVEMENTS_TITLE]", 400, 58, Sexy::FONT_HOUSEOFTERROR28, Color(220, 220, 220), DrawStringJustification::DS_ALIGN_CENTER);
-  g->SetClipRect(Rect(20, 90, 780, 420));
+  g->SetClipRect(Rect(20, ACHIEVEMENT_VIEW_TOP, 780, ACHIEVEMENT_VIEW_HEIGHT));
 
   if (mScrollBar) {
     g->Translate(0, -static_cast<int>(mScrollBar->GetValue()));
@@ -298,13 +309,22 @@ void AwardScreen::DrawAchievements(Graphics *g) {
 
     std::string const aAchievementText = TodReplaceString("[ACHIEVEMENT_EARNED]", "{ACHIEVEMENT}", TodStringTranslate(aDefinition.mName));
 
-    Rect const aSrcRect = Achievements::GetIconRect(anAchievementItem.mAchievement);
-    Rect const aTextRect = Rect(300, anAchievementItem.mY + 15, 300, 60);
+    int const aY = anAchievementItem.mY;
 
-    g->DrawImage(IMAGE_ACHEESEMENTS_ICONS, 219, anAchievementItem.mY, aSrcRect);
+    g->DrawImage(IMAGE_ACHEESEMENTS_ICONS,
+                 ACHIEVEMENT_ENTRY_X + ACHIEVEMENT_ENTRY_PADDING,
+                 aY + (ACHIEVEMENT_ENTRY_HEIGHT - ACHIEVEMENT_ICON_SIZE) / 2,
+                 Achievements::GetIconRect(anAchievementItem.mAchievement));
 
-    TodDrawString(g, aAchievementText, BOARD_WIDTH / 2 + 50, anAchievementItem.mY + 20, FONT_DWARVENTODCRAFT15, Color(224, 187, 98), DrawStringJustification::DS_ALIGN_CENTER);
-    TodDrawStringWrapped(g, TodStringTranslate(aDefinition.mDescription), aTextRect, FONT_DWARVENTODCRAFT12, Color(255, 255, 255), DrawStringJustification::DS_ALIGN_CENTER_VERTICAL_MIDDLE);
+    // Long translated titles fall back to the smaller font so they stay inside the entry.
+    Font *aTitleFont = FONT_DWARVENTODCRAFT18->StringWidth(aAchievementText) <= ACHIEVEMENT_TEXT_WIDTH ? FONT_DWARVENTODCRAFT18 : FONT_DWARVENTODCRAFT15;
+    TodDrawString(g, aAchievementText, ACHIEVEMENT_TEXT_X, aY + 34, aTitleFont, Color(255, 220, 60), DrawStringJustification::DS_ALIGN_LEFT);
+    TodDrawStringWrapped(g,
+                         TodStringTranslate(aDefinition.mDescription),
+                         Rect(ACHIEVEMENT_TEXT_X, aY + 42, ACHIEVEMENT_TEXT_WIDTH, ACHIEVEMENT_ENTRY_HEIGHT - 46),
+                         FONT_BRIANNETOD16,
+                         Color(40, 50, 90),
+                         DrawStringJustification::DS_ALIGN_LEFT);
   }
   g->ClearClipRect();
 
