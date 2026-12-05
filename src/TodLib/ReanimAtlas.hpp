@@ -1,8 +1,9 @@
 #pragma once
 
 #include <array>
+#include <cstdint>
 #include <memory>
-#include <unordered_map>
+#include <vector>
 
 #include "SexyAppFramework/Rect.hpp"
 
@@ -42,8 +43,13 @@ public:
   bool PlaceAtlasImage(ReanimAtlasImage *theAtlasImageToPlace, int theImageCount, int theMaxWidth);
   int PickAtlasWidth() const;
   void ArrangeImages(int &theAtlasWidth, int &theAtlasHeight);
-  const ReanimAtlasImage *GetAtlasImage(const Sexy::Image *theImage) const;
+  // The atlas image shown by a frame of a track, or null
+  const ReanimAtlasImage *GetAtlasImage(int theTrackIndex, int theFrame) const {
+    const int anIndex = mFrameImages[mTrackStarts[theTrackIndex] + theFrame];
+    return anIndex >= 0 ? &mImageArray[anIndex] : nullptr;
+  }
 
 private:
-  std::unordered_map<const Sexy::Image *, int> mImageIndices;
+  std::vector<int> mTrackStarts;    // where the frames of each track are in mFrameImages
+  std::vector<int8_t> mFrameImages; // the index of the image of each frame in mImageArray, or -1
 };

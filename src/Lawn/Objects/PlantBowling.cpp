@@ -37,8 +37,8 @@ bool Plant::MakesSun() const {
 
 void Plant::UpdateBowling() {
   Reanimation const *aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
-  if (aBodyReanim && aBodyReanim->TrackExists("_ground")) {
-    float aSpeed = aBodyReanim->GetTrackVelocity("_ground");
+  if (aBodyReanim && aBodyReanim->HasGroundTrack()) {
+    float aSpeed = aBodyReanim->GetGroundVelocity();
     if (HasTrait(PlantTraits::GIANT_BOWLING)) {
       aSpeed *= 2;
     }

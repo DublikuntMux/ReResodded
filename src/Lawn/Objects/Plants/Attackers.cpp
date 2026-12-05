@@ -437,6 +437,7 @@ void TangleKelp::UpdateBehavior() {
       }
 
       mTargetZombieID = mBoard->ZombieGetID(aZombie);
+      mBoard->mMayHaveTangleKelpTargets = true;
     }
   } else {
     if (mStateCountdown == 50) {

@@ -265,7 +265,6 @@ public:
   void Sync(SaveContext &theContext);
 };
 
-class TodTriangleGroup;
 class TodParticleEmitter {
 public:
   unsigned int mPoolId = 0;
@@ -298,7 +297,7 @@ public:
   void Draw(Sexy::Graphics *g);
   void SystemMove(float theX, float theY);
   static bool GetRenderParams(TodParticle *theParticle, ParticleRenderParams *theParams);
-  void DrawParticle(Sexy::Graphics *g, TodParticle *theParticle, TodTriangleGroup *theTriangleGroup) const;
+  void DrawParticle(Sexy::Graphics *g, TodParticle *theParticle) const;
   void UpdateSpawning();
   bool UpdateParticle(TodParticle *theParticle);
   TodParticle *SpawnParticle(int theIndex, int theSpawnCount);
@@ -324,8 +323,7 @@ float CrossFadeLerp(float theFrom, float theTo, bool theFromIsSet, bool theToIsS
 void RenderParticle(Sexy::Graphics *g,
                     TodParticle *theParticle,
                     const Sexy::Color &theColor,
-                    ParticleRenderParams *theParams,
-                    TodTriangleGroup *theTriangleGroup);
+                    ParticleRenderParams *theParams);
 
 class TodParticleSystem {
 public:

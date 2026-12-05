@@ -196,10 +196,10 @@ void Reanimation::Sync(SaveContext &theContext) {
   theContext.Sync("definition", aDefinitionIndex);
   if (theContext.IsReading()) {
     mReanimationHolder = gEffectSystem->mReanimationHolder.get();
-    mDefinition = nullptr;
+    SetDefinition(nullptr);
     if (aDefinitionIndex >= 0 && aDefinitionIndex < static_cast<int>(gReanimatorDefArray.size())) {
       ReanimatorEnsureDefinitionLoaded(static_cast<ReanimationType>(aDefinitionIndex), true);
-      mDefinition = &gReanimatorDefArray[aDefinitionIndex];
+      SetDefinition(&gReanimatorDefArray[aDefinitionIndex]);
     } else if (aDefinitionIndex != -1) {
       throw std::runtime_error(std::format("Invalid reanimation type: {}", aDefinitionIndex));
     }

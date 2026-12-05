@@ -66,7 +66,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theImitaterType
       aBodyReanim->SetFramesForLayer("anim_idle");
     }
 
-    if (mApp->IsWallnutBowlingLevel() && aBodyReanim->TrackExists("_ground")) {
+    if (mApp->IsWallnutBowlingLevel() && aBodyReanim->HasGroundTrack()) {
       aBodyReanim->SetFramesForLayer("_ground");
       if (aPlantDef.mBowlingAnimRate) {
         aBodyReanim->mAnimRate = RandRangeFloat((*aPlantDef.mBowlingAnimRate)[0], (*aPlantDef.mBowlingAnimRate)[1]);

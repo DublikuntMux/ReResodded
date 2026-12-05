@@ -972,8 +972,7 @@ bool TodParticleEmitter::GetRenderParams(TodParticle *theParticle, ParticleRende
 void RenderParticle(Graphics *g,
                     TodParticle *theParticle,
                     const Color &theColor,
-                    ParticleRenderParams *theParams,
-                    TodTriangleGroup *theTriangleGroup) {
+                    ParticleRenderParams *theParams) {
   TodParticleEmitter const *aEmitter = theParticle->mParticleEmitter;
   TodEmitterDefinition *aEmitterDef = aEmitter->mEmitterDef;
   Image *aImage = aEmitter->mImageOverride != nullptr
@@ -1041,7 +1040,6 @@ void RenderParticle(Graphics *g,
     aDrawMode = Graphics::DRAWMODE_ADDITIVE;
   }
   if (TestBit(aEmitterDef->mParticleFlags, static_cast<int>(ParticleFlags::PARTICLE_FULLSCREEN))) {
-    theTriangleGroup->DrawGroup(g);
     Color const anOldColor = g->GetColor();
     int const anOldDrawMode = g->GetDrawMode();
     g->SetColor(theColor);
@@ -1054,15 +1052,14 @@ void RenderParticle(Graphics *g,
                                                           theParams->mSpinPosition,
                                                           theParams->mParticleScale,
                                                           theParams->mParticleStretch * theParams->mParticleScale);
-    theTriangleGroup->AddTriangle(g, aImage, aTransform, g->mClipRect, theColor, aDrawMode, aSrcRect);
+    TodDrawQuad(g, aImage, aTransform, g->mClipRect, theColor, aDrawMode, aSrcRect);
     if (aEmitter->mExtraAdditiveDrawOverride) {
-      theTriangleGroup->AddTriangle(
-          g, aImage, aTransform, g->mClipRect, theColor, Graphics::DRAWMODE_ADDITIVE, aSrcRect);
+      TodDrawQuad(g, aImage, aTransform, g->mClipRect, theColor, Graphics::DRAWMODE_ADDITIVE, aSrcRect);
     }
   }
 }
 
-void TodParticleEmitter::DrawParticle(Graphics *g, TodParticle *theParticle, TodTriangleGroup *theTriangleGroup) const {
+void TodParticleEmitter::DrawParticle(Graphics *g, TodParticle *theParticle) const {
   if (theParticle->mCrossFadeDuration > 0) {
     return;
   }
@@ -1085,7 +1082,7 @@ void TodParticleEmitter::DrawParticle(Graphics *g, TodParticle *theParticle, Tod
             static_cast<ParticleID>(static_cast<unsigned int>(theParticle->mCrossFadeParticleID)));
       }
       if (aParticle != nullptr) {
-        RenderParticle(g, aParticle, aColor, &aParams, theTriangleGroup);
+        RenderParticle(g, aParticle, aColor, &aParams);
       }
     }
   }
@@ -1115,7 +1112,6 @@ void TodParticleEmitter::Draw(Graphics *g) {
   bool const aHasOwnImage = (mImageOverride != nullptr || aDef->mImage != nullptr);
   auto const &aParticles = mParticleSystem->mParticleHolder->mParticles;
 
-  TodTriangleGroup aTriangleGroup;
   for (ParticleID const anId : mParticleList) {
     TodParticle *aParticle = aParticles.DataArrayGet(anId);
     if (aParticle->mCrossFadeDuration > 0) {
@@ -1123,7 +1119,7 @@ void TodParticleEmitter::Draw(Graphics *g) {
     }
 
     if (aParticle->mCrossFadeParticleID != ParticleID::PARTICLEID_NULL) {
-      DrawParticle(g, aParticle, &aTriangleGroup);
+      DrawParticle(g, aParticle);
       continue;
     }
 
@@ -1157,9 +1153,8 @@ void TodParticleEmitter::Draw(Graphics *g) {
         ParticleTrackEvaluate(aDef->mParticleStretch, aParticle, ParticleTracks::TRACK_PARTICLE_STRETCH);
     aParams.mSpinPosition = aParticle->mSpinPosition;
 
-    RenderParticle(g, aParticle, aColor, &aParams, &aTriangleGroup);
+    RenderParticle(g, aParticle, aColor, &aParams);
   }
-  aTriangleGroup.DrawGroup(g);
 }
 
 void TodParticleSystem::SystemMove(float theX, float theY) {

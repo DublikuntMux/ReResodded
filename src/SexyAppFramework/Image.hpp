@@ -153,6 +153,12 @@ public:
                  const Color &theColor,
                  int theDrawMode,
                  const Rect &theSrcRect);
+  // Draws theSrcRect of theImage on a quad whose corners are its top left, top right, bottom right and bottom left.
+  void BltQuad(Image *theImage,
+               std::span<const glm::vec2, 4> theCorners,
+               const Rect &theSrcRect,
+               const Color &theColor,
+               int theDrawMode);
   void BltTrianglesTex(Image *theTexture,
                        std::span<const TriVertexTriangle> theTriangles,
                        const Rect &theClipRect,

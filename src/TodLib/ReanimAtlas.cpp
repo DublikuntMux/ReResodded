@@ -16,11 +16,6 @@ using namespace Sexy;
 
 ReanimAtlas::ReanimAtlas() = default;
 
-const ReanimAtlasImage *ReanimAtlas::GetAtlasImage(const Image *theImage) const {
-  const auto anEntry = mImageIndices.find(theImage);
-  return anEntry != mImageIndices.end() ? &mImageArray[anEntry->second] : nullptr;
-}
-
 namespace {
 bool SortByNonIncreasingHeight(const ReanimAtlasImage &theImage1, const ReanimAtlasImage &theImage2) {
   if (theImage1.mHeight != theImage2.mHeight) {
@@ -168,12 +163,21 @@ void ReanimAtlas::ReanimAtlasCreate(const ReanimatorDefinition *theReanimDef) {
 
   mImage = std::make_unique<Image>();
   mImage->Create(std::max(1, aAtlasWidth), std::max(1, aAtlasHeight));
-  mImageIndices.reserve(static_cast<size_t>(mImageCount));
   for (int aImageIndex = 0; aImageIndex < mImageCount; aImageIndex++) {
     ReanimAtlasImage const *aImage = &mImageArray[aImageIndex];
-    mImageIndices.emplace(aImage->mOriginalImage, aImageIndex);
     mImage->CopyPixels(*aImage->mOriginalImage, aImage->mX, aImage->mY);
     aImage->mOriginalImage->ReleaseBits();
+  }
+
+  static_assert(MAX_REANIM_IMAGES <= INT8_MAX);
+  mTrackStarts.resize(theReanimDef->mTrackCount);
+  for (int aTrackIndex = 0; aTrackIndex < theReanimDef->mTrackCount; aTrackIndex++) {
+    ReanimatorTrack const *aTrack = &theReanimDef->mTracks[aTrackIndex];
+    mTrackStarts[aTrackIndex] = static_cast<int>(mFrameImages.size());
+    for (int aKeyIndex = 0; aKeyIndex < aTrack->mTransformCount; aKeyIndex++) {
+      Image *aImage = aTrack->mTransforms[aKeyIndex].mImage;
+      mFrameImages.push_back(static_cast<int8_t>(aImage != nullptr ? FindImage(aImage) : -1));
+    }
   }
   FixPixelsOnAlphaEdgeForBlending(mImage.get());
 }

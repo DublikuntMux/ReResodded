@@ -25,7 +25,6 @@ class ReanimAtlas;
 class ReanimAtlasImage;
 class AttacherInfo;
 class AttachEffect;
-class TodTriangleGroup;
 class TodParticleSystem;
 class ReanimatorTransform;
 class ReanimatorDefinition;
@@ -155,6 +154,8 @@ public:
   bool mEnableExtraOverlayDraw = false;
   float mLastFrameTime = -1.0f;
   FilterEffect mFilterEffect = FilterEffect::FILTER_EFFECT_NONE;
+  // The "_ground" track, whose movement is how fast a walker moves, or -1
+  int mGroundTrackIndex = -1;
 
   Reanimation();
   Reanimation(const Reanimation &) = delete;
@@ -162,15 +163,15 @@ public:
   ~Reanimation();
 
   void ReanimationInitialize(float theX, float theY, ReanimatorDefinition *theDefinition);
+  void SetDefinition(ReanimatorDefinition *theDefinition);
   void ReanimationInitializeType(float theX, float theY, ReanimationType theReanimType);
   void ReanimationDie();
   void Update();
   void Draw(Sexy::Graphics *g);
   void DrawRenderGroup(Sexy::Graphics *g, int theRenderGroup);
-  bool DrawTrack(Sexy::Graphics *g, int theTrackIndex, TodTriangleGroup *theTriangleGroup);
+  bool DrawTrack(Sexy::Graphics *g, int theTrackIndex);
   bool DrawTrackWithFrameTime(Sexy::Graphics *g,
                               int theTrackIndex,
-                              TodTriangleGroup *theTriangleGroup,
                               ReanimatorFrameTime *theFrameTime,
                               Sexy::Image *theAtlasImage,
                               Sexy::Image *theAtlasWhiteImage);
@@ -183,7 +184,6 @@ public:
   };
   static void DrawAtlasTrack(Sexy::Graphics *g,
                              TrackDraw &theDraw,
-                             TodTriangleGroup *theTriangleGroup,
                              const ReanimAtlasImage &theImage,
                              Sexy::Image *theAtlasImage,
                              Sexy::Image *theAtlasWhiteImage);
@@ -202,7 +202,11 @@ public:
   void SetShakeOverride(const char *theTrackName, float theShakeAmount);
   void SetPosition(float theX, float theY);
   void OverrideScale(float theScaleX, float theScaleY);
-  float GetTrackVelocity(const char *theTrackName) const;
+  bool HasGroundTrack() const {
+    return mGroundTrackIndex >= 0;
+  }
+  // How far the ground track moves in one update
+  float GetGroundVelocity() const;
   void SetImageOverride(const char *theTrackName, Sexy::Image *theImage);
   Sexy::Image *GetImageOverride(const char *theTrackName);
   void ShowOnlyTrack(const char *theTrackName);

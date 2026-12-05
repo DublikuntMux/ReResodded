@@ -314,8 +314,8 @@ void Zombie::UpdateZombieWalking() {
                                 mZombiePhase == ZombiePhase::PHASE_POLEVAULTER_IN_VAULT ||
                                 mZombiePhase == ZombiePhase::PHASE_SNORKEL_INTO_POOL);
     float aSpeed = mVelX;
-    if (!aUsesFixedSpeed && !aIgnoresChill && aBodyReanim->TrackExists("_ground")) {
-      aSpeed = aBodyReanim->GetTrackVelocity("_ground") * mScaleZombie;
+    if (!aUsesFixedSpeed && !aIgnoresChill && aBodyReanim->HasGroundTrack()) {
+      aSpeed = aBodyReanim->GetGroundVelocity() * mScaleZombie;
     } else if (!aIgnoresChill && mStatus.IsMovingAtChilledSpeed(*this)) {
       aSpeed *= CHILLED_SPEED_FACTOR;
     }
@@ -696,7 +696,9 @@ Plant *Zombie::FindPlantTarget(ZombieAttackType theAttackType) {
 }
 
 Zombie *Zombie::FindZombieTarget() {
-  if (mZombiePhase == ZombiePhase::PHASE_DIGGER_TUNNELING) {
+  // Zombies only eat zombies on the other side
+  if (mZombiePhase == ZombiePhase::PHASE_DIGGER_TUNNELING ||
+      (!mStatus.mMindControlled && !mBoard->mMayHaveMindControlledZombies)) {
     return nullptr;
   }
 
@@ -808,6 +810,15 @@ void Zombie::StopEating() {
 }
 
 void Zombie::CheckIfPreyCaught() {
+  // Zombies only bite every few ticks. This is checked first because the conditions below search all plants.
+  int aTicksBetweenEats = TICKS_BETWEEN_EATS;
+  if (mStatus.mChilledCounter > 0) {
+    aTicksBetweenEats *= 2;
+  }
+  if (mZombieAge % aTicksBetweenEats != 0) {
+    return;
+  }
+
   if (HasTrait(ZombieTraits::DOES_NOT_EAT) || IsBouncing() ||
       IsBobsledTeamWithSled() || mZombiePhase == ZombiePhase::PHASE_POLEVAULTER_IN_VAULT ||
       mZombiePhase == ZombiePhase::PHASE_JACK_IN_THE_BOX_POPPING ||
@@ -830,14 +841,6 @@ void Zombie::CheckIfPreyCaught() {
       mZombieHeight == ZombieHeight::HEIGHT_UP_LADDER || mZombieHeight == ZombieHeight::HEIGHT_IN_TO_POOL ||
       mZombieHeight == ZombieHeight::HEIGHT_OUT_OF_POOL || IsTangleKelpTarget() ||
       mZombieHeight == ZombieHeight::HEIGHT_FALLING || !mHasHead || IsFlying()) {
-    return;
-  }
-
-  int aTicksBetweenEats = TICKS_BETWEEN_EATS;
-  if (mStatus.mChilledCounter > 0) {
-    aTicksBetweenEats *= 2;
-  }
-  if (mZombieAge % aTicksBetweenEats != 0) {
     return;
   }
 
@@ -1228,6 +1231,9 @@ bool Zombie::IsTangleKelpTarget() {
 }
 
 bool Zombie::IsGrabbedByTangleKelp() {
+  if (!mBoard->mMayHaveTangleKelpTargets) {
+    return false;
+  }
   ZombieID const anId = mBoard->ZombieGetID(this);
   return std::ranges::any_of(mBoard->Plants(), [anId](const Plant *thePlant) {
     return thePlant->mTargetZombieID == anId && thePlant->Is<Plants::TangleKelp>();

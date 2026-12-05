@@ -27,6 +27,7 @@
 #include "Objects/CoinType.hpp"
 #include "Objects/LawnMower.hpp"
 #include "Objects/PlantType.hpp"
+#include "Objects/Plants/Attackers.hpp"
 #include "Objects/Projectile.hpp"
 #include "Objects/ProjectileType.hpp"
 #include "Objects/SeedPacket.hpp"
@@ -498,10 +499,16 @@ void Board::Pause(bool thePause) {
 }
 
 void Board::UpdateGameObjects() {
+  mMayHaveTangleKelpTargets = std::ranges::any_of(Plants(), [](const Plant *thePlant) {
+    return thePlant->Is<Plants::TangleKelp>() && thePlant->mTargetZombieID != ZombieID::ZOMBIEID_NULL;
+  });
   for (Plant *aPlant : Plants()) {
     aPlant->Update();
   }
 
+  mMayHaveMindControlledZombies = std::ranges::any_of(Zombies(), [](const Zombie *theZombie) {
+    return theZombie->mStatus.mMindControlled;
+  });
   for (Zombie *aZombie : Zombies()) {
     aZombie->Update();
   }

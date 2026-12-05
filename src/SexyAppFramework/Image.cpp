@@ -507,6 +507,14 @@ void Image::BltMatrix(Image *theImage,
   });
 }
 
+void Image::BltQuad(Image *theImage,
+                    std::span<const glm::vec2, 4> theCorners,
+                    const Rect &theSrcRect,
+                    const Color &theColor,
+                    int theDrawMode) {
+  mApp->mRenderer->DrawOn(*this, [&] { mApp->mRenderer->BltQuad(theImage, theCorners, theSrcRect, theColor, theDrawMode); });
+}
+
 void Image::BltTrianglesTex(Image *theTexture,
                             std::span<const TriVertexTriangle> theTriangles,
                             const Rect & /*theClipRect*/,

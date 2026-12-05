@@ -158,6 +158,7 @@ void ZombieStatus::RemoveColdEffects(Zombie &theZombie) {
 void ZombieStatus::StartMindControlled(Zombie &theZombie) {
   theZombie.mApp->PlaySample(SOUND_MINDCONTROLLED);
   mMindControlled = true;
+  theZombie.mBoard->mMayHaveMindControlledZombies = true;
   theZombie.mLastPortalX = -1;
   theZombie.OnMindControlled();
 }

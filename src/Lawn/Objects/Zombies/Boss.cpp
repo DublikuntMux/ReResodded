@@ -455,7 +455,7 @@ void Boss::UpdateFireball() {
     return;
   }
 
-  float const aSpeed = aFireballReanim->GetTrackVelocity("_ground");
+  float const aSpeed = aFireballReanim->GetGroundVelocity();
   aFireballReanim->mOverlayMatrix[2][0] -= aSpeed;
   float const aPosX = aFireballReanim->mOverlayMatrix[2][0];
   float const aPosY = mBoard->mGrid.GetPosYBasedOnRow(aPosX + 75.0f, mFireballRow) - 90.0f;

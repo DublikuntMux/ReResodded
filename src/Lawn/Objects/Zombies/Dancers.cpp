@@ -130,6 +130,7 @@ ZombieID Dancer::SummonBackupDancer(int theRow, int thePosX) {
 
   aZombie->SetAnimRate(0.0f);
   aZombie->mStatus.mMindControlled = mStatus.mMindControlled;
+  mBoard->mMayHaveMindControlledZombies |= mStatus.mMindControlled;
 
   int const aParticleX = static_cast<int>(aZombie->mPosX) + 60;
   int aParticleY = static_cast<int>(aZombie->mPosY) + 110;

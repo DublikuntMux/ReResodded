@@ -569,8 +569,8 @@ void Zombie::UpdateAnimSpeed() {
         mZombiePhase == ZombiePhase::PHASE_DOLPHIN_RIDING ||
         mZombiePhase == ZombiePhase::PHASE_SNORKEL_WALKING_IN_POOL) {
       ApplyAnimRate(mOriginalAnimRate);
-    } else if (aBodyReanim->TrackExists("_ground")) {
-      ReanimatorTrack const *aTrack = &aBodyReanim->mDefinition->mTracks[aBodyReanim->FindTrackIndex("_ground")];
+    } else if (aBodyReanim->HasGroundTrack()) {
+      ReanimatorTrack const *aTrack = &aBodyReanim->mDefinition->mTracks[aBodyReanim->mGroundTrackIndex];
       if (aBodyReanim->mFrameStart < 0 || aBodyReanim->mFrameCount <= 0 ||
           aBodyReanim->mFrameStart + aBodyReanim->mFrameCount > aTrack->mTransformCount) {
         return;

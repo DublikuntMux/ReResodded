@@ -377,7 +377,7 @@ void Reanimation::ReanimationInitialize(float theX, float theY, ReanimatorDefini
   TOD_ASSERT(mTrackInstances.empty());
   ReanimationCreateAtlas(theDefinition, mReanimationType);
   SetPosition(theX, theY);
-  mDefinition = theDefinition;
+  SetDefinition(theDefinition);
   mAnimRate = theDefinition->mFPS;
   TOD_ASSERT(mDefinition != nullptr);
   if (theDefinition->mTrackCount != 0) {
@@ -385,6 +385,17 @@ void Reanimation::ReanimationInitialize(float theX, float theY, ReanimatorDefini
     mTrackInstances = std::vector<ReanimatorTrackInstance>(mDefinition->mTrackCount);
   } else {
     mFrameCount = 0;
+  }
+}
+
+void Reanimation::SetDefinition(ReanimatorDefinition *theDefinition) {
+  mDefinition = theDefinition;
+  mGroundTrackIndex = -1;
+  for (int aTrackIndex = 0; theDefinition != nullptr && aTrackIndex < theDefinition->mTrackCount; aTrackIndex++) {
+    if (CompareNoCase(theDefinition->mTracks[aTrackIndex].mName, "_ground") == 0) {
+      mGroundTrackIndex = aTrackIndex;
+      break;
+    }
   }
 }
 
@@ -587,6 +598,55 @@ glm::mat3 Reanimation::MatrixFromTransform(const ReanimatorTransform &theTransfo
           {theTransform.mTransX, theTransform.mTransY, 1.0f}};
 }
 
+namespace {
+
+// Returns theOverlay * (the matrix of theTransform * a translation by (theX, theY)), then moved by theShift. The
+// products are written out because general 3x3 products are slow in debug builds, with the same operations in the
+// same order, so the result is exactly the same.
+glm::mat3 TrackMatrix(const glm::mat3 &theOverlay,
+                      const ReanimatorTransform &theTransform,
+                      float theX,
+                      float theY,
+                      float theShiftX,
+                      float theShiftY) {
+  // The columns of the transform: (a, b) and (c, d)
+  float a = theTransform.mScaleX;
+  float b = 0.0f;
+  float c = 0.0f;
+  float d = theTransform.mScaleY;
+  if (theTransform.mSkewX != 0.0f || theTransform.mSkewY != 0.0f) {
+    const float aSkewX = -DegreesToRadians(theTransform.mSkewX);
+    if (theTransform.mSkewX == theTransform.mSkewY) {
+      const float aCos = std::cos(aSkewX);
+      const float aSin = std::sin(aSkewX);
+      a = aCos * theTransform.mScaleX;
+      b = -aSin * theTransform.mScaleX;
+      c = aSin * theTransform.mScaleY;
+      d = aCos * theTransform.mScaleY;
+    } else {
+      const float aSkewY = -DegreesToRadians(theTransform.mSkewY);
+      a = std::cos(aSkewX) * theTransform.mScaleX;
+      b = -std::sin(aSkewX) * theTransform.mScaleX;
+      c = std::sin(aSkewY) * theTransform.mScaleY;
+      d = std::cos(aSkewY) * theTransform.mScaleY;
+    }
+  }
+  const float tx = a * theX + c * theY + theTransform.mTransX;
+  const float ty = b * theX + d * theY + theTransform.mTransY;
+
+  const float o00 = theOverlay[0][0];
+  const float o01 = theOverlay[0][1];
+  const float o10 = theOverlay[1][0];
+  const float o11 = theOverlay[1][1];
+  const float o20 = theOverlay[2][0];
+  const float o21 = theOverlay[2][1];
+  return {{o00 * a + o10 * b, o01 * a + o11 * b, 0.0f},
+          {o00 * c + o10 * d, o01 * c + o11 * d, 0.0f},
+          {o00 * tx + o10 * ty + o20 + theShiftX, o01 * tx + o11 * ty + o21 + theShiftY, 1.0f}};
+}
+
+} // namespace
+
 void Reanimation::ReanimBltMatrix(Graphics *g,
                                   Image *theImage,
                                   glm::mat3 &theTransform,
@@ -597,7 +657,7 @@ void Reanimation::ReanimBltMatrix(Graphics *g,
   TodBltMatrix(g, theImage, theTransform, theClipRect, theColor, theDrawMode, theSrcRect);
 }
 
-bool Reanimation::DrawTrack(Graphics *g, int theTrackIndex, TodTriangleGroup *theTriangleGroup) {
+bool Reanimation::DrawTrack(Graphics *g, int theTrackIndex) {
   ReanimatorFrameTime aFrameTime;
   GetFrameTime(&aFrameTime);
   Image *aAtlasImage = nullptr;
@@ -611,13 +671,11 @@ bool Reanimation::DrawTrack(Graphics *g, int theTrackIndex, TodTriangleGroup *th
       aAtlasWhiteImage = FilterEffectGetImage(aAtlasImage, FilterEffect::FILTER_EFFECT_WHITE);
     }
   }
-  return DrawTrackWithFrameTime(g, theTrackIndex, theTriangleGroup, &aFrameTime, aAtlasImage,
-                                aAtlasWhiteImage);
+  return DrawTrackWithFrameTime(g, theTrackIndex, &aFrameTime, aAtlasImage, aAtlasWhiteImage);
 }
 
 bool Reanimation::DrawTrackWithFrameTime(Graphics *g,
                                          int theTrackIndex,
-                                         TodTriangleGroup *theTriangleGroup,
                                          ReanimatorFrameTime *theFrameTime,
                                          Image *theAtlasImage,
                                          Image *theAtlasWhiteImage) {
@@ -663,30 +721,32 @@ bool Reanimation::DrawTrackWithFrameTime(Graphics *g,
 
   Image *aImage = aTransform.mImage;
   const ReanimAtlasImage *aAtlasImage = nullptr;
-  if (mDefinition->mReanimAtlas != nullptr && aTrackInstance->mImageOverride == nullptr) {
-    aAtlasImage = mDefinition->mReanimAtlas->GetAtlasImage(aImage);
+  const int aTransformCount = mDefinition->mTracks[theTrackIndex].mTransformCount;
+  if (mDefinition->mReanimAtlas != nullptr && aTrackInstance->mImageOverride == nullptr && aTransformCount > 0) {
+    // The image is the one of the frame before
+    const int aFrame = ClampInt(theFrameTime->mAnimFrameBeforeInt, 0, aTransformCount - 1);
+    aAtlasImage = mDefinition->mReanimAtlas->GetAtlasImage(theTrackIndex, aFrame);
   }
 
   const bool aHasText = aTransform.mFont != nullptr && *aTransform.mText != '\0';
-  glm::mat3 &aMatrix = aDraw.mMatrix;
+  float aCenterX = 0.0f;
+  float aCenterY = 0.0f;
   if (aImage != nullptr) {
-    aMatrix[2] = {aImage->GetCelWidth() * 0.5f, aImage->GetCelHeight() * 0.5f, 1.0f};
+    aCenterX = aImage->GetCelWidth() * 0.5f;
+    aCenterY = aImage->GetCelHeight() * 0.5f;
   } else if (aHasText) {
     const std::string aText = TodStringTranslate(aTransform.mText);
-    aMatrix[2] = {-aTransform.mFont->StringWidth(aText) * 0.5f, static_cast<float>(aTransform.mFont->mAscent), 1.0f};
+    aCenterX = -aTransform.mFont->StringWidth(aText) * 0.5f;
+    aCenterY = static_cast<float>(aTransform.mFont->mAscent);
   } else if (CompareNoCase(mDefinition->mTracks[theTrackIndex].mName, "fullscreen") != 0) {
     return false;
   }
 
-  if (mDefinition->mReanimAtlas != nullptr && aAtlasImage == nullptr) {
-    theTriangleGroup->DrawGroup(g);
-  }
-
-  aMatrix = mOverlayMatrix * (MatrixFromTransform(aTransform) * aMatrix);
-  aMatrix[2] += glm::vec3(aTrackInstance->mShakeX + g->mTransX - 0.5f, aTrackInstance->mShakeY + g->mTransY - 0.5f, 0.0f);
+  aDraw.mMatrix = TrackMatrix(mOverlayMatrix, aTransform, aCenterX, aCenterY,
+                              aTrackInstance->mShakeX + g->mTransX - 0.5f, aTrackInstance->mShakeY + g->mTransY - 0.5f);
 
   if (aAtlasImage != nullptr) {
-    DrawAtlasTrack(g, aDraw, theTriangleGroup, *aAtlasImage, theAtlasImage, theAtlasWhiteImage);
+    DrawAtlasTrack(g, aDraw, *aAtlasImage, theAtlasImage, theAtlasWhiteImage);
   } else if (aImage != nullptr) {
     DrawImageTrack(g, aDraw, aTrackInstance->mImageOverride != nullptr ? aTrackInstance->mImageOverride : aImage, aImageFrame);
   } else if (aHasText) {
@@ -702,17 +762,16 @@ bool Reanimation::DrawTrackWithFrameTime(Graphics *g,
 
 void Reanimation::DrawAtlasTrack(Graphics *g,
                                  TrackDraw &theDraw,
-                                 TodTriangleGroup *theTriangleGroup,
                                  const ReanimAtlasImage &theImage,
                                  Image *theAtlasImage,
                                  Image *theAtlasWhiteImage) {
   Rect const aSrcRect(theImage.mX, theImage.mY, theImage.mWidth, theImage.mHeight);
-  theTriangleGroup->AddTriangle(g, theAtlasImage, theDraw.mMatrix, theDraw.mClipRect, theDraw.mColor, g->mDrawMode, aSrcRect);
+  TodDrawQuad(g, theAtlasImage, theDraw.mMatrix, theDraw.mClipRect, theDraw.mColor, g->mDrawMode, aSrcRect);
   if (theDraw.mAdditiveColor) {
-    theTriangleGroup->AddTriangle(g, theAtlasImage, theDraw.mMatrix, theDraw.mClipRect, *theDraw.mAdditiveColor, Graphics::DRAWMODE_ADDITIVE, aSrcRect);
+    TodDrawQuad(g, theAtlasImage, theDraw.mMatrix, theDraw.mClipRect, *theDraw.mAdditiveColor, Graphics::DRAWMODE_ADDITIVE, aSrcRect);
   }
   if (theDraw.mOverlayColor && theAtlasWhiteImage != nullptr) {
-    theTriangleGroup->AddTriangle(g, theAtlasWhiteImage, theDraw.mMatrix, theDraw.mClipRect, *theDraw.mOverlayColor, Graphics::DRAWMODE_NORMAL, aSrcRect);
+    TodDrawQuad(g, theAtlasWhiteImage, theDraw.mMatrix, theDraw.mClipRect, *theDraw.mOverlayColor, Graphics::DRAWMODE_NORMAL, aSrcRect);
   }
 }
 
@@ -836,19 +895,15 @@ void Reanimation::DrawRenderGroup(Graphics *g, int theRenderGroup) {
     }
   }
 
-  TodTriangleGroup aTriangleGroup;
   for (int aTrackIndex = 0; aTrackIndex < mDefinition->mTrackCount; aTrackIndex++) {
     const ReanimatorTrackInstance *aTrackInstance = &mTrackInstances[aTrackIndex];
     if (aTrackInstance->mRenderGroup == theRenderGroup) {
-      bool const aTrackDrawn = DrawTrackWithFrameTime(
-          g, aTrackIndex, &aTriangleGroup, &aFrameTime, aAtlasImage, aAtlasWhiteImage);
+      bool const aTrackDrawn = DrawTrackWithFrameTime(g, aTrackIndex, &aFrameTime, aAtlasImage, aAtlasWhiteImage);
       if (aTrackInstance->mAttachmentID != AttachmentID::ATTACHMENTID_NULL) {
-        aTriangleGroup.DrawGroup(g);
         AttachmentDraw(aTrackInstance->mAttachmentID, g, !aTrackDrawn);
       }
     }
   }
-  aTriangleGroup.DrawGroup(g);
 }
 
 void Reanimation::Draw(Graphics *g) {
@@ -1115,19 +1170,14 @@ void ReanimatorFreeDefinitions() {
   gReanimationParamArray = {};
 }
 
-float Reanimation::GetTrackVelocity(const char *theTrackName) const {
-  if (mDefinition == nullptr || mDefinition->mTracks == nullptr) {
+float Reanimation::GetGroundVelocity() const {
+  if (mDefinition == nullptr || mDefinition->mTracks == nullptr || mGroundTrackIndex < 0) {
     return 0.0f;
   }
   ReanimatorFrameTime aFrameTime;
   GetFrameTime(&aFrameTime);
-  int const aTrackIndex = FindTrackIndex(theTrackName);
-  TOD_ASSERT(aTrackIndex >= 0 && aTrackIndex < mDefinition->mTrackCount);
-  if (aTrackIndex < 0 || aTrackIndex >= mDefinition->mTrackCount) {
-    return 0.0f;
-  }
 
-  ReanimatorTrack const *aTrack = &mDefinition->mTracks[aTrackIndex];
+  ReanimatorTrack const *aTrack = &mDefinition->mTracks[mGroundTrackIndex];
   if (aTrack->mTransformCount <= 0 || aTrack->mTransforms == nullptr) {
     return 0.0f;
   }
@@ -1318,12 +1368,11 @@ void Reanimation::AttacherSynchWalkSpeed(int theTrackIndex, Reanimation *theAtta
     return;
   }
 
-  int const aGroundTrackIndex = theAttachReanim->FindTrackIndex("_ground");
-  if (aGroundTrackIndex < 0 || aGroundTrackIndex >= theAttachReanim->mDefinition->mTrackCount) {
+  if (!theAttachReanim->HasGroundTrack()) {
     theAttachReanim->mAnimRate = 0.0f;
     return;
   }
-  ReanimatorTrack const *aGroundTrack = &theAttachReanim->mDefinition->mTracks[aGroundTrackIndex];
+  ReanimatorTrack const *aGroundTrack = &theAttachReanim->mDefinition->mTracks[theAttachReanim->mGroundTrackIndex];
   if (aGroundTrack->mTransformCount <= 0 || aGroundTrack->mTransforms == nullptr) {
     theAttachReanim->mAnimRate = 0.0f;
     return;
@@ -1342,7 +1391,7 @@ void Reanimation::AttacherSynchWalkSpeed(int theTrackIndex, Reanimation *theAtta
 
   float const aLoops = aPlaceHolderDistance / aGuyDistance;
   ReanimatorTransform aTransformGuyCurrent;
-  theAttachReanim->GetCurrentTransform(aGroundTrackIndex, &aTransformGuyCurrent);
+  theAttachReanim->GetCurrentTransform(theAttachReanim->mGroundTrackIndex, &aTransformGuyCurrent);
   AttachEffect *aAttachEffect = FindFirstAttachment(mTrackInstances[theTrackIndex].mAttachmentID);
   if (aAttachEffect != nullptr) {
     float const aGuyCurrentDistance =
@@ -1406,7 +1455,7 @@ void Reanimation::UpdateAttacherTrack(int theTrackIndex) {
     }
 
     if (aAttachReanim->mAnimRate == 12.0f && aAttacherInfo.mTrackName == "anim_walk" &&
-        aAttachReanim->TrackExists("_ground")) {
+        aAttachReanim->HasGroundTrack()) {
       AttacherSynchWalkSpeed(theTrackIndex, aAttachReanim);
     } else {
       aAttachReanim->mAnimRate = aAttacherInfo.mAnimRate;

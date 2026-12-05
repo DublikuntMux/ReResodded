@@ -65,6 +65,10 @@ class Board : public Sexy::Widget {
 public:
   LawnApp *mApp;
   ObjectPool<Zombie, ZombieID> mZombies{MAX_ZOMBIES_SIZE, "zombies"};
+  // False only when no zombie is mind controlled, so most zombies can skip looking for zombies to eat.
+  bool mMayHaveMindControlledZombies = true;
+  // False only when no tangle kelp holds a zombie, so zombies can skip looking for one holding them.
+  bool mMayHaveTangleKelpTargets = true;
   ObjectPool<Plant, PlantID> mPlants{MAX_PLANTS_SIZE, "plants"};
   ObjectPool<Projectile> mProjectiles{MAX_PROJECTILE_SIZE, "projectiles"};
   ObjectPool<Coin, CoinID> mCoins{MAX_COIN_SIZE, "coins"};

@@ -1463,7 +1463,7 @@ void ZenGarden::StinkyMove(GridItem *theStinky, Reanimation *theStinkyReanim, bo
   float const aDeltaX = theStinky->mPosX - theStinky->mGoalX;
   float const aDeltaY = theStinky->mPosY - theStinky->mGoalY;
   float aSpeedY = 0.5f;
-  float aSpeedX = theStinkyReanim->GetTrackVelocity("_ground") * 15.0f;
+  float aSpeedX = theStinkyReanim->GetGroundVelocity() * 15.0f;
   if (theStinkyHighOnChocolate) {
     aSpeedY = 1.0f;
     aSpeedX = std::max(aSpeedX, 0.5f);

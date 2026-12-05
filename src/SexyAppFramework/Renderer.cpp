@@ -10,7 +10,6 @@
 #include <iterator>
 #include <memory>
 #include <mutex>
-#include <optional>
 #include <print>
 #include <span>
 #include <string>
@@ -95,13 +94,9 @@ void main() {{
                      GLDrawBatch::MAX_TEXTURES, VERTEX_TEXTURE_MASK, aCases, VERTEX_ADDITIVE);
 }
 
-constexpr float INV_255 = 1.0f / 255.0f;
-
-glm::vec4 ColorToVec4(const Color &theColor) {
-  return {theColor.mRed * INV_255,
-          theColor.mGreen * INV_255,
-          theColor.mBlue * INV_255,
-          theColor.mAlpha * INV_255};
+// Multiplies two color components given as 0 to 255.
+constexpr uint32_t MultiplyComponent(uint32_t theA, uint32_t theB) {
+  return (theA * theB + 127u) / 255u;
 }
 
 // OpenGL interprets the pointer argument as a byte offset into the bound vertex buffer.
@@ -215,7 +210,7 @@ void Renderer::Cleanup() {
     mImageSet.clear();
 
     mDrawBatches.clear();
-    mBatchVertices.clear();
+    mBatchVertices.Clear();
 
     if (mFBOTexture != 0) {
       glDeleteTextures(1, &mFBOTexture);
@@ -343,7 +338,7 @@ bool Renderer::InitBuffers() {
 
   // color
   glEnableVertexAttribArray(2);
-  glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex), VertexOffset(offsetof(Vertex, mColor)));
+  glVertexAttribPointer(2, 4, GL_UNSIGNED_BYTE, GL_TRUE, sizeof(Vertex), VertexOffset(offsetof(Vertex, mColor)));
 
   // texture
   glEnableVertexAttribArray(3);
@@ -352,7 +347,7 @@ bool Renderer::InitBuffers() {
   glBindBuffer(GL_ARRAY_BUFFER, 0);
   glBindVertexArray(0);
 
-  mBatchVertices.reserve(4096);
+  mBatchVertices.Reserve(MAX_VERTICES);
   mDrawBatches.reserve(256);
 
   CreateFBO();
@@ -373,13 +368,13 @@ bool Renderer::InitBuffers() {
 
 // Orphans or grows the vertex buffer and uploads the vertices of the whole frame in a single transfer.
 void Renderer::UploadVertices() {
-  const size_t aTotalVertices = mBatchVertices.size();
+  const size_t aTotalVertices = mBatchVertices.Size();
   if (aTotalVertices > mVBOCapacity) {
     mVBOCapacity = std::max(aTotalVertices, mVBOCapacity * 2);
   }
 
   glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(mVBOCapacity * sizeof(Vertex)), nullptr, GL_STREAM_DRAW);
-  glBufferSubData(GL_ARRAY_BUFFER, 0, static_cast<GLsizeiptr>(aTotalVertices * sizeof(Vertex)), mBatchVertices.data());
+  glBufferSubData(GL_ARRAY_BUFFER, 0, static_cast<GLsizeiptr>(aTotalVertices * sizeof(Vertex)), mBatchVertices.Data());
 }
 
 void Renderer::ApplyBatchShader(DrawState &theState, const GLDrawBatch &theBatch) const {
@@ -546,7 +541,7 @@ bool Renderer::Redraw(Rect * /*theClipRect*/) {
                     mPresentationRect.mY + mPresentationRect.mHeight, GL_COLOR_BUFFER_BIT, GL_LINEAR);
 
   mDrawBatches.clear();
-  mBatchVertices.clear();
+  mBatchVertices.Clear();
   Present();
 
   return !gRenderingPreDrawError;
@@ -700,27 +695,28 @@ BlendMode Renderer::ChooseBlendMode(int theBlendMode) {
 
 // Batching & Rendering
 
-std::optional<size_t> GLDrawBatch::FindTexture(const Texture &theTexture) {
-  const auto anEnd = mTextures.begin() + static_cast<ptrdiff_t>(mNumTextures);
-  const auto anItr = std::find(mTextures.begin(), anEnd, theTexture);
-  if (anItr != anEnd) {
-    return anItr - mTextures.begin();
+int GLDrawBatch::FindTexture(const Texture &theTexture) {
+  for (size_t i = 0; i < mNumTextures; i++) {
+    if (mTextures[i].mID == theTexture.mID && mTextures[i].mSampler == theTexture.mSampler) {
+      return static_cast<int>(i);
+    }
   }
 
   const size_t aMaxTextures = mState.mShader ? 1 : MAX_TEXTURES;
   if (mNumTextures == aMaxTextures) {
-    return std::nullopt;
+    return -1;
   }
   mTextures[mNumTextures] = theTexture;
-  return mNumTextures++;
+  return static_cast<int>(mNumTextures++);
 }
 
-std::span<Vertex> Renderer::AddVertices(GLenum thePrimitiveType,
-                                        GLuint theTextureID,
-                                        int theDrawMode,
-                                        bool theHasClipRect,
-                                        const Rect &theClipRect,
-                                        uint32_t theVertexCount) {
+// Kept simple, since it runs for everything that is drawn, also in unoptimized builds.
+Vertex *Renderer::AddVertices(GLenum thePrimitiveType,
+                              GLuint theTextureID,
+                              int theDrawMode,
+                              bool theHasClipRect,
+                              const Rect &theClipRect,
+                              uint32_t theVertexCount) {
   GLDrawBatch::State aState;
   aState.mPrimitiveType = thePrimitiveType;
   aState.mBlendMode = ChooseBlendMode(theDrawMode);
@@ -739,37 +735,31 @@ std::span<Vertex> Renderer::AddVertices(GLenum thePrimitiveType,
       theTextureID,
       mCurrentUVWrapMode == TextureUVWrapMode::UV_WRAP ? mSamplerWrap : mSamplerClamp,
   };
-  const auto aFindTexture = [&] -> std::optional<size_t> {
-    if (mDrawBatches.empty() || !mDrawBatches.back().HasState(aState)) {
-      return std::nullopt;
-    }
-    // Other shaders are told if there is a texture
-    const GLDrawBatch &aBatch = mDrawBatches.back();
-    if (mCurrentShader != nullptr && aBatch.mVertexCount > 0 && (aBatch.mNumTextures > 0) != (theTextureID != 0)) {
-      return std::nullopt;
-    }
-    return theTextureID != 0 ? mDrawBatches.back().FindTexture(aTexture) : VERTEX_UNTEXTURED;
-  };
-  const auto aFirstVertex = static_cast<uint32_t>(mBatchVertices.size());
-  if (const std::optional<size_t> aTextureIndex = aFindTexture()) {
-    aVertexTexture |= static_cast<GLuint>(*aTextureIndex);
-  } else {
-    GLDrawBatch &aBatch = mDrawBatches.emplace_back();
-    aBatch.mState = aState;
-    aBatch.mFirstVertex = aFirstVertex;
+  GLDrawBatch *aBatch = mDrawBatches.empty() ? nullptr : &mDrawBatches.back();
+  int aTextureIndex = -1;
+  // Other shaders are told if there is a texture
+  if (aBatch != nullptr && aBatch->HasState(aState) &&
+      (mCurrentShader == nullptr || aBatch->mVertexCount == 0 || (aBatch->mNumTextures > 0) == (theTextureID != 0))) {
+    aTextureIndex = theTextureID != 0 ? aBatch->FindTexture(aTexture) : static_cast<int>(VERTEX_UNTEXTURED);
+  }
+  if (aTextureIndex < 0) {
+    aBatch = &mDrawBatches.emplace_back();
+    aBatch->mState = aState;
+    aBatch->mFirstVertex = static_cast<uint32_t>(mBatchVertices.Size());
     if (theTextureID != 0) {
-      aBatch.mTextures[0] = aTexture;
-      aBatch.mNumTextures = 1;
+      aBatch->mTextures[0] = aTexture;
+      aBatch->mNumTextures = 1;
+      aTextureIndex = 0;
     } else {
-      aVertexTexture |= VERTEX_UNTEXTURED;
+      aTextureIndex = static_cast<int>(VERTEX_UNTEXTURED);
     }
   }
-  mDrawBatches.back().mVertexCount += theVertexCount;
+  aBatch->mVertexCount += theVertexCount;
+  aVertexTexture |= static_cast<GLuint>(aTextureIndex);
 
-  mBatchVertices.resize(aFirstVertex + theVertexCount);
-  const std::span<Vertex> aVertices = std::span(mBatchVertices).subspan(aFirstVertex);
-  for (Vertex &aVertex : aVertices) {
-    aVertex.mTexture = aVertexTexture;
+  Vertex *aVertices = mBatchVertices.Append(theVertexCount).data();
+  for (uint32_t i = 0; i < theVertexCount; i++) {
+    aVertices[i].mTexture = aVertexTexture;
   }
   return aVertices;
 }
@@ -783,23 +773,26 @@ void Renderer::EmitQuad(GLuint theTextureID,
                         float v0,
                         float u1,
                         float v1,
-                        const Color &theColor,
+                        uint32_t theColor,
                         int theDrawMode,
                         bool theHasClipRect,
                         const Rect &theClipRect) {
-  const glm::vec4 aColor = ColorToVec4(theColor);
-  const std::span<Vertex> v = AddVertices(GL_TRIANGLES, theTextureID, theDrawMode, theHasClipRect, theClipRect, 6);
-  const auto aSet = [&](size_t theIndex, const glm::vec2 &thePos, float theU, float theV) {
-    v[theIndex].mPos = thePos;
-    v[theIndex].mTexCoord = {theU, theV};
-    v[theIndex].mColor = aColor;
-  };
-  aSet(0, p0, u0, v0);
-  aSet(1, p1, u1, v0);
-  aSet(2, p2, u1, v1);
-  aSet(3, p2, u1, v1);
-  aSet(4, p3, u0, v1);
-  aSet(5, p0, u0, v0);
+  Vertex *v = AddVertices(GL_TRIANGLES, theTextureID, theDrawMode, theHasClipRect, theClipRect, 6);
+  v[0].mPos = p0;
+  v[0].mTexCoord = {u0, v0};
+  v[1].mPos = p1;
+  v[1].mTexCoord = {u1, v0};
+  v[2].mPos = p2;
+  v[2].mTexCoord = {u1, v1};
+  v[3].mPos = p2;
+  v[3].mTexCoord = {u1, v1};
+  v[4].mPos = p3;
+  v[4].mTexCoord = {u0, v1};
+  v[5].mPos = p0;
+  v[5].mTexCoord = {u0, v0};
+  for (int i = 0; i < 6; i++) {
+    v[i].mColor = theColor;
+  }
 }
 
 void Renderer::Blt(Image *theImage,
@@ -826,7 +819,7 @@ void Renderer::Blt(Image *theImage,
            {theX + theSrcRect.mWidth, theY + theSrcRect.mHeight},
            {theX, theY + theSrcRect.mHeight},
            u0, v0, u1, v1,
-           theColor, theDrawMode,
+           PackColor(theColor), theDrawMode,
            false, aNoClip);
 }
 
@@ -855,7 +848,7 @@ void Renderer::BltClipF(Image *theImage,
            {theX + theSrcRect.mWidth, theY + theSrcRect.mHeight},
            {theX, theY + theSrcRect.mHeight},
            u0, v0, u1, v1,
-           theColor, theDrawMode,
+           PackColor(theColor), theDrawMode,
            aHasClip, theClipRect);
 }
 
@@ -883,7 +876,7 @@ void Renderer::BltMirror(Image *theImage,
            {theX + theSrcRect.mWidth, theY + theSrcRect.mHeight},
            {theX, theY + theSrcRect.mHeight},
            u0, v0, u1, v1,
-           theColor, theDrawMode,
+           PackColor(theColor), theDrawMode,
            false, aNoClip);
 }
 
@@ -916,7 +909,7 @@ void Renderer::StretchBlt(Image *theImage,
            {static_cast<float>(theDestRect.mX + theDestRect.mWidth), static_cast<float>(theDestRect.mY + theDestRect.mHeight)},
            {static_cast<float>(theDestRect.mX), static_cast<float>(theDestRect.mY + theDestRect.mHeight)},
            u0, v0, u1, v1,
-           theColor, theDrawMode,
+           PackColor(theColor), theDrawMode,
            aHasClip, theClipRect);
 }
 
@@ -955,7 +948,7 @@ void Renderer::BltRotated(Image *theImage,
   EmitQuad(theImage->mGPUData->mTexID,
            p0, p1, p2, p3,
            u0, v0, u1, v1,
-           theColor, theDrawMode,
+           PackColor(theColor), theDrawMode,
            aHasClip, theClipRect);
 }
 
@@ -996,15 +989,39 @@ void Renderer::BltTransformed(Image *theImage,
   EmitQuad(theImage->mGPUData->mTexID,
            p0, p1, p2, p3,
            u0, v0, u1, v1,
-           theColor, theDrawMode,
+           PackColor(theColor), theDrawMode,
            aHasClip, theClipRect);
+}
+
+void Renderer::BltQuad(Image *theImage,
+                       std::span<const glm::vec2, 4> theCorners,
+                       const Rect &theSrcRect,
+                       const Color &theColor,
+                       int theDrawMode) {
+  if (!CreateImageTexture(theImage)) {
+    return;
+  }
+
+  const float aInvW = 1.0f / static_cast<float>(theImage->mWidth);
+  const float aInvH = 1.0f / static_cast<float>(theImage->mHeight);
+  const float u0 = aInvW * static_cast<float>(theSrcRect.mX);
+  const float v0 = aInvH * static_cast<float>(theSrcRect.mY);
+  const float u1 = aInvW * static_cast<float>(theSrcRect.mX + theSrcRect.mWidth);
+  const float v1 = aInvH * static_cast<float>(theSrcRect.mY + theSrcRect.mHeight);
+
+  const Rect aNoClip;
+  EmitQuad(theImage->mGPUData->mTexID,
+           theCorners[0], theCorners[1], theCorners[2], theCorners[3],
+           u0, v0, u1, v1,
+           PackColor(theColor), theDrawMode,
+           false, aNoClip);
 }
 
 void Renderer::DrawLine(
     double theStartX, double theStartY, double theEndX, double theEndY, const Color &theColor, int theDrawMode) {
-  const glm::vec4 aColor = ColorToVec4(theColor);
+  const uint32_t aColor = PackColor(theColor);
   const Rect aNoClip;
-  const std::span<Vertex> v = AddVertices(GL_LINES, 0, theDrawMode, false, aNoClip, 2);
+  Vertex *v = AddVertices(GL_LINES, 0, theDrawMode, false, aNoClip, 2);
   v[0].mPos = {static_cast<float>(theStartX), static_cast<float>(theStartY)};
   v[1].mPos = {static_cast<float>(theEndX), static_cast<float>(theEndY)};
   v[0].mColor = v[1].mColor = aColor;
@@ -1018,7 +1035,7 @@ void Renderer::FillRect(const Rect &theRect, const Color &theColor, int theDrawM
            {static_cast<float>(theRect.mX + theRect.mWidth), static_cast<float>(theRect.mY + theRect.mHeight)},
            {static_cast<float>(theRect.mX), static_cast<float>(theRect.mY + theRect.mHeight)},
            0.0f, 0.0f, 0.0f, 0.0f,
-           theColor, theDrawMode,
+           PackColor(theColor), theDrawMode,
            false, aNoClip);
 }
 
@@ -1036,29 +1053,27 @@ void Renderer::DrawTrianglesTex(std::span<const TriVertexTriangle> theTriangles,
     return;
   }
 
-  const glm::vec4 aColor = ColorToVec4(theColor);
   const Rect aNoClip;
   Vertex *out = AddVertices(GL_TRIANGLES,
                             theTexture->mGPUData->mTexID,
                             theDrawMode,
                             false,
                             aNoClip,
-                            static_cast<uint32_t>(theTriangles.size() * 3))
-                    .data();
+                            static_cast<uint32_t>(theTriangles.size() * 3));
 
   for (const auto &aTriangle : theTriangles) {
     for (int v = 0; v < 3; ++v) {
       const TriVertex &tv = aTriangle[v];
-      glm::vec4 aVertColor = aColor;
+      Color aVertColor = theColor;
       if (tv.mColor != 0) {
-        aVertColor.r *= ((tv.mColor >> 16u) & 0xFFu) * INV_255;
-        aVertColor.g *= ((tv.mColor >> 8u) & 0xFFu) * INV_255;
-        aVertColor.b *= (tv.mColor & 0xFFu) * INV_255;
-        aVertColor.a *= ((tv.mColor >> 24u) & 0xFFu) * INV_255;
+        aVertColor.mRed = static_cast<int>(MultiplyComponent(aVertColor.mRed, (tv.mColor >> 16u) & 0xFFu));
+        aVertColor.mGreen = static_cast<int>(MultiplyComponent(aVertColor.mGreen, (tv.mColor >> 8u) & 0xFFu));
+        aVertColor.mBlue = static_cast<int>(MultiplyComponent(aVertColor.mBlue, tv.mColor & 0xFFu));
+        aVertColor.mAlpha = static_cast<int>(MultiplyComponent(aVertColor.mAlpha, (tv.mColor >> 24u) & 0xFFu));
       }
       out->mPos = {tv.x + tx, tv.y + ty};
       out->mTexCoord = {tv.u, tv.v};
-      out->mColor = aVertColor;
+      out->mColor = PackColor(aVertColor);
       out++;
     }
   }
@@ -1086,6 +1101,6 @@ void Renderer::BltRawTexture(TextureHandle theTexture,
            {static_cast<float>(theDestRect.mX + theDestRect.mWidth), static_cast<float>(theDestRect.mY + theDestRect.mHeight)},
            {static_cast<float>(theDestRect.mX), static_cast<float>(theDestRect.mY + theDestRect.mHeight)},
            u0, v0, u1, v1,
-           theColor, theDrawMode,
+           PackColor(theColor), theDrawMode,
            aHasClip, theClipRect);
 }
