@@ -57,6 +57,7 @@ SeedChooserScreen::SeedChooserScreen(LawnApp *theApp) : mApp(theApp), mBoard(the
   mViewLawnButton = MakeSmallButton(SEED_CHOOSER_SCREEN_VIEW_LAWN, "[VIEW_LAWN]", 22, 561);
   mAlmanacButton = MakeSmallButton(SEED_CHOOSER_SCREEN_ALMANAC, "[ALMANAC_BUTTON]", 560, 572);
   mStoreButton = MakeSmallButton(SEED_CHOOSER_SCREEN_STORE, "[SHOP_BUTTON]", 680, 572);
+  mLastPickButton = MakeSmallButton(SEED_CHOOSER_SCREEN_LAST_PICK, "[LAST_PICK_BUTTON]", 327, 553);
   CreateImitaterButton();
 
   if (!mBoard->mCutScene->IsSurvivalRepick()) {
@@ -67,6 +68,9 @@ SeedChooserScreen::SeedChooserScreen(LawnApp *theApp) : mApp(theApp), mBoard(the
   }
   if (!mApp->CanShowStore()) {
     mStoreButton->Hide();
+  }
+  if (mApp->mPlayerInfo->mLastChosenSeeds.empty()) {
+    mLastPickButton->Hide();
   }
 
   InitChosenSeeds();
@@ -106,15 +110,7 @@ void SeedChooserScreen::CreateMenuButton() {
 }
 
 void SeedChooserScreen::CreateRandomButton() {
-  mRandomButton = std::make_unique<GameButton>(SEED_CHOOSER_SCREEN_RANDOM);
-  mRandomButton->SetLabel("[DEBUG_PLAY_BUTTON]");
-  mRandomButton->mButtonImage = Sexy::IMAGE_BLANK;
-  mRandomButton->mOverImage = Sexy::IMAGE_BLANK;
-  mRandomButton->mDownImage = Sexy::IMAGE_BLANK;
-  mRandomButton->SetFont(Sexy::FONT_BRIANNETOD12);
-  mRandomButton->mColors[0] = Color(255, 240, 0);
-  mRandomButton->mColors[1] = Color(200, 200, 255);
-  mRandomButton->Resize(332, 546, 100, 30);
+  mRandomButton = MakeSmallButton(SEED_CHOOSER_SCREEN_RANDOM, "[DEBUG_PLAY_BUTTON]", 680, 543);
   if (!mApp->mTodCheatKeys) {
     mRandomButton->Hide();
   }
@@ -147,7 +143,7 @@ std::unique_ptr<GameButton> SeedChooserScreen::MakeSmallButton(int theId, const 
   aButton->mColors[1] = aBtnColor;
   aButton->Resize(theX, theY, aImageWidth, aImageHeight);
   aButton->mParentWidget = this;
-  aButton->mTextOffsetY = 1;
+  aButton->mTextOffsetY = -1;
   return aButton;
 }
 
@@ -390,6 +386,7 @@ void SeedChooserScreen::Draw(Graphics *g) {
 
   mStartButton->Draw(g);
   mRandomButton->Draw(g);
+  mLastPickButton->Draw(g);
   mViewLawnButton->Draw(g);
   mAlmanacButton->Draw(g);
   mStoreButton->Draw(g);
@@ -467,7 +464,7 @@ void SeedChooserScreen::UpdateCursor() {
 
   if (mMouseVisible && mChooseState != SeedChooserState::CHOOSE_VIEW_LAWN &&
       ((aMouseSeedType != SeedType() && !SeedNotAllowedToPick(aMouseSeedType)) || mRandomButton->IsMouseOver() ||
-       mViewLawnButton->IsMouseOver() || mAlmanacButton->IsMouseOver() || mImitaterButton->IsMouseOver() ||
+       mViewLawnButton->IsMouseOver() || mLastPickButton->IsMouseOver() || mAlmanacButton->IsMouseOver() || mImitaterButton->IsMouseOver() ||
        mStoreButton->IsMouseOver() || mMenuButton->IsMouseOver() || mStartButton->IsMouseOver())) {
     mApp->SetCursor(CURSOR_HAND);
   } else {
@@ -504,6 +501,7 @@ void SeedChooserScreen::Update() {
   ShowToolTip();
   mStartButton->Update();
   mRandomButton->Update();
+  mLastPickButton->Update();
   mViewLawnButton->Update();
   mAlmanacButton->Update();
   mImitaterButton->Update();
@@ -635,6 +633,36 @@ void SeedChooserScreen::PickRandomSeeds() {
   CloseSeedChooser();
 }
 
+// Fills the free bank slots with the seeds picked when the chooser was last closed, in their original order
+void SeedChooserScreen::PickLastSeeds() {
+  const PlayerInfo &aPlayer = *mApp->mPlayerInfo;
+  for (SeedType const aSeedType : aPlayer.mLastChosenSeeds) {
+    if (mSeedsInBank >= mBoard->mSeedBank->mNumPackets) {
+      break;
+    }
+    if (!IsChooserSeed(aSeedType) || !mApp->SeedTypeAvailable(aSeedType) || SeedNotAllowedToPick(aSeedType)) {
+      continue;
+    }
+
+    ChosenSeed &aChosenSeed = mChosenSeeds[aSeedType];
+    if (aSeedType == SeedType::Of<Plants::Imitater>()) {
+      SeedType const anImitaterType = aPlayer.mLastImitaterType;
+      if (aChosenSeed.mSeedState != ChosenSeedState::SEED_PACKET_HIDDEN || !Plant::IsValidImitaterType(anImitaterType) ||
+          !mApp->SeedTypeAvailable(anImitaterType) || SeedNotAllowedToPick(anImitaterType)) {
+        continue;
+      }
+      aChosenSeed.mSeedState = ChosenSeedState::SEED_IN_CHOOSER;
+      aChosenSeed.mImitaterType = anImitaterType;
+      aChosenSeed.mX = mImitaterButton->mX;
+      aChosenSeed.mY = mImitaterButton->mY;
+      ClickedSeedInChooser(aChosenSeed);
+      UpdateImitaterButton();
+    } else if (aChosenSeed.mSeedState == ChosenSeedState::SEED_IN_CHOOSER) {
+      ClickedSeedInChooser(aChosenSeed);
+    }
+  }
+}
+
 void SeedChooserScreen::ButtonDepress(int theId) {
   if (mSeedsInFlight > 0 || mChooseState == SeedChooserState::CHOOSE_VIEW_LAWN || !mMouseVisible) {
     return;
@@ -662,6 +690,8 @@ void SeedChooserScreen::ButtonDepress(int theId) {
     mMenuButton->mIsDown = false;
     UpdateCursor();
     mApp->DoNewOptions(false);
+  } else if (theId == SeedChooserScreen::SEED_CHOOSER_SCREEN_LAST_PICK) {
+    PickLastSeeds();
   } else if (mApp->GetSeedsAvailable() >= mBoard->mSeedBank->mNumPackets) {
     if (theId == SeedChooserScreen::SEED_CHOOSER_SCREEN_START) {
       OnStartButton();
@@ -872,6 +902,8 @@ void SeedChooserScreen::MouseDown(int x, int y, int theClickCount) {
   } else if (mViewLawnButton->IsMouseOver()) {
     mApp->PlaySample(Sexy::SOUND_TAP);
     ButtonDepress(SeedChooserScreen::SEED_CHOOSER_SCREEN_VIEW_LAWN);
+  } else if (mLastPickButton->IsMouseOver()) {
+    ButtonDepress(SeedChooserScreen::SEED_CHOOSER_SCREEN_LAST_PICK);
   } else if (mMenuButton->IsMouseOver()) {
     mApp->PlaySample(Sexy::SOUND_GRAVEBUTTON);
   } else if (mStartButton->IsMouseOver() || mAlmanacButton->IsMouseOver() || mStoreButton->IsMouseOver()) {
@@ -942,7 +974,26 @@ void SeedChooserScreen::CloseSeedChooser() {
       aSeedPacket.mActive = false;
     }
   }
+  SaveLastPickedSeeds();
   mBoard->mCutScene->EndSeedChooser();
+}
+
+void SeedChooserScreen::SaveLastPickedSeeds() {
+  PlayerInfo &aPlayer = *mApp->mPlayerInfo;
+  aPlayer.mLastChosenSeeds.clear();
+  aPlayer.mLastImitaterType = SeedType();
+  const int aNumPackets = ClampInt(mBoard->mSeedBank->mNumPackets, 0, SEEDBANK_MAX);
+  for (int anIndex = 0; anIndex < aNumPackets; anIndex++) {
+    SeedType const aSeedType = FindSeedInBank(anIndex);
+    if (!IsChooserSeed(aSeedType) || mChosenSeeds[aSeedType].mCrazyDavePicked) {
+      continue;
+    }
+    aPlayer.mLastChosenSeeds.push_back(aSeedType);
+    if (aSeedType == SeedType::Of<Plants::Imitater>()) {
+      aPlayer.mLastImitaterType = mChosenSeeds[aSeedType].mImitaterType;
+    }
+  }
+  aPlayer.SaveDetails();
 }
 
 void SeedChooserScreen::KeyDown(KeyCode theKey) {

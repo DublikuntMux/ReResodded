@@ -19,6 +19,7 @@
 #include <system_error>
 #include <type_traits>
 #include <utility>
+#include <vector>
 
 #include <rapidjson/allocators.h>
 #include <rapidjson/document.h>
@@ -30,6 +31,7 @@
 #include <rapidjson/writer.h>
 
 #include "Common/ConstEnums.hpp"
+#include "Common/GameConstants.hpp"
 #include "Common/LawnCommon.hpp"
 #include "Gameplay/ZenGarden.hpp"
 #include "Objects/PlantType.hpp"
@@ -414,6 +416,17 @@ void WriteProfile(rapidjson::Document &j, const PlayerInfo &thePlayer) {
     }
     WriteMember(j, anAllocator, "zombatars", std::move(aZombatars));
   }
+
+  if (!thePlayer.mLastChosenSeeds.empty()) {
+    rapidjson::Value aSeeds(rapidjson::kArrayType);
+    for (SeedType const aSeedType : thePlayer.mLastChosenSeeds) {
+      aSeeds.PushBack(CopyString(aSeedType.GetName(), anAllocator), anAllocator);
+    }
+    WriteMember(j, anAllocator, "last_seeds", std::move(aSeeds));
+    if (thePlayer.mLastImitaterType != SeedType()) {
+      WriteMember(j, anAllocator, "last_imitater", CopyString(thePlayer.mLastImitaterType.GetName(), anAllocator));
+    }
+  }
 }
 
 void ReadProfile(const rapidjson::Value &j, PlayerInfo &thePlayer) {
@@ -488,6 +501,17 @@ void ReadProfile(const rapidjson::Value &j, PlayerInfo &thePlayer) {
       ReadZombatar((*aZombatars)[static_cast<rapidjson::SizeType>(i)], thePlayer.mZombatars[i]);
     }
   }
+
+  if (const auto *aSeeds = FindMember(j, "last_seeds"); aSeeds && aSeeds->IsArray()) {
+    for (auto const &aSeedNode : aSeeds->GetArray()) {
+      if (aSeedNode.IsString()) {
+        thePlayer.mLastChosenSeeds.push_back(SeedType::FromName(ReadString(aSeedNode)));
+      }
+    }
+  }
+  if (const auto *anImitater = FindMember(j, "last_imitater"); anImitater && anImitater->IsString()) {
+    thePlayer.mLastImitaterType = SeedType::FromName(ReadString(*anImitater));
+  }
 }
 
 void SanitizePlayerInfo(PlayerInfo &thePlayer) {
@@ -517,6 +541,14 @@ void SanitizePlayerInfo(PlayerInfo &thePlayer) {
   thePlayer.mZombatarIndex = ClampInt(thePlayer.mZombatarIndex, -1, thePlayer.mNumZombatars - 1);
   for (int i = 0; i < thePlayer.mNumPottedPlants; ++i) {
     SanitizePottedPlant(thePlayer.mPottedPlant[static_cast<std::size_t>(i)]);
+  }
+
+  std::erase_if(thePlayer.mLastChosenSeeds, [](SeedType theSeedType) { return !IsChooserSeed(theSeedType); });
+  if (thePlayer.mLastChosenSeeds.size() > static_cast<std::size_t>(SEEDBANK_MAX)) {
+    thePlayer.mLastChosenSeeds.resize(SEEDBANK_MAX);
+  }
+  if (!IsChooserSeed(thePlayer.mLastImitaterType)) {
+    thePlayer.mLastImitaterType = SeedType();
   }
 }
 } // namespace
@@ -622,6 +654,8 @@ void PlayerInfo::Reset() {
   mNumPottedPlants = 0;
   mNumZombatars = 0;
   mZombatarIndex = -1;
+  mLastChosenSeeds.clear();
+  mLastImitaterType = SeedType();
 }
 
 void PlayerInfo::AddCoins(int theAmount) {

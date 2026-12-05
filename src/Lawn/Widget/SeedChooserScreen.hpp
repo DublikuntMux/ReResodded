@@ -50,6 +50,7 @@ private:
   static constexpr int SEED_CHOOSER_SCREEN_MENU = 104;
   static constexpr int SEED_CHOOSER_SCREEN_STORE = 105;
   static constexpr int SEED_CHOOSER_SCREEN_IMITATER = 106;
+  static constexpr int SEED_CHOOSER_SCREEN_LAST_PICK = 107;
 
 public:
   std::unique_ptr<GameButton> mStartButton;
@@ -59,6 +60,7 @@ public:
   std::unique_ptr<GameButton> mAlmanacButton;
   std::unique_ptr<GameButton> mMenuButton;
   std::unique_ptr<GameButton> mImitaterButton;
+  std::unique_ptr<GameButton> mLastPickButton;
   TypeArray<Plant, ChosenSeed> mChosenSeeds{};
   LawnApp *mApp;
   Board *mBoard;
@@ -94,6 +96,7 @@ public:
   bool CheckSeedUpgrade(SeedType theSeedTypeTo, SeedType theSeedTypeFrom) const;
   void OnStartButton();
   void PickRandomSeeds();
+  void PickLastSeeds();
   virtual void ButtonDepress(int theId);
   SeedType SeedHitTest(int x, int y);
   SeedType FindSeedInBank(int theIndexInBank);
@@ -121,4 +124,5 @@ private:
   void InitChosenSeeds();
   void RestoreSurvivalSeeds();
   void PlaceStarfruitInBank();
+  void SaveLastPickedSeeds();
 };

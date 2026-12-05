@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <ctime>
 #include <string>
+#include <vector>
 
 #include "Common/ConstEnums.hpp"
 #include "Objects/PlantType.hpp"
@@ -111,6 +112,8 @@ public:
   Sexy::EnumArray<bool, AchievementID::NUM_ACHIEVEMENT_TYPES> mEarnedAchievements{};
   Sexy::EnumArray<bool, AchievementID::NUM_ACHIEVEMENT_TYPES> mShownAchievements{};
   std::array<Zombatar, MAX_NUM_ZOMBATARS> mZombatars{};
+  std::vector<SeedType> mLastChosenSeeds;
+  SeedType mLastImitaterType;
 
   PlayerInfo();
 
