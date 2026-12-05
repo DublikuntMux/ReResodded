@@ -1,6 +1,7 @@
 #include "UnicodeText.hpp"
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <list>
@@ -9,12 +10,22 @@
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <utility>
 
 #include <SDL3/SDL_stdinc.h>
 
 #include "Image.hpp"
+#include "Rect.hpp"
 #include <cairo.h>
 #include <fontconfig/fontconfig.h>
+#include <glib-object.h>
+#include <glib.h>
+#include <glibconfig.h>
+#include <pango/pango-attributes.h>
+#include <pango/pango-font.h>
+#include <pango/pango-fontmap.h>
+#include <pango/pango-layout.h>
+#include <pango/pango-types.h>
 #include <pango/pangocairo.h>
 #include <pango/pangofc-fontmap.h>
 

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <string>
 
 #include "Common/ConstEnums.hpp"
 #include "Common/LawnCommon.hpp"

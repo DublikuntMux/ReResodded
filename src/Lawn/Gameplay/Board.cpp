@@ -7,6 +7,7 @@
 #include <format>
 #include <memory>
 #include <span>
+#include <string>
 #include <vector>
 
 #include "Common/ConstEnums.hpp"

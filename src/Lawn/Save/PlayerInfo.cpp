@@ -20,8 +20,14 @@
 #include <type_traits>
 #include <utility>
 
+#include <rapidjson/allocators.h>
+#include <rapidjson/document.h>
+#include <rapidjson/encodings.h>
 #include <rapidjson/prettywriter.h>
+#include <rapidjson/rapidjson.h>
+#include <rapidjson/reader.h>
 #include <rapidjson/stringbuffer.h>
+#include <rapidjson/writer.h>
 
 #include "Common/ConstEnums.hpp"
 #include "Common/LawnCommon.hpp"

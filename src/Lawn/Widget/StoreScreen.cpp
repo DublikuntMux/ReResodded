@@ -5,6 +5,7 @@
 #include <ctime>
 #include <memory>
 #include <span>
+#include <string>
 
 #include "Common/ConstEnums.hpp"
 #include "Common/GameConstants.hpp"
@@ -19,6 +20,7 @@
 #include "Objects/PlantType.hpp"
 #include "Objects/SeedPacket.hpp"
 #include "Save/PlayerInfo.hpp"
+#include "SexyAppFramework/Color.hpp"
 #include "SexyAppFramework/Common.hpp"
 #include "SexyAppFramework/Dialog.hpp"
 #include "SexyAppFramework/EnumUtils.hpp"

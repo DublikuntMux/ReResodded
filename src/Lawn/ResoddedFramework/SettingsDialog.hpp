@@ -4,6 +4,7 @@
 
 #include "SexyAppFramework/CheckboxListener.hpp"
 #include "SexyAppFramework/Graphics.hpp"
+#include "SexyAppFramework/KeyCodes.hpp"
 #include "SexyAppFramework/SexyAppBase.hpp"
 #include "Widget/GameButton.hpp"
 #include "Widget/LawnDialog.hpp"

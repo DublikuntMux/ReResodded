@@ -10,6 +10,7 @@
 #include "Objects/Zombie.hpp"
 #include "Objects/ZombieDefinition.hpp"
 #include "Objects/ZombieRenderer.hpp"
+#include "Objects/ZombieStatus.hpp"
 #include "Save/SaveContext.hpp"
 #include "SexyAppFramework/Point.hpp"
 #include "TodLib/Attachment.hpp"

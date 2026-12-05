@@ -4,6 +4,9 @@
 #include <filesystem>
 #include <string>
 
+#include <rapidjson/document.h>
+#include <rapidjson/rapidjson.h>
+
 #include "Save/PlayerInfo.hpp"
 #include "Save/ProfileSyncer.hpp"
 #include "SexyAppFramework/Common.hpp"

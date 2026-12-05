@@ -89,5 +89,5 @@ extern void (*gBetaSubmitFunc)();
     }                                                                             \
   }
 #else
-#define TOD_ASSERT(condition, ...)
+#define TOD_ASSERT(condition, ...) (void)(condition)
 #endif

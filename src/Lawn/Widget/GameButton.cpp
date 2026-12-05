@@ -13,6 +13,7 @@
 #include "SexyAppFramework/Font.hpp"
 #include "SexyAppFramework/Graphics.hpp"
 #include "SexyAppFramework/Point.hpp"
+#include "SexyAppFramework/Rect.hpp"
 #include "SexyAppFramework/SexyAppBase.hpp"
 #include "SexyAppFramework/SysFont.hpp"
 #include "SexyAppFramework/WidgetManager.hpp"

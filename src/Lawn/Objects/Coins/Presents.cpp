@@ -15,6 +15,7 @@
 #include "Objects/Plants/AllPlants.hpp"
 #include "Save/PlayerInfo.hpp"
 #include "Save/SaveContext.hpp"
+#include "SexyAppFramework/Point.hpp"
 #include "TodLib/Attachment.hpp"
 #include "TodLib/TodCommon.hpp"
 #include "TodLib/TodDebug.hpp"

@@ -5,8 +5,10 @@
 #include <atomic>
 #include <cstdint>
 #include <format>
+#include <functional>
 #include <memory>
 #include <random>
+#include <string>
 #include <utility>
 
 #include "Common/ConstEnums.hpp"

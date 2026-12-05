@@ -11,6 +11,7 @@
 #include "SexyAppFramework/Common.hpp"
 #include "SexyAppFramework/Dialog.hpp"
 #include "SexyAppFramework/Font.hpp"
+#include "SexyAppFramework/KeyCodes.hpp"
 #include "SexyAppFramework/Platform.hpp"
 #include "SexyAppFramework/Renderer.hpp"
 #include "SexyAppFramework/SexyAppBase.hpp"

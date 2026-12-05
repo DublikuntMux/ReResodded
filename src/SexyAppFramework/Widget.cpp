@@ -8,6 +8,7 @@
 #include <span>
 #include <string>
 
+#include "Color.hpp"
 #include "Common.hpp"
 #include "EnumUtils.hpp"
 #include "Font.hpp"

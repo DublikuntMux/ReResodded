@@ -30,6 +30,7 @@
 #include "Objects/Zombies/AllZombies.hpp"
 #include "Save/PlayerInfo.hpp"
 #include "Save/SaveContext.hpp"
+#include "SexyAppFramework/Common.hpp"
 #include "SexyAppFramework/Graphics.hpp"
 #include "SexyAppFramework/Image.hpp"
 #include "SexyAppFramework/KeyCodes.hpp"

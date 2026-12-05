@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <string>
 #include <utility>
 
 #include "Common/ConstEnums.hpp"
@@ -11,8 +12,11 @@
 #include "Gameplay/Cutscene.hpp"
 #include "Gameplay/GameModes.hpp"
 #include "LawnApp.hpp"
+#include "Objects/PlantType.hpp"
+#include "Objects/ZombieType.hpp"
 #include "ResoddedFramework/SettingsDialog.hpp"
 #include "SexyAppFramework/Checkbox.hpp"
+#include "SexyAppFramework/Color.hpp"
 #include "SexyAppFramework/KeyCodes.hpp"
 #include "SexyAppFramework/Slider.hpp"
 #include "SexyAppFramework/WidgetManager.hpp"

@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <numbers>
 #include <span>
+#include <string>
 
 #include "Common/ConstEnums.hpp"
 #include "Common/GameConstants.hpp"
@@ -24,6 +25,7 @@
 #include "Objects/GridItem.hpp"
 #include "Objects/LawnMower.hpp"
 #include "Objects/Plant.hpp"
+#include "Objects/PlantType.hpp"
 #include "Objects/Plants/AllPlants.hpp"
 #include "Objects/Projectile.hpp"
 #include "Objects/SeedPacket.hpp"

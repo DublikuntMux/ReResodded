@@ -25,6 +25,7 @@
 #include "Color.hpp"
 #include "Graphics.hpp"
 #include "ImGui/ImGuiManager.hpp"
+#include "Rect.hpp"
 #include "RenderingTypes.hpp"
 #include "SexyAppBase.hpp"
 #include "Shader.hpp"

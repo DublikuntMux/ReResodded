@@ -12,6 +12,7 @@
 #include <string>
 #include <string_view>
 
+#include "Color.hpp"
 #include "Common.hpp"
 #include "Debug.hpp"
 #include "Font.hpp"

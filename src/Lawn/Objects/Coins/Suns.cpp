@@ -6,6 +6,7 @@
 #include "Objects/Coin.hpp"
 #include "Objects/SeedPacket.hpp"
 #include "SexyAppFramework/Color.hpp"
+#include "SexyAppFramework/Point.hpp"
 #include "TodLib/Attachment.hpp"
 #include "TodLib/Reanimator.hpp"
 #include "TodLib/TodCommon.hpp"

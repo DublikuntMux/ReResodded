@@ -15,6 +15,7 @@
 
 #include <glm/fwd.hpp>
 #include <rapidjson/document.h>
+#include <rapidjson/rapidjson.h>
 
 #include "Common/ObjectType.hpp"
 #include "SexyAppFramework/Rect.hpp"

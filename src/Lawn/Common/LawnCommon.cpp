@@ -21,6 +21,7 @@
 #include "SexyAppFramework/Font.hpp"
 #include "SexyAppFramework/KeyCodes.hpp"
 #include "SexyAppFramework/Point.hpp"
+#include "SexyAppFramework/Rect.hpp"
 #include "SexyAppFramework/WidgetManager.hpp"
 #include "TodLib/TodCommon.hpp"
 

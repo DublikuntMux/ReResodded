@@ -1,5 +1,7 @@
 #include "Widget/ContinueDialog.hpp"
 
+#include <string>
+
 #include "Common/ConstEnums.hpp"
 #include "Common/LawnCommon.hpp"
 #include "Common/Resources.hpp"

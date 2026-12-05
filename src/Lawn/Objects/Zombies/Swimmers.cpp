@@ -12,6 +12,7 @@
 #include "Objects/ZombieDefinition.hpp"
 #include "Objects/ZombieRenderer.hpp"
 #include "Objects/ZombieSetup.hpp"
+#include "SexyAppFramework/Rect.hpp"
 #include "TodLib/Reanimator.hpp"
 #include "TodLib/TodCommon.hpp"
 #include "TodLib/TodFoley.hpp"

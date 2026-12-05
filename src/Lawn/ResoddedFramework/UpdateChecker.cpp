@@ -15,6 +15,7 @@
 #include <vector>
 
 #include <rapidjson/document.h>
+#include <rapidjson/reader.h>
 
 #include "LawnApp.hpp"
 #include "SexyAppFramework/Dialog.hpp"

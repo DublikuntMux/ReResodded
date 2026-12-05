@@ -3,6 +3,7 @@
 #include <memory>
 
 #include "Objects/PlantType.hpp"
+#include "SexyAppFramework/Dialog.hpp"
 #include "SexyAppFramework/Graphics.hpp"
 #include "Widget/LawnDialog.hpp"
 

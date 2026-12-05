@@ -14,6 +14,7 @@
 #include "Gameplay/Challenge.hpp"
 #include "LawnApp.hpp"
 #include "SexyAppFramework/Font.hpp"
+#include "SexyAppFramework/Rect.hpp"
 #include "TodLib/Reanimator.hpp"
 #include "TodLib/TodCommon.hpp"
 #include "TodLib/TodDebug.hpp"

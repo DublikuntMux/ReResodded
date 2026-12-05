@@ -9,6 +9,7 @@
 #include <memory>
 #include <numbers>
 #include <span>
+#include <string>
 
 #include <SDL3/SDL_timer.h>
 
@@ -17,9 +18,11 @@
 #include "Common/Resources.hpp"
 #include "Graphics/PoolEffect.hpp"
 #include "LawnApp.hpp"
+#include "SexyAppFramework/Color.hpp"
 #include "SexyAppFramework/Common.hpp"
 #include "SexyAppFramework/Dialog.hpp"
 #include "SexyAppFramework/KeyCodes.hpp"
+#include "SexyAppFramework/Rect.hpp"
 #include "SexyAppFramework/SexyAppBase.hpp"
 #include "SexyAppFramework/TriVertex.hpp"
 #include "StringCompare.hpp"

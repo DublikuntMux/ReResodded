@@ -7,6 +7,7 @@
 #include "LawnApp.hpp"
 #include "Objects/Plant.hpp"
 #include "Objects/PlantDefinition.hpp"
+#include "SexyAppFramework/Color.hpp"
 #include "SexyAppFramework/Common.hpp"
 #include "TodLib/Reanimator.hpp"
 #include "TodLib/TodCommon.hpp"

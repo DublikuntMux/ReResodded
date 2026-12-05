@@ -11,6 +11,7 @@
 #include "Objects/Plant.hpp"
 #include "Objects/PlantDefinition.hpp"
 #include "Objects/SeedPacket.hpp"
+#include "SexyAppFramework/Rect.hpp"
 #include "TodLib/TodCommon.hpp"
 #include "Widget/ContinueDialog.hpp"
 #include "Widget/GameButton.hpp"

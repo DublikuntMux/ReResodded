@@ -13,6 +13,7 @@
 #include "KeyCodes.hpp"
 #include "PerfTimer.hpp"
 #include "Point.hpp"
+#include "Rect.hpp"
 #include "SexyAppBase.hpp"
 #include "Widget.hpp"
 

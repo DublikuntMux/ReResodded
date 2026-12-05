@@ -5,6 +5,7 @@
 #include <cmath>
 #include <format>
 #include <memory>
+#include <string>
 
 #include "Common/ConstEnums.hpp"
 #include "Common/GameConstants.hpp"
@@ -17,6 +18,7 @@
 #include "LawnApp.hpp"
 #include "Save/PlayerInfo.hpp"
 #include "Save/ProfileMgr.hpp"
+#include "SexyAppFramework/Color.hpp"
 #include "SexyAppFramework/Common.hpp"
 #include "SexyAppFramework/Dialog.hpp"
 #include "SexyAppFramework/Font.hpp"

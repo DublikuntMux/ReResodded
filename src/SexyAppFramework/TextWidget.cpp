@@ -8,6 +8,7 @@
 #include <utility>
 #include <vector>
 
+#include "Color.hpp"
 #include "Font.hpp"
 #include "Graphics.hpp"
 #include "KeyCodes.hpp"

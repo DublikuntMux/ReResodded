@@ -6,6 +6,7 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <string>
 
 #include "Common/ConstEnums.hpp"
 #include "Common/GameConstants.hpp"
@@ -32,6 +33,7 @@
 #include "SexyAppFramework/EnumUtils.hpp"
 #include "SexyAppFramework/KeyCodes.hpp"
 #include "SexyAppFramework/PerfTimer.hpp"
+#include "SexyAppFramework/Rect.hpp"
 #include "SexyAppFramework/SexyAppBase.hpp"
 #include "SexyAppFramework/WidgetManager.hpp"
 #include "System/Music.hpp"

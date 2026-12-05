@@ -104,11 +104,15 @@ if(RUN_CLANG_TIDY_EXE MATCHES "[.]py$")
     endif()
 endif()
 if(CLANG_TIDY_EXE AND tidy_runner AND CMAKE_GENERATOR MATCHES "Ninja|Makefiles")
+    if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+        # clang-cl 23 does not recognize the MSVC /std:c++23 option.
+        list(APPEND tidy_args "-extra-arg=/clang:-std=c++${CMAKE_CXX_STANDARD}")
+    endif()
     if(MSVC AND CMAKE_SIZEOF_VOID_P EQUAL 4)
-        set(tidy_target -extra-arg=--target=i686-pc-windows-msvc)
+        list(APPEND tidy_args -extra-arg=--target=i686-pc-windows-msvc)
     endif()
     add_custom_target(tidy
-        COMMAND ${tidy_runner} -quiet -clang-tidy-binary "${CLANG_TIDY_EXE}" -p "${CMAKE_BINARY_DIR}" ${tidy_target}
+        COMMAND ${tidy_runner} -quiet -clang-tidy-binary "${CLANG_TIDY_EXE}" -p "${CMAKE_BINARY_DIR}" ${tidy_args}
             "[/\\\\]src[/\\\\].*[.]cpp$"
         WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
         COMMENT "Running clang-tidy"

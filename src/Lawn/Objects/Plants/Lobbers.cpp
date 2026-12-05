@@ -13,6 +13,7 @@
 #include "Objects/Projectiles/LobbedProjectiles.hpp"
 #include "Objects/Zombie.hpp"
 #include "Objects/Zombies/AllZombies.hpp"
+#include "SexyAppFramework/Color.hpp"
 #include "SexyAppFramework/Common.hpp"
 #include "SexyAppFramework/Point.hpp"
 #include "SexyAppFramework/Rect.hpp"

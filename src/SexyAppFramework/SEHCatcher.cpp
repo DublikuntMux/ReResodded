@@ -1,6 +1,7 @@
 #include "SEHCatcher.hpp"
 
 #include <algorithm>
+#include <cstdio>
 #include <filesystem>
 #include <format>
 #include <fstream>

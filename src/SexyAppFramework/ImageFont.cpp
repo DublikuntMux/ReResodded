@@ -18,6 +18,7 @@
 #include "Common.hpp"
 #include "Graphics.hpp"
 #include "Image.hpp"
+#include "Point.hpp"
 #include "Rect.hpp"
 #include "RenderCommand.hpp"
 #include "SexyAppBase.hpp"

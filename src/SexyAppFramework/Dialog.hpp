@@ -8,6 +8,7 @@
 #include "Graphics.hpp"
 #include "Image.hpp"
 #include "Insets.hpp"
+#include "Widget.hpp"
 
 namespace Sexy {
 

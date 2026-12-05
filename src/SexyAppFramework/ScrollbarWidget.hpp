@@ -8,6 +8,7 @@
 
 #include "ButtonListenerWidget.hpp"
 #include "Graphics.hpp"
+#include "Widget.hpp"
 
 namespace Sexy {
 

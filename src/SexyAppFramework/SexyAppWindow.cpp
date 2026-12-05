@@ -4,6 +4,7 @@
 
 #include "Common.hpp"
 #include "Image.hpp"
+#include "Rect.hpp"
 #include "Renderer.hpp"
 #include "SexyAppBase.hpp"
 #include "WidgetManager.hpp"

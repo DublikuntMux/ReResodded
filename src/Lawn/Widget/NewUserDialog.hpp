@@ -7,6 +7,7 @@
 #include "SexyAppFramework/EditListener.hpp"
 #include "SexyAppFramework/EditWidget.hpp"
 #include "SexyAppFramework/Graphics.hpp"
+#include "SexyAppFramework/KeyCodes.hpp"
 #include "SexyAppFramework/SexyAppBase.hpp"
 #include "Widget/LawnDialog.hpp"
 

@@ -7,6 +7,7 @@
 
 #include "Common/ConstEnums.hpp"
 #include "Objects/PlantType.hpp"
+#include "Objects/ZombieType.hpp"
 #include "SexyAppFramework/EnumUtils.hpp"
 
 class ProfileSyncer;

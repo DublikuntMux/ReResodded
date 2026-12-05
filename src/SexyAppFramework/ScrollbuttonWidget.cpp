@@ -2,6 +2,7 @@
 
 #include "ButtonListener.hpp"
 #include "ButtonWidget.hpp"
+#include "Color.hpp"
 #include "Graphics.hpp"
 
 using namespace Sexy;

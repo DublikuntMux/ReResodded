@@ -9,11 +9,13 @@
 #include <iterator>
 #include <numbers>
 #include <span>
+#include <string>
 #include <vector>
 
 #include <glm/geometric.hpp>
 
 #include "Common/ConstEnums.hpp"
+#include "SexyAppFramework/Color.hpp"
 #include "SexyAppFramework/Common.hpp"
 #include "SexyAppFramework/EnumUtils.hpp"
 #include "SexyAppFramework/Graphics.hpp"

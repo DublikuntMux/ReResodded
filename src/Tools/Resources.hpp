@@ -1,5 +1,10 @@
 #pragma once
 
+#include <filesystem>
+#include <string>
+#include <vector>
+
+#include "Files.hpp"
 #include "Xml.hpp"
 
 namespace Tools {

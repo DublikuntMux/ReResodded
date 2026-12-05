@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <memory>
+#include <string>
 #include <variant>
 
 #include "Common/ConstEnums.hpp"
@@ -16,7 +17,9 @@
 #include "Objects/PlantType.hpp"
 #include "Objects/SeedPacket.hpp"
 #include "Save/PlayerInfo.hpp"
+#include "SexyAppFramework/Color.hpp"
 #include "SexyAppFramework/Common.hpp"
+#include "SexyAppFramework/Rect.hpp"
 #include "SexyAppFramework/SexyAppBase.hpp"
 #include "SexyAppFramework/Widget.hpp"
 #include "System/Achievements.hpp"

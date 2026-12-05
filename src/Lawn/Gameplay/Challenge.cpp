@@ -15,6 +15,7 @@
 #include "Gameplay/GameModes.hpp"
 #include "Gameplay/LawnGridSize.hpp"
 #include "Gameplay/MessageWidget.hpp"
+#include "Gameplay/Minigames/Minigame.hpp"
 #include "Gameplay/ZenGarden.hpp"
 #include "LawnApp.hpp"
 #include "Objects/Coin.hpp"

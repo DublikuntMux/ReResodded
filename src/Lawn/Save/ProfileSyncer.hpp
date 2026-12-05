@@ -3,6 +3,7 @@
 #include <string>
 
 #include <rapidjson/document.h>
+#include <rapidjson/rapidjson.h>
 
 // Reads or writes the file of a profile.
 class ProfileSyncer {

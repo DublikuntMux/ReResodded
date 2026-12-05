@@ -4,6 +4,10 @@
 
 #include "Platform.hpp" // IWYU pragma: keep (for Windows, do not remove)
 
+#ifdef _WIN32
+#include <windef.h>
+#endif
+
 namespace Sexy {
 class SexyAppBase;
 

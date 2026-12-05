@@ -10,6 +10,7 @@
 #include "Common/ConstEnums.hpp"
 #include "Common/Resources.hpp"
 #include "LawnApp.hpp"
+#include "SexyAppFramework/Color.hpp"
 #include "SexyAppFramework/Common.hpp"
 #include "SexyAppFramework/HyperlinkWidget.hpp"
 #include "SexyAppFramework/KeyCodes.hpp"

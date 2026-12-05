@@ -1,6 +1,5 @@
+#include "Gameplay/BoardDebug.hpp"
 #if LAWN_DEBUG_TOOLS
-
-#include "ResoddedFramework/DebuggerWindow.hpp"
 
 #include <algorithm>
 #include <array>
@@ -30,6 +29,7 @@
 #include "Objects/PlantType.hpp"
 #include "Objects/ZombieDefinition.hpp"
 #include "Objects/ZombieType.hpp"
+#include "ResoddedFramework/DebuggerWindow.hpp"
 #include "Save/PlayerInfo.hpp"
 #include "SexyAppFramework/EnumUtils.hpp"
 #include "SexyAppFramework/ImGui/ImGuiWindow.hpp"

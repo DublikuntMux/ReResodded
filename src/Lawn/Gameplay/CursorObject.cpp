@@ -11,6 +11,7 @@
 #include "Objects/Plant.hpp"
 #include "Objects/PlantType.hpp"
 #include "Objects/ZombieType.hpp"
+#include "SexyAppFramework/Color.hpp"
 #include "SexyAppFramework/WidgetManager.hpp"
 #include "TodLib/Reanimator.hpp"
 

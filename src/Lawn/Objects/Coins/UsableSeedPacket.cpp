@@ -8,6 +8,7 @@
 #include "Gameplay/CursorObject.hpp"
 #include "LawnApp.hpp"
 #include "Objects/Coin.hpp"
+#include "Objects/PlantType.hpp"
 #include "Objects/SeedPacket.hpp"
 #include "Save/SaveContext.hpp"
 #include "TodLib/TodDebug.hpp"

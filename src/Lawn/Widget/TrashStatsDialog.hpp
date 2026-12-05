@@ -2,8 +2,11 @@
 
 #include <memory>
 
+#include "SexyAppFramework/Dialog.hpp"
+#include "SexyAppFramework/Graphics.hpp"
 #include "SexyAppFramework/KeyCodes.hpp"
 #include "SexyAppFramework/Rect.hpp"
+#include "SexyAppFramework/Widget.hpp"
 #include "Widget/LawnDialog.hpp"
 
 class LawnApp;

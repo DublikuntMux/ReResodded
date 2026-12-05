@@ -5,6 +5,7 @@
 #include <string>
 #include <utility>
 
+#include "Color.hpp"
 #include "DialogButton.hpp"
 #include "ImageFont.hpp"
 #include "Rect.hpp"

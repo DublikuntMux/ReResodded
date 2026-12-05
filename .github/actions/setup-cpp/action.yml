@@ -12,7 +12,7 @@ runs:
       shell: bash
       run: |
         sudo apt-get update
-        sudo apt-get install -y g++-14 ninja-build autoconf autoconf-archive automake libtool nasm pkg-config \
+        sudo apt-get install -y g++-14 ninja-build autoconf autoconf-archive automake libtool libltdl-dev nasm pkg-config \
           libegl-dev libgl-dev libudev-dev libwayland-dev libxkbcommon-dev \
           libx11-dev libxext-dev libxcursor-dev libxi-dev libxfixes-dev \
           libxrandr-dev libxrender-dev libxtst-dev

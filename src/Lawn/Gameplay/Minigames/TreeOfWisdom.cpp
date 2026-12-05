@@ -27,6 +27,7 @@
 #include "SexyAppFramework/Common.hpp"
 #include "SexyAppFramework/EnumUtils.hpp"
 #include "SexyAppFramework/Font.hpp"
+#include "SexyAppFramework/Rect.hpp"
 #include "SexyAppFramework/WidgetManager.hpp"
 #include "System/Achievements.hpp"
 #include "System/Music.hpp"

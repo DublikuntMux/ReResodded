@@ -4,6 +4,8 @@
 #include <memory>
 
 #include "ButtonWidget.hpp"
+#include "Color.hpp"
+#include "Rect.hpp"
 #include "SysFont.hpp"
 #include "WidgetManager.hpp"
 

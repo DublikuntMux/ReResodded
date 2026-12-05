@@ -20,6 +20,7 @@
 #include "Objects/PlantDefinition.hpp"
 #include "Objects/Plants/AllPlants.hpp"
 #include "Objects/Projectile.hpp"
+#include "Objects/ZombieArmor.hpp"
 #include "Objects/ZombieDefinition.hpp"
 #include "Objects/ZombieRenderer.hpp"
 #include "Objects/ZombieSetup.hpp"

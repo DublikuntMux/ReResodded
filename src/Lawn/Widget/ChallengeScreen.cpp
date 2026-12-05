@@ -4,6 +4,7 @@
 #include <array>
 #include <cstddef>
 #include <memory>
+#include <string>
 
 #include "Common/ConstEnums.hpp"
 #include "Common/Resources.hpp"
@@ -11,6 +12,8 @@
 #include "Gameplay/ToolTipWidget.hpp"
 #include "LawnApp.hpp"
 #include "Save/PlayerInfo.hpp"
+#include "SexyAppFramework/Color.hpp"
+#include "SexyAppFramework/Common.hpp"
 #include "SexyAppFramework/EnumUtils.hpp"
 #include "SexyAppFramework/Rect.hpp"
 #include "SexyAppFramework/WidgetManager.hpp"

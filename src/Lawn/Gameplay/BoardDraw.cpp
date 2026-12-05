@@ -4,6 +4,7 @@
 
 #include "Common/ConstEnums.hpp"
 #include "Gameplay/Board.hpp"
+#include "Gameplay/BoardIce.hpp"
 #include "Gameplay/Challenge.hpp"
 #include "Gameplay/CursorObject.hpp"
 #include "Gameplay/Cutscene.hpp"

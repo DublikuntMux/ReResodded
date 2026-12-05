@@ -21,6 +21,7 @@
 #include "Objects/Zombies/Bungee.hpp"
 #include "Save/SaveContext.hpp"
 #include "SexyAppFramework/Common.hpp"
+#include "SexyAppFramework/Rect.hpp"
 #include "System/Music.hpp"
 #include "TodLib/Attachment.hpp"
 #include "TodLib/Reanimator.hpp"

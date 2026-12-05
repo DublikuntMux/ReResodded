@@ -11,8 +11,10 @@
 #include "Common/Resources.hpp"
 #include "Graphics/ImageWidening.hpp"
 #include "LawnApp.hpp"
+#include "SexyAppFramework/Color.hpp"
 #include "SexyAppFramework/Graphics.hpp"
 #include "SexyAppFramework/Image.hpp"
+#include "SexyAppFramework/Rect.hpp"
 #include "TodLib/Definition.hpp"
 
 using namespace Sexy;

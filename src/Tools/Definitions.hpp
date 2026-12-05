@@ -1,14 +1,21 @@
 #pragma once
 
 #include <array>
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
 #include <functional>
+#include <string>
+#include <string_view>
 #include <variant>
 #include <vector>
 
 #include <glm/vec2.hpp>
 
 #include "Files.hpp"
+#include "SexyAppFramework/Image.hpp"
 #include "TodLib/Definition.hpp"
+#include "TodLib/TodParticle.hpp"
 
 namespace Tools {
 

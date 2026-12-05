@@ -1,6 +1,7 @@
 #include "Gameplay/Minigames/LastStand.hpp"
 
 #include <algorithm>
+#include <string>
 
 #include "Common/ConstEnums.hpp"
 #include "Common/GameConstants.hpp"

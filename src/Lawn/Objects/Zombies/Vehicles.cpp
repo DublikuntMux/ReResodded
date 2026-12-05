@@ -17,6 +17,7 @@
 #include "Objects/ZombieSetup.hpp"
 #include "Save/SaveContext.hpp"
 #include "SexyAppFramework/Common.hpp"
+#include "SexyAppFramework/Rect.hpp"
 #include "TodLib/Reanimator.hpp"
 #include "TodLib/TodCommon.hpp"
 #include "TodLib/TodFoley.hpp"

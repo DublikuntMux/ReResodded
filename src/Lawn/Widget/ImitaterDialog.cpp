@@ -9,6 +9,7 @@
 #include "Objects/Plant.hpp"
 #include "Objects/PlantType.hpp"
 #include "Objects/SeedPacket.hpp"
+#include "SexyAppFramework/Rect.hpp"
 #include "SexyAppFramework/SexyAppBase.hpp"
 #include "SexyAppFramework/WidgetManager.hpp"
 #include "TodLib/TodCommon.hpp"

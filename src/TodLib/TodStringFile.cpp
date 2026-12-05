@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "PakInterface.hpp"
+#include "SexyAppFramework/Color.hpp"
 #include "SexyAppFramework/Common.hpp"
 #include "SexyAppFramework/Encoding.hpp"
 #include "SexyAppFramework/Font.hpp"

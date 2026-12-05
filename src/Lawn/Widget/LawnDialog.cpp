@@ -1,6 +1,7 @@
 #include "Widget/LawnDialog.hpp"
 
 #include <algorithm>
+#include <functional>
 #include <memory>
 #include <string>
 #include <utility>
@@ -12,6 +13,7 @@
 #include "LawnApp.hpp"
 #include "SexyAppFramework/Dialog.hpp"
 #include "SexyAppFramework/ImageFont.hpp"
+#include "SexyAppFramework/Insets.hpp"
 #include "SexyAppFramework/KeyCodes.hpp"
 #include "SexyAppFramework/Point.hpp"
 #include "SexyAppFramework/Rect.hpp"

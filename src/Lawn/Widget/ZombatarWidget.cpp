@@ -21,6 +21,7 @@
 #include "SexyAppFramework/EnumUtils.hpp"
 #include "SexyAppFramework/Font.hpp"
 #include "SexyAppFramework/Image.hpp"
+#include "SexyAppFramework/Rect.hpp"
 #include "SexyAppFramework/SexyAppBase.hpp"
 #include "SexyAppFramework/WidgetManager.hpp"
 #include "TodLib/TodCommon.hpp"

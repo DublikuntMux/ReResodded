@@ -8,6 +8,7 @@
 
 #include "Common/GameConstants.hpp"
 #include "Common/Resources.hpp"
+#include "SexyAppFramework/Color.hpp"
 #include "SexyAppFramework/Font.hpp"
 #include "TodLib/TodCommon.hpp"
 #include "TodLib/TodStringFile.hpp"

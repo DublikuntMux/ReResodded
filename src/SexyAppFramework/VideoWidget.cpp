@@ -10,7 +10,9 @@
 
 #include <glad/glad.h>
 
+#include "Color.hpp"
 #include "Graphics.hpp"
+#include "Rect.hpp"
 #include "Renderer.hpp"
 #include "RenderingTypes.hpp"
 #include "SexyAppBase.hpp"

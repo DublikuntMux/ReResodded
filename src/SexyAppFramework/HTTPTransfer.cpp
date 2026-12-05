@@ -1,5 +1,7 @@
 #include "HTTPTransfer.hpp"
 
+#include <thread>
+
 #ifdef _WIN32
 // Load Win32 through Platform.hpp before curl can include it.
 #include "Platform.hpp" // IWYU pragma: keep

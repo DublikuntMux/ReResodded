@@ -3,13 +3,16 @@
 #include <algorithm>
 #include <array>
 #include <memory>
+#include <string>
 
 #include "Common/ConstEnums.hpp"
 #include "Common/Resources.hpp"
 #include "LawnApp.hpp"
 #include "Save/PlayerInfo.hpp"
 #include "Save/ProfileMgr.hpp"
+#include "SexyAppFramework/Dialog.hpp"
 #include "SexyAppFramework/ListWidget.hpp"
+#include "SexyAppFramework/Rect.hpp"
 #include "SexyAppFramework/Slider.hpp"
 #include "SexyAppFramework/Widget.hpp"
 #include "SexyAppFramework/WidgetManager.hpp"

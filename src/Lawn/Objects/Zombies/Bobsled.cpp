@@ -14,6 +14,7 @@
 #include "Objects/ZombieRenderer.hpp"
 #include "Objects/ZombieSetup.hpp"
 #include "Save/SaveContext.hpp"
+#include "SexyAppFramework/Rect.hpp"
 #include "TodLib/Reanimator.hpp"
 #include "TodLib/TodCommon.hpp"
 #include "TodLib/TodDebug.hpp"

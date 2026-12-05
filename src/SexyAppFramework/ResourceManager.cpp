@@ -22,6 +22,7 @@
 #include "Parallel.hpp"
 #include "Renderer.hpp"
 #include "SexyAppBase.hpp"
+#include "SharedImage.hpp"
 #include "SoundManager.hpp"
 #include "StringCompare.hpp"
 #include "SysFont.hpp"

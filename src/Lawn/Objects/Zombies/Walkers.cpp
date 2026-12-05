@@ -16,6 +16,7 @@
 #include "Objects/ZombieSetup.hpp"
 #include "Save/PlayerInfo.hpp"
 #include "SexyAppFramework/Common.hpp"
+#include "SexyAppFramework/Rect.hpp"
 #include "System/Achievements.hpp"
 #include "TodLib/Attachment.hpp"
 #include "TodLib/Reanimator.hpp"

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <string>
 
 #include "Common/ConstEnums.hpp"
 #include "Common/GameConstants.hpp"
@@ -9,7 +10,9 @@
 #include "Graphics/AchievementScenery.hpp"
 #include "LawnApp.hpp"
 #include "Save/PlayerInfo.hpp"
+#include "SexyAppFramework/Color.hpp"
 #include "SexyAppFramework/KeyCodes.hpp"
+#include "SexyAppFramework/Rect.hpp"
 #include "SexyAppFramework/SexyAppBase.hpp"
 #include "SexyAppFramework/WidgetManager.hpp"
 #include "System/Achievements.hpp"

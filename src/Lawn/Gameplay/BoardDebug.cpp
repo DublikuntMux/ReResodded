@@ -13,6 +13,7 @@
 #include "Common/GameConstants.hpp"
 #include "Common/Resources.hpp"
 #include "Gameplay/Board.hpp"
+#include "Gameplay/BoardWaves.hpp"
 #include "Gameplay/Challenge.hpp"
 #include "Gameplay/CursorObject.hpp"
 #include "Gameplay/Cutscene.hpp"

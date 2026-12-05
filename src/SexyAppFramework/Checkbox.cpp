@@ -1,6 +1,7 @@
 #include "Checkbox.hpp"
 
 #include "CheckboxListener.hpp"
+#include "Color.hpp"
 #include "Graphics.hpp"
 #include "Widget.hpp"
 

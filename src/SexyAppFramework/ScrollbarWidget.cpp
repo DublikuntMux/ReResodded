@@ -4,6 +4,7 @@
 #include <cmath>
 #include <memory>
 
+#include "Color.hpp"
 #include "ScrollListener.hpp"
 #include "ScrollbuttonWidget.hpp"
 #include "WidgetManager.hpp"

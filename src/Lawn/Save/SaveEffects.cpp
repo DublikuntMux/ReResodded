@@ -4,6 +4,7 @@
 #include <format>
 #include <memory>
 #include <stdexcept>
+#include <string_view>
 #include <vector>
 
 #include <glm/mat3x3.hpp>

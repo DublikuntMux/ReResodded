@@ -5,6 +5,7 @@
 
 // Load Win32 through Platform.hpp before curl can include it.
 // clang-format off
+#include "Buffer.hpp"
 #include "Platform.hpp"
 // clang-format on
 

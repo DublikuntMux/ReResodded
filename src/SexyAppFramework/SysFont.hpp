@@ -4,7 +4,9 @@
 #include <string>
 #include <string_view>
 
+#include "Color.hpp"
 #include "Font.hpp"
+#include "Rect.hpp"
 #include "UnicodeText.hpp"
 
 namespace Sexy {
