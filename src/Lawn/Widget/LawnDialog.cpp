@@ -398,7 +398,7 @@ GameOverDialog::GameOverDialog(LawnApp *theApp, const std::string &theMessage, b
   mClip = false;
 
   mMenuButton = MakeButton(1, this, "[MAIN_MENU_BUTTON]");
-  mMenuButton->Resize(635 - mX, -10 - mY, 163, 46);
+  mMenuButton->Resize(635 - mX, MENU_BUTTON_Y - mY, 163, 46);
 
   mApp->mBoard->mTools.mShowShovel = false;
   mApp->mBoard->mMenuButton->mBtnNoDraw = true;
@@ -442,6 +442,6 @@ void GameOverDialog::RemovedFromManager(WidgetManager *theWidgetManager) {
 void GameOverDialog::MouseDrag(int x, int y) {
   LawnDialog::MouseDrag(x, y);
   if (mMenuButton) {
-    mMenuButton->Resize(635 - mX, -10 - mY, 163, 46);
+    mMenuButton->Resize(635 - mX, MENU_BUTTON_Y - mY, 163, 46);
   }
 }

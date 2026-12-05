@@ -46,6 +46,7 @@ inline constexpr unsigned int MAX_PROJECTILE_SIZE = 1024U;
 inline constexpr unsigned int MAX_COIN_SIZE = 1024U;
 inline constexpr unsigned int MAX_LAWN_MOWER_SIZE = 32U;
 inline constexpr unsigned int MAX_GRID_ITEM_SIZE = 128U;
+inline constexpr int SPEED_BUTTON_SIZE = 46;
 
 class LawnApp;
 class GameButton;
@@ -91,6 +92,7 @@ public:
   std::unique_ptr<SeedBank> mSeedBank;
   std::unique_ptr<GameButton> mMenuButton;
   std::unique_ptr<GameButton> mStoreButton;
+  std::unique_ptr<GameButton> mSpeedButton;
   bool mIgnoreMouseUp = false;
   std::unique_ptr<CutScene> mCutScene;
   std::unique_ptr<Challenge> mChallenge;

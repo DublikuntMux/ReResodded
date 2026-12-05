@@ -72,7 +72,8 @@ void Board::MouseDown(int x, int y, int theClickCount) {
 }
 
 void Board::PlayBoardButtonSound(int theClickCount) const {
-  if (mMenuButton->IsMouseOver() && CanInteractWithBoardButtons() && theClickCount > 0) {
+  if ((mMenuButton->IsMouseOver() || (mSpeedButton && mSpeedButton->IsMouseOver())) && CanInteractWithBoardButtons() &&
+      theClickCount > 0) {
     mApp->PlaySample(Sexy::SOUND_GRAVEBUTTON);
   } else if (mStoreButton && mStoreButton->IsMouseOver() && CanInteractWithBoardButtons() && theClickCount > 0) {
     if (mApp->HasTrait(GameModeTraits::GARDEN)) {
@@ -127,6 +128,8 @@ void Board::MouseUp(int x, int y, int theClickCount) {
       }
     } else if (mStoreButton && mStoreButton->IsMouseOver()) {
       mChallenge->GetMinigame().StoreButtonClicked();
+    } else if (mSpeedButton && mSpeedButton->IsMouseOver()) {
+      mApp->mSpeedUp = !mApp->mSpeedUp;
     }
   }
 }

@@ -934,7 +934,7 @@ void CutScene::AnimateSeedChooser() const {
     aSeedChoser->Move(
         0, CalcPosition(aTimeSeedChoserSlideOnStart, aTimeSeedChoserSlideOnEnd, SEED_CHOOSER_OFFSET_Y, 0));
     aSeedChoser->mMenuButton->mY =
-        CalcPosition(aTimeSeedChoserSlideOnStart, aTimeSeedChoserSlideOnEnd, -50, -10);
+        CalcPosition(aTimeSeedChoserSlideOnStart, aTimeSeedChoserSlideOnEnd, -50, MENU_BUTTON_Y);
     aSeedChoser->mMenuButton->mBtnNoDraw = false;
   }
 

@@ -126,6 +126,10 @@ bool BoardHitTest::MouseHitTest(int x, int y, HitResult *theHitResult) {
     theHitResult->mObjectType = GameObjectType::OBJECT_TYPE_STORE_BUTTON;
     return true;
   }
+  if (mBoard.mSpeedButton && mBoard.mSpeedButton->IsMouseOver() && mBoard.CanInteractWithBoardButtons()) {
+    theHitResult->mObjectType = GameObjectType::OBJECT_TYPE_SPEED_BUTTON;
+    return true;
+  }
 
   CursorType const aCursor = mBoard.mTools.mCursorObject->mCursorType;
   if (mBoard.mSeedBank->MouseHitTest(x, y, theHitResult) &&

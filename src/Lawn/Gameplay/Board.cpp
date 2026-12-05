@@ -105,7 +105,12 @@ Board::Board(LawnApp *theApp) : mApp(theApp), mBoardRandSeed(theApp->mRandSeed) 
     mStoreButton->Resize(678 + mApp->mSideWidth, 33, IMAGE_ZENSHOPBUTTON->mWidth, 40);
   } else {
     mMenuButton->SetLabel("[MENU_BUTTON]");
-    mMenuButton->Resize(681, -10, 117, 46);
+    mMenuButton->Resize(681, MENU_BUTTON_Y, 117, 46);
+
+    mSpeedButton = std::make_unique<GameButton>(2);
+    mSpeedButton->mDrawStoneButton = true;
+    mSpeedButton->mBtnNoDraw = true;
+    mSpeedButton->Resize(681 + 117 - SPEED_BUTTON_SIZE, MENU_BUTTON_Y + 46, SPEED_BUTTON_SIZE, SPEED_BUTTON_SIZE);
   }
 
   if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_LAST_STAND) {
@@ -590,6 +595,12 @@ void Board::Update() {
   if (mStoreButton) {
     mStoreButton->mDisabled = aDisabled;
     mStoreButton->Update();
+  }
+  if (mSpeedButton) {
+    mSpeedButton->mBtnNoDraw = mMenuButton->mBtnNoDraw || mApp->mGameScene != GameScenes::SCENE_PLAYING;
+    mSpeedButton->mDisabled = aDisabled;
+    mSpeedButton->mInverted = mApp->mSpeedUp;
+    mSpeedButton->Update();
   }
 
   mApp->mEffectSystem->Update();

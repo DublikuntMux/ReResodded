@@ -15,6 +15,10 @@
 #include "SexyAppFramework/Widget.hpp"
 
 class LawnApp;
+
+/// @brief Top edge of the in-level stone "Menu" button, low enough that its frame is not clipped by the screen edge
+constexpr int MENU_BUTTON_Y = 0;
+
 class GameButton {
 public:
   static constexpr int BUTTON_LABEL_LEFT = -1;

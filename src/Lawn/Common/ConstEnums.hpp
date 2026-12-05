@@ -372,6 +372,7 @@ enum class GameObjectType : int {
   OBJECT_TYPE_SCARY_POT,
   OBJECT_TYPE_STINKY,
   OBJECT_TYPE_TREE_OF_WISDOM,
+  OBJECT_TYPE_SPEED_BUTTON,
 };
 enum class GameScenes : int {
   SCENE_LOADING = 0,

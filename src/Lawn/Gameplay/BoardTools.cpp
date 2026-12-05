@@ -516,6 +516,7 @@ void BoardTools::UpdateCursor() {
   switch (aHitResult.mObjectType) {
   case GameObjectType::OBJECT_TYPE_MENU_BUTTON:
   case GameObjectType::OBJECT_TYPE_STORE_BUTTON:
+  case GameObjectType::OBJECT_TYPE_SPEED_BUTTON:
   case GameObjectType::OBJECT_TYPE_SHOVEL:
   case GameObjectType::OBJECT_TYPE_WATERING_CAN:
   case GameObjectType::OBJECT_TYPE_FERTILIZER:
@@ -1475,6 +1476,14 @@ void BoardTools::HandleKeyDown(KeyCode theKey) {
   }
 
   if (mBoard.mApp->mGameScene != GameScenes::SCENE_PLAYING) {
+    return;
+  }
+
+  if (theKey == KeyCode::KEYCODE_F) {
+    if (mBoard.mSpeedButton && !mBoard.mSpeedButton->mBtnNoDraw) {
+      mBoard.mApp->mSpeedUp = !mBoard.mApp->mSpeedUp;
+      mBoard.mApp->PlaySample(Sexy::SOUND_GRAVEBUTTON);
+    }
     return;
   }
 

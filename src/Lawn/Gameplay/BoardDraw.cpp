@@ -3,6 +3,7 @@
 #include <span>
 
 #include "Common/ConstEnums.hpp"
+#include "Common/Resources.hpp"
 #include "Gameplay/Board.hpp"
 #include "Gameplay/BoardIce.hpp"
 #include "Gameplay/Challenge.hpp"
@@ -22,6 +23,7 @@
 #include "Objects/SeedPacket.hpp"
 #include "Objects/ZombieRenderer.hpp"
 #include "Objects/Zombies/AllZombies.hpp"
+#include "SexyAppFramework/Color.hpp"
 #include "SexyAppFramework/Dialog.hpp"
 #include "SexyAppFramework/Graphics.hpp"
 #include "SexyAppFramework/WidgetManager.hpp"
@@ -430,6 +432,19 @@ void Board::DrawTopRightUI(Graphics *g) const {
   }
   mMenuButton->Draw(g);
   g->SetColorizeImages(false);
+
+  if (mSpeedButton && !mSpeedButton->mBtnNoDraw) {
+    mSpeedButton->Draw(g);
+    // Tinted like the stone buttons' green inset label font
+    bool const aBright = mApp->mSpeedUp || mSpeedButton->IsMouseOver();
+    int const aPressOffset = mSpeedButton->IsButtonDown() != mApp->mSpeedUp ? 1 : 0;
+    g->SetColorizeImages(true);
+    g->SetColor(aBright ? Color(1, 233, 1) : Color(0, 196, 0));
+    g->DrawImage(IMAGE_SPEEDUP,
+                 mSpeedButton->mX + (mSpeedButton->mWidth - IMAGE_SPEEDUP->mWidth) / 2 + aPressOffset,
+                 mSpeedButton->mY + (mSpeedButton->mHeight - IMAGE_SPEEDUP->mHeight) / 2 - 2 + aPressOffset);
+    g->SetColorizeImages(false);
+  }
 
   if (mStoreButton && mApp->mGameMode != GameMode::GAMEMODE_CHALLENGE_LAST_STAND) {
     if (mTutorial.mTutorialState == TutorialState::TUTORIAL_ZEN_GARDEN_VISIT_STORE) {

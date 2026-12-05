@@ -75,6 +75,7 @@
 <Image id="BUTTON_DOWN_LEFT" path="button_down_left" />
 <Image id="BUTTON_DOWN_MIDDLE" path="button_down_middle" />
 <Image id="BUTTON_DOWN_RIGHT" path="button_down_right" />
+<Image id="SPEEDUP" path="speedup" />
 
 <SetDefaults path="images" idprefix="IMAGE_" />
 

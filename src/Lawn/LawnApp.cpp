@@ -1161,6 +1161,8 @@ void LawnApp::UpdateFrames() {
     }
   } else if (gFastMo) {
     aUpdateCount = 20;
+  } else if (IsSpeedUpActive()) {
+    aUpdateCount = 2;
   }
 
   for (int i = 0; i < aUpdateCount; i++) {
@@ -1180,6 +1182,11 @@ void LawnApp::UpdateFrames() {
     CheckForGameEnd();
   }
   mDiscordPresence.Update(*this);
+}
+
+bool LawnApp::IsSpeedUpActive() const {
+  return mSpeedUp && mBoard && mBoard->mSpeedButton && !mBoard->mSpeedButton->mBtnNoDraw && !mBoard->mPaused &&
+         GetDialogCount() == 0;
 }
 
 void LawnApp::ToggleSlowMo() {

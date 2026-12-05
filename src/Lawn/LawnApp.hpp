@@ -153,6 +153,8 @@ public:
   bool mDanceMode = false;
   bool mDaisyMode = false;
   bool mSukhbirMode = false;
+  /// @brief Player toggled double-speed gameplay
+  bool mSpeedUp = false;
   bool mMuteSoundsForCutscene = false;
 
   LawnApp();
@@ -365,6 +367,10 @@ public:
   /// @brief Do we need to pause the game
   /// @return True if we need to pause the game, false otherwise
   bool NeedPauseGame();
+
+  /// @brief Is double-speed gameplay currently running
+  /// @return True if speed-up is toggled on and the board is actively being played
+  bool IsSpeedUpActive() const;
 
   /// @brief Toggle the debug slow-motion mode
   static void ToggleSlowMo();

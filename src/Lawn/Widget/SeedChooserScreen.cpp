@@ -101,7 +101,7 @@ void SeedChooserScreen::CreateStartButton() {
 void SeedChooserScreen::CreateMenuButton() {
   mMenuButton = std::make_unique<GameButton>(SEED_CHOOSER_SCREEN_MENU);
   mMenuButton->SetLabel("[MENU_BUTTON]");
-  mMenuButton->Resize(681, -10, 117, 46);
+  mMenuButton->Resize(681, MENU_BUTTON_Y, 117, 46);
   mMenuButton->mDrawStoneButton = true;
 }
 
