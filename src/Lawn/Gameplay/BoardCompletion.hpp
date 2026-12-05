@@ -5,6 +5,7 @@
 class Board;
 class SaveContext;
 class Zombie;
+
 namespace Sexy {
 class Graphics;
 }

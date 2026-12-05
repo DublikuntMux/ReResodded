@@ -7,6 +7,7 @@
 class Board;
 class SaveContext;
 class Plant;
+
 namespace Sexy {
 class Graphics;
 }

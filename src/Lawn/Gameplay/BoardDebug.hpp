@@ -14,6 +14,7 @@ class Board;
 class SaveContext;
 class Plant;
 class Zombie;
+
 namespace Sexy {
 class Font;
 class Graphics;

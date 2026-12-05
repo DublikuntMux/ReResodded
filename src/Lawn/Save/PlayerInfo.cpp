@@ -754,7 +754,7 @@ ProfileSyncer::ProfileSyncer(const std::string &thePath) {
 
   try {
     const std::string aText{std::istreambuf_iterator<char>(aInFile), std::istreambuf_iterator<char>()};
-    if (aText.find('\0') != std::string::npos) {
+    if (aText.contains('\0')) {
       return;
     }
     mJSON.Parse<rapidjson::kParseValidateEncodingFlag | rapidjson::kParseIterativeFlag>(aText.data(), aText.size());

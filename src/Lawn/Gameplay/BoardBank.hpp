@@ -5,6 +5,7 @@
 
 class Board;
 class SaveContext;
+
 namespace Sexy {
 class Graphics;
 }

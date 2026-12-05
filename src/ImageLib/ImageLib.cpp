@@ -97,8 +97,10 @@ bool ImageLib::gAutoLoadAlpha = true;
 
 namespace {
 
-enum class ImageSource { Loose,
-                         Packed };
+enum class ImageSource {
+  LOOSE,
+  PACKED,
+};
 
 struct DecodedImage {
   std::unique_ptr<Image> mImage;
@@ -106,7 +108,7 @@ struct DecodedImage {
 };
 
 DecodedImage LoadImage(const std::string &theFileName, ImageSource theSource) {
-  auto const aFile = theSource == ImageSource::Loose ? gPakInterface.ReadLooseFile(theFileName)
+  auto const aFile = theSource == ImageSource::LOOSE ? gPakInterface.ReadLooseFile(theFileName)
                                                      : gPakInterface.ReadPackedFile(theFileName);
   if (!aFile || aFile->empty() || aFile->size() > INT32_MAX) {
     return {};
@@ -187,17 +189,17 @@ std::unique_ptr<Image> ImageLib::GetImage(const std::string &theFileName, bool t
   }
 
   // A loose image can replace an archived image even when its format differs.
-  auto aLooseImage = ProbeImage(aFilename, anExt, ImageSource::Loose);
+  auto aLooseImage = ProbeImage(aFilename, anExt, ImageSource::LOOSE);
   const bool aHasLooseAlpha = aLooseImage.mImage && aLooseImage.mHasAlpha;
-  auto anImage = aLooseImage.mImage ? std::move(aLooseImage.mImage) : ProbeImage(aFilename, anExt, ImageSource::Packed).mImage;
+  auto anImage = aLooseImage.mImage ? std::move(aLooseImage.mImage) : ProbeImage(aFilename, anExt, ImageSource::PACKED).mImage;
   if (!theLookForAlphaImage || !gAutoLoadAlpha) {
     return anImage;
   }
 
   // Keep the replacement's own alpha unless the pack also provides a mask.
-  auto anAlphaImage = ProbeMask(aFilename, aNameStart, anExt, ImageSource::Loose);
+  auto anAlphaImage = ProbeMask(aFilename, aNameStart, anExt, ImageSource::LOOSE);
   if (!anAlphaImage && !aHasLooseAlpha) {
-    anAlphaImage = ProbeMask(aFilename, aNameStart, anExt, ImageSource::Packed);
+    anAlphaImage = ProbeMask(aFilename, aNameStart, anExt, ImageSource::PACKED);
   }
 
   // Compose alpha channel with image

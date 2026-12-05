@@ -1,5 +1,7 @@
 #include "Gameplay/Minigames/Weather.hpp"
 
+#include <cstdint>
+
 #include "Common/ConstEnums.hpp"
 #include "Common/GameConstants.hpp"
 #include "Common/LawnCommon.hpp"
@@ -23,7 +25,6 @@
 #include "Objects/ZombieType.hpp"
 #include "SexyAppFramework/Common.hpp"
 #include "SexyAppFramework/Font.hpp"
-#include "SexyAppFramework/MTRand.hpp"
 #include "SexyAppFramework/WidgetManager.hpp"
 #include "System/Achievements.hpp"
 #include "System/Music.hpp"
@@ -35,6 +36,18 @@
 #include "Widget/StoreScreen.hpp"
 
 using namespace Sexy;
+
+namespace {
+// lowbias32 integer hash (Chris Wellons).
+uint32_t HashFrame(uint32_t theValue) {
+  theValue ^= theValue >> 16U;
+  theValue *= 0x7feb352dU;
+  theValue ^= theValue >> 15U;
+  theValue *= 0x846ca68bU;
+  theValue ^= theValue >> 16U;
+  return theValue;
+}
+} // namespace
 
 void Weather::Update() {
   if (mApp->mGameMode != GameMode::GAMEMODE_CHALLENGE_RAINING_SEEDS) {
@@ -113,9 +126,9 @@ void Weather::UpdateStorm() {
 }
 
 void Weather::DrawStormFlash(Graphics *g, int theTime, int theMaxAmount) {
-  auto aDrawRand = MTRand(mBoard->mMainCounter / 6);
-  int const aDarkness = TodAnimateCurve(150, 0, theTime, 255 - theMaxAmount, 255, TodCurves::CURVE_LINEAR) +
-                        static_cast<int>(aDrawRand.NextNoAssert(64UL)) - 32;
+  // Flicker changes every 6 frames. A stateless hash avoids seeding a whole Mersenne Twister per frame.
+  int const aFlicker = static_cast<int>(HashFrame(static_cast<uint32_t>(mBoard->mMainCounter / 6)) % 64) - 32;
+  int const aDarkness = TodAnimateCurve(150, 0, theTime, 255 - theMaxAmount, 255, TodCurves::CURVE_LINEAR) + aFlicker;
   g->SetColor(Color(0, 0, 0, ClampInt(aDarkness, 0, 255)));
   g->FillRect(-1000, -1000, 2800, 2600);
 

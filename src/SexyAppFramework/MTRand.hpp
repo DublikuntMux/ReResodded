@@ -1,33 +1,24 @@
 #pragma once
 
-#include <array>
 #include <cstdint>
-#include <string>
+#include <random>
 
 namespace Sexy {
 
-inline constexpr int MTRAND_N = 624;
+inline constexpr uint32_t MTRAND_DEFAULT_SEED = 4357;
 
 class MTRand {
-  std::array<uint32_t, MTRAND_N> mState{}; /* the array for the state vector  */
-  int mStateIndex{};
+  std::mt19937 mEngine;
 
 public:
-  explicit MTRand(const std::string &theSerialData);
-  explicit MTRand(unsigned long theSeed);
-  MTRand();
+  explicit MTRand(uint32_t theSeed = MTRAND_DEFAULT_SEED);
 
-  void SRand(const std::string &theSerialData);
-  void SRand(unsigned long theSeed);
-  unsigned long NextNoAssert();
-  unsigned long Next();
-  unsigned long NextNoAssert(unsigned long theRange);
-  unsigned long Next(unsigned long theRange);
+  void SRand(uint32_t theSeed);
+  // Results are kept to 31 bits so seeded sequences (level layouts) and Sexy::Rand() stay non-negative and
+  // identical to the original game.
+  uint32_t Next();
   int Next(int theRange);
-  float NextNoAssert(float theRange);
   float Next(float theRange);
-
-  std::string Serialize() const;
 
   static void SetRandAllowed(bool theAllowed);
   static bool gIgnoreAssert;

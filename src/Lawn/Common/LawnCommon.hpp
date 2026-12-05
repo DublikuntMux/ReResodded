@@ -17,6 +17,7 @@ class LawnApp;
 class Board;
 class LawnStoneButton;
 class NewLawnButton;
+
 namespace Sexy {
 class Dialog;
 class Checkbox;
