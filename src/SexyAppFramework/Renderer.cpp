@@ -315,6 +315,7 @@ void Renderer::CreateFBO() {
   }
 
   gGLTextureCount++;
+  glBindTexture(GL_TEXTURE_2D, 0);
   glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
@@ -471,7 +472,12 @@ void Renderer::DrawBatches(const glm::mat4 &theProjection, bool theFlipClipRect)
     glDrawArrays(aBatch.mState.mPrimitiveType, static_cast<GLint>(aBatch.mFirstVertex), static_cast<GLsizei>(aBatch.mVertexCount));
   }
 
+  // Leave no texture bound, so a texture can't stay bound for sampling while it is a render target
   for (size_t i = 0; i < GLDrawBatch::MAX_TEXTURES; i++) {
+    if (aState.mTextures[i].mID != 0) {
+      glActiveTexture(static_cast<GLenum>(GL_TEXTURE0 + i));
+      glBindTexture(GL_TEXTURE_2D, 0);
+    }
     if (aState.mTextures[i].mSampler != 0) {
       glBindSampler(static_cast<GLuint>(i), 0);
     }

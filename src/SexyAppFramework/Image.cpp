@@ -403,6 +403,7 @@ void Image::MakeRenderTarget() {
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
   glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, mWidth, mHeight, 0, GL_BGRA, GL_UNSIGNED_BYTE, GetBits());
+  glBindTexture(GL_TEXTURE_2D, 0);
   Renderer::gGLTextureCount++;
 
   glGenFramebuffers(1, &mFBO);
