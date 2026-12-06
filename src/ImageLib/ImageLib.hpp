@@ -1,7 +1,9 @@
 #pragma once
 
 #include <cstdint>
+#include <filesystem>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
@@ -27,6 +29,21 @@ struct ImageView {
   int mNumChannels;
   std::span<const uint32_t> mBits;
 };
+
+struct DecodedPixels {
+  int mWidth = 0;
+  int mHeight = 0;
+  int mSourceChannels = 0;
+  std::vector<uint8_t> mRgba;
+};
+
+std::optional<DecodedPixels> DecodeImage(std::span<const uint8_t> theData);
+
+bool WritePng(const std::filesystem::path &thePath,
+              int theWidth,
+              int theHeight,
+              int theChannels,
+              std::span<const uint8_t> thePixels);
 
 bool WriteImage(const std::string &theFileName,
                 const ImageView &theImage,

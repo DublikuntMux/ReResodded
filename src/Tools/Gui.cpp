@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <cstdint>
+#include <cstring>
 #include <exception>
 #include <filesystem>
 #include <format>
@@ -24,10 +26,10 @@
 #include <imgui_impl_opengl3.h>
 #include <imgui_impl_sdl3.h>
 #include <imgui_stdlib.h>
-#include <stb_image.h>
 
 #include "Definitions.hpp"
 #include "FontBuilder.hpp"
+#include "ImageLib.hpp"
 #include "Pak.hpp"
 #include "Resources.hpp"
 #include "SexyAppFramework/Renderer.hpp"
@@ -91,22 +93,22 @@ struct Texture {
     if (aFile.size() > std::numeric_limits<int>::max()) {
       throw std::runtime_error("PNG is too large to preview");
     }
-    int aChannels = 0;
-    const std::unique_ptr<stbi_uc, decltype(&stbi_image_free)> aPixels(
-        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-        stbi_load_from_memory(reinterpret_cast<const stbi_uc *>(aFile.data()), static_cast<int>(aFile.size()),
-                              &mWidth, &mHeight, &aChannels, 4),
-        stbi_image_free);
-    if (!aPixels) {
+    std::vector<uint8_t> aBytes(aFile.size());
+    if (!aFile.empty()) {
+      std::memcpy(aBytes.data(), aFile.data(), aFile.size());
+    }
+    auto aDecoded = ImageLib::DecodeImage(aBytes);
+    if (!aDecoded) {
       throw std::runtime_error(std::format("Cannot decode '{}'", theFile.string()));
     }
-    if (aChannels == 1) {
-      const auto aSize = static_cast<size_t>(mWidth) * mHeight * 4;
-      for (size_t i = 0; i < aSize; i += 4) {
-        aPixels.get()[i + 3] = aPixels.get()[i];
-        aPixels.get()[i] = 255;
-        aPixels.get()[i + 1] = 255;
-        aPixels.get()[i + 2] = 255;
+    mWidth = aDecoded->mWidth;
+    mHeight = aDecoded->mHeight;
+    if (aDecoded->mSourceChannels == 1) {
+      for (size_t i = 0; i < aDecoded->mRgba.size(); i += 4) {
+        aDecoded->mRgba[i + 3] = aDecoded->mRgba[i];
+        aDecoded->mRgba[i] = 255;
+        aDecoded->mRgba[i + 1] = 255;
+        aDecoded->mRgba[i + 2] = 255;
       }
     }
     if (mId == 0u) {
@@ -115,7 +117,7 @@ struct Texture {
     glBindTexture(GL_TEXTURE_2D, mId);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, mWidth, mHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE, aPixels.get());
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, mWidth, mHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE, aDecoded->mRgba.data());
   }
 };
 

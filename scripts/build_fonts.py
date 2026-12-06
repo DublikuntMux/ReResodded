@@ -16,7 +16,7 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from pathlib import Path
 
-PRESERVED_DATA_FILES = frozenset({"Pix118Bold.txt", "_Pix118Bold.gif"})
+PRESERVED_DATA_FILES = frozenset({"Pix118Bold.txt", "_Pix118Bold.png"})
 
 YELLOW_FILL_RGBA = (213 / 255, 159 / 255, 43 / 255, 1.0)
 GREEN_INSET_FILL_RGBA = (0 / 255, 196 / 255, 0 / 255, 1.0)

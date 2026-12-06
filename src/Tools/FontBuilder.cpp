@@ -31,9 +31,9 @@
 #include FT_STROKER_H
 #include FT_SYNTHESIS_H
 #include FT_TRUETYPE_TABLES_H
-#include <stb_image_write.h>
 
 #include "Files.hpp"
+#include "ImageLib.hpp"
 
 namespace Tools {
 
@@ -288,17 +288,10 @@ using FtFace = FtHandle<FT_Face, FT_Done_Face>;
 using FtStroker = FtHandle<FT_Stroker, FT_Stroker_Done>;
 using FtGlyph = FtHandle<FT_Glyph, FT_Done_Glyph>;
 
-// stb_image_write requires this callback signature.
-// NOLINTNEXTLINE(misc-const-correctness,readability-non-const-parameter)
-void PngWriteCallback(void *theContext, void *theData, int theSize) {
-  static_cast<std::ofstream *>(theContext)->write(static_cast<const char *>(theData), theSize);
-}
-
 bool WriteAtlasPng(const fs::path &thePath, int theWidth, int theHeight, const std::vector<uint8_t> &theAlpha,
                    FontImageFormat theFormat, std::string &theError) {
-  std::ofstream anOutput(thePath, std::ios::binary);
   std::vector<uint8_t> aRgba;
-  const auto *aPixels = theAlpha.data();
+  std::span<const uint8_t> aPixels = theAlpha;
   int aChannels = 1;
   if (theFormat == FontImageFormat::Rgba) {
     aChannels = 4;
@@ -306,9 +299,9 @@ bool WriteAtlasPng(const fs::path &thePath, int theWidth, int theHeight, const s
     for (size_t i = 0; i < theAlpha.size(); ++i) {
       aRgba[i * aChannels + 3] = theAlpha[i];
     }
-    aPixels = aRgba.data();
+    aPixels = aRgba;
   }
-  if (anOutput && stbi_write_png_to_func(PngWriteCallback, &anOutput, theWidth, theHeight, aChannels, aPixels, theWidth * aChannels) != 0 && anOutput.flush()) {
+  if (ImageLib::WritePng(thePath, theWidth, theHeight, aChannels, aPixels)) {
     return true;
   }
   theError = std::format("Failed to write PNG '{}'.", thePath.string());

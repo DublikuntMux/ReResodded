@@ -32,13 +32,13 @@
 namespace {
 constexpr auto UPDATE_INTERVAL = std::chrono::milliseconds(250);
 constexpr auto ART_BASE_URL = "https://media.githubusercontent.com/media/DublikuntMux/ReResodded/refs/heads/main/assets/";
-constexpr auto LOGO_ART = "images/PvZ_Logo.jpg";
-constexpr auto MENU_ART = "reanim/SelectorScreen_BG_Center.jpg";
+constexpr auto LOGO_ART = "images/PvZ_Logo.png";
+constexpr auto MENU_ART = "reanim/SelectorScreen_BG_Center.png";
 constexpr auto SURVIVAL_ART = "reanim/SelectorScreen_Vasebreaker_button.png";
 constexpr auto MINIGAMES_ART = "reanim/SelectorScreen_Survival_button.png";
 constexpr auto PUZZLE_ART = "reanim/SelectorScreen_Challenges_button.png";
 constexpr auto LIMBO_ART = "images/Challenge_Background.png";
-constexpr auto GAME_OVER_ART = "reanim/ZombiesWon.jpg";
+constexpr auto GAME_OVER_ART = "reanim/ZombiesWon.png";
 constexpr auto TROPHY_ART = "images/trophy_hi_res.png";
 constexpr auto ACHIEVEMENTS_ART = "images/Achievements_pedestal.png";
 constexpr auto NOTE_ART = "images/ZombieNoteSmall.png";
@@ -154,7 +154,7 @@ void DiscordPresence::Update(const LawnApp &theApp) {
 DiscordPresence::Activity DiscordPresence::DescribeScene(const LawnApp &theApp) {
   switch (theApp.mGameScene) {
   case GameScenes::SCENE_LOADING:
-    return {"Starting the game", "Loading", "images/titlescreen.jpg"};
+    return {"Starting the game", "Loading", "images/titlescreen.png"};
   case GameScenes::SCENE_MENU:
     if (theApp.mGameSelector && theApp.mGameSelector->mDestY < 0) {
       return {"Main Menu", "Achievements", ACHIEVEMENTS_ART};
@@ -162,7 +162,7 @@ DiscordPresence::Activity DiscordPresence::DescribeScene(const LawnApp &theApp) 
     return {"Main Menu", "Game Selector", MENU_ART};
   case GameScenes::SCENE_LEVEL_INTRO: {
     if (theApp.mGameMode == GameMode::GAMEMODE_INTRO) {
-      return {"Game Intro", "Cutscene", "images/titlescreen.jpg"};
+      return {"Game Intro", "Cutscene", "images/titlescreen.png"};
     }
     const bool aChoosingSeeds = theApp.mBoard && theApp.mBoard->mCutScene->mSeedChoosing;
     Activity anActivity = DescribeLevel(theApp, aChoosingSeeds ? "Choosing Plants" : "Cutscene");

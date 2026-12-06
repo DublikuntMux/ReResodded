@@ -26,7 +26,7 @@ IncludeCategories:
   - Regex: '^<(SDL3|SDL3_mixer|cpptrace|curl|freetype|glad|glm|libavcodec|libavformat|libavutil|libopenmpt|libswresample|libswscale|rapidjson|utf8cpp)/'
     Priority: 3
     SortPriority: 31
-  - Regex: '^<(discord_rpc|imgui[a-z0-9_]*|stb_[a-z_]+|zlib)\.h>$'
+  - Regex: '^<(discord_rpc|gif_lib|imgui[a-z0-9_]*|jpeglib|png|zlib)\.h>$'
     Priority: 3
     SortPriority: 31
   - Regex: '.*'

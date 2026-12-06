@@ -100,7 +100,7 @@ CheckOptions:
   misc-const-correctness.TransformPointersAsValues: false
   # Umbrella headers of these libraries are the supported entry points; do not ask for their
   # internal headers and do not remove the umbrella include.
-  misc-include-cleaner.IgnoreHeaders: 'SDL3/.*;curl/.*;zconf\.h;SDL3_mixer/.*;glm/.*;nlohmann/.*;cpptrace/.*;utf8cpp/.*;utf8/.*;ft2build\.h;freetype/.*;libavcodec/.*;libavformat/.*;libavutil/.*;libswresample/.*;libswscale/.*;imgui.*\.h;cmake_pch\.hxx'
+  misc-include-cleaner.IgnoreHeaders: 'SDL3/.*;curl/.*;zconf\.h;pngconf\.h;pnglibconf\.h;jconfig\.h;jmorecfg\.h;SDL3_mixer/.*;glm/.*;nlohmann/.*;cpptrace/.*;utf8cpp/.*;utf8/.*;ft2build\.h;freetype/.*;libavcodec/.*;libavformat/.*;libavutil/.*;libswresample/.*;libswscale/.*;imgui.*\.h;cmake_pch\.hxx'
   readability-function-cognitive-complexity.Threshold: 50
   readability-function-cognitive-complexity.IgnoreMacros: true
   readability-implicit-bool-conversion.AllowPointerConditions: true

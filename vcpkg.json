@@ -15,6 +15,7 @@
       ]
     },
     "freetype",
+    "giflib",
     {
       "name": "glad",
       "features": [
@@ -32,7 +33,9 @@
         "sdl3-renderer-binding"
       ]
     },
+    "libjpeg-turbo",
     "libopenmpt",
+    "libpng",
     "pango",
     {
       "name": "pkgconf",
@@ -48,7 +51,6 @@
         "mpg123"
       ]
     },
-    "stb",
     "utfcpp",
     "zlib"
   ]

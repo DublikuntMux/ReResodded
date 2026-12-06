@@ -3,19 +3,41 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <ios>
 #include <limits>
 #include <memory>
+#include <optional>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
 
-#include <stb_image.h>
-#include <stb_image_write.h>
-
+#include "Codecs.hpp"
 #include <PakInterface.hpp>
 #include <StringCompare.hpp>
 
 using namespace ImageLib;
+
+bool Detail::ValidateDimensions(int theWidth, int theHeight, int theChannels) {
+  return theWidth > 0 && theHeight > 0 && theChannels > 0 &&
+         theWidth <= std::numeric_limits<int>::max() / theChannels / theHeight;
+}
+
+bool Detail::WriteBinaryFile(const std::filesystem::path &thePath, std::span<const uint8_t> theBytes) {
+  std::ofstream anOutput(thePath, std::ios::binary);
+  if (!anOutput) {
+    return false;
+  }
+  if (!theBytes.empty()) {
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+    anOutput.write(reinterpret_cast<const char *>(theBytes.data()),
+                   static_cast<std::streamsize>(theBytes.size()));
+  }
+  return static_cast<bool>(anOutput.flush());
+}
 
 int Image::GetWidth() const {
   return mWidth;
@@ -29,6 +51,37 @@ uint32_t *Image::GetBits() {
   return mBits.empty() ? nullptr : mBits.data();
 }
 
+std::optional<DecodedPixels> ImageLib::DecodeImage(std::span<const uint8_t> theData) {
+  if (theData.empty() || theData.size() > static_cast<size_t>(std::numeric_limits<int>::max())) {
+    return std::nullopt;
+  }
+
+  constexpr std::array<uint8_t, 8> PNG_SIGNATURE = {0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A};
+  if (theData.size() >= PNG_SIGNATURE.size() &&
+      std::memcmp(theData.data(), PNG_SIGNATURE.data(), PNG_SIGNATURE.size()) == 0) {
+    return Detail::DecodePng(theData);
+  }
+  if (theData.size() >= 3 && theData[0] == 0xFF && theData[1] == 0xD8 && theData[2] == 0xFF) {
+    return Detail::DecodeJpeg(theData);
+  }
+  if (theData.size() >= 6 &&
+      (std::memcmp(theData.data(), "GIF87a", 6) == 0 || std::memcmp(theData.data(), "GIF89a", 6) == 0)) {
+    return Detail::DecodeGif(theData);
+  }
+  if (theData.size() >= 54 && theData[0] == 'B' && theData[1] == 'M') {
+    return Detail::DecodeBmp(theData);
+  }
+  return Detail::DecodeTga(theData);
+}
+
+bool ImageLib::WritePng(const std::filesystem::path &thePath,
+                        int theWidth,
+                        int theHeight,
+                        int theChannels,
+                        std::span<const uint8_t> thePixels) {
+  return Detail::EncodePng(thePath, theWidth, theHeight, theChannels, thePixels);
+}
+
 bool ImageLib::WriteImage(const std::string &theFileName,
                           const ImageView &theImage,
                           const std::string &theExtension,
@@ -39,7 +92,7 @@ bool ImageLib::WriteImage(const std::string &theFileName,
 
   const bool aIsJpg = (CompareNoCase(theExtension, ".jpg") == 0 || CompareNoCase(theExtension, ".jpeg") == 0);
   const int aOutChannels = !aIsJpg && theImage.mNumChannels == 4 ? 4 : 3;
-  if (theImage.mWidth > std::numeric_limits<int>::max() / aOutChannels / theImage.mHeight) {
+  if (!Detail::ValidateDimensions(theImage.mWidth, theImage.mHeight, aOutChannels)) {
     return false;
   }
   const size_t aPixelCount = static_cast<size_t>(theImage.mWidth) * static_cast<size_t>(theImage.mHeight);
@@ -71,25 +124,22 @@ bool ImageLib::WriteImage(const std::string &theFileName,
     }
   }
 
-  std::string const aFilename = theAddExtension ? theFileName + theExtension : theFileName;
+  const std::filesystem::path aFilename(theAddExtension ? theFileName + theExtension : theFileName);
 
-  int ok = 0;
   if (aIsJpg) {
-    ok = stbi_write_jpg(aFilename.c_str(), theImage.mWidth, theImage.mHeight, 3, aData.data(), 100);
-  } else if (CompareNoCase(theExtension, ".png") == 0) {
-    ok = stbi_write_png(aFilename.c_str(),
-                        theImage.mWidth,
-                        theImage.mHeight,
-                        aOutChannels,
-                        aData.data(),
-                        theImage.mWidth * aOutChannels);
-  } else if (CompareNoCase(theExtension, ".bmp") == 0) {
-    ok = stbi_write_bmp(aFilename.c_str(), theImage.mWidth, theImage.mHeight, aOutChannels, aData.data());
-  } else if (CompareNoCase(theExtension, ".tga") == 0) {
-    ok = stbi_write_tga(aFilename.c_str(), theImage.mWidth, theImage.mHeight, aOutChannels, aData.data());
+    return Detail::EncodeJpeg(aFilename, theImage.mWidth, theImage.mHeight, aData);
+  }
+  if (CompareNoCase(theExtension, ".png") == 0) {
+    return Detail::EncodePng(aFilename, theImage.mWidth, theImage.mHeight, aOutChannels, aData);
+  }
+  if (CompareNoCase(theExtension, ".bmp") == 0) {
+    return Detail::EncodeBmp(aFilename, theImage.mWidth, theImage.mHeight, aOutChannels, aData);
+  }
+  if (CompareNoCase(theExtension, ".tga") == 0) {
+    return Detail::EncodeTga(aFilename, theImage.mWidth, theImage.mHeight, aOutChannels, aData);
   }
 
-  return ok != 0;
+  return false;
 }
 
 int ImageLib::gAlphaComposeColor = 0xFFFFFF;
@@ -110,27 +160,20 @@ struct DecodedImage {
 DecodedImage LoadImage(const std::string &theFileName, ImageSource theSource) {
   auto const aFile = theSource == ImageSource::LOOSE ? gPakInterface.ReadLooseFile(theFileName)
                                                      : gPakInterface.ReadPackedFile(theFileName);
-  if (!aFile || aFile->empty() || aFile->size() > INT32_MAX) {
+  if (!aFile || aFile->empty()) {
     return {};
   }
 
-  int aWidth = 0;
-  int aHeight = 0;
-  int aSourceChannels = 0;
+  auto aDecoded = DecodeImage(*aFile);
+  if (!aDecoded || !Detail::ValidateDimensions(aDecoded->mWidth, aDecoded->mHeight, 4)) {
+    return {};
+  }
+
   constexpr int CHANNELS = 4;
-  // For animated GIFs the loader reads the first image, which is the only frame we use.
-  const std::unique_ptr<uint8_t, decltype(&stbi_image_free)> aDecodedImage(
-      stbi_load_from_memory(aFile->data(), static_cast<int>(aFile->size()), &aWidth, &aHeight, &aSourceChannels, CHANNELS),
-      stbi_image_free);
-  if (!aDecodedImage || aWidth <= 0 || aHeight <= 0 ||
-      aWidth > std::numeric_limits<int>::max() / CHANNELS / aHeight) {
-    return {};
-  }
-
-  const size_t aPixelCount = static_cast<size_t>(aWidth) * static_cast<size_t>(aHeight);
+  const size_t aPixelCount = static_cast<size_t>(aDecoded->mWidth) * static_cast<size_t>(aDecoded->mHeight);
   std::vector<uint32_t> aBits;
   aBits.reserve(aPixelCount);
-  const uint8_t *src = aDecodedImage.get();
+  const uint8_t *src = aDecoded->mRgba.data();
   for (size_t i = 0; i < aPixelCount; ++i) {
     aBits.push_back((static_cast<uint32_t>(src[3]) << 24u) |
                     (static_cast<uint32_t>(src[0]) << 16u) |
@@ -140,16 +183,16 @@ DecodedImage LoadImage(const std::string &theFileName, ImageSource theSource) {
   }
 
   auto anImage = std::make_unique<Image>();
-  anImage->mWidth = aWidth;
-  anImage->mHeight = aHeight;
+  anImage->mWidth = aDecoded->mWidth;
+  anImage->mHeight = aDecoded->mHeight;
   anImage->mBits = std::move(aBits);
   anImage->mNumChannels = CHANNELS;
 
-  return {std::move(anImage), aSourceChannels == 2 || aSourceChannels == 4};
+  return {std::move(anImage), aDecoded->mSourceChannels == 2 || aDecoded->mSourceChannels == 4};
 }
 
 DecodedImage ProbeImage(const std::string &theStem, const std::string &theExtension, ImageSource theSource) {
-  constexpr std::array EXTENSIONS = {".png", ".jpg", ".gif", ".tga"};
+  constexpr std::array EXTENSIONS = {".png", ".jpg", ".gif", ".tga", ".jpeg", ".bmp"};
   for (const char *anExtension : EXTENSIONS) {
     if (theExtension.empty() || CompareNoCase(theExtension, anExtension) == 0) {
       if (auto aDecoded = LoadImage(theStem + anExtension, theSource); aDecoded.mImage) {
