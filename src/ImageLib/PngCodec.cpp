@@ -12,6 +12,7 @@
 
 #include "Codecs.hpp"
 #include "ImageLib.hpp"
+#include <pngconf.h>
 
 namespace ImageLib::Detail {
 namespace {

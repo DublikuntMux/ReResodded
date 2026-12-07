@@ -14,6 +14,7 @@
 #include "Objects/PlantType.hpp"
 #include "Objects/ZombieType.hpp"
 #include "Objects/Zombies/Swimmers.hpp"
+#include "Objects/Zombies/Walkers.hpp"
 
 namespace {
 using namespace Sexy;
@@ -407,7 +408,7 @@ constexpr auto ADVENTURE_LEVELS = std::to_array<AdventureLevel>({
     {
         .mBackground = BackgroundType::BACKGROUND_5_ROOF,
         .mNumWaves = 30,
-        .mZombies = ZOMBIES<Normal, Conehead, Football, Pogo, Ladder>,
+        .mZombies = ZOMBIES<Normal, Conehead, Buckethead, Football, JackInTheBox, Pogo, Ladder>,
         .mAmbush = {.mCount = 3, .mPoints = 5},
         .mFlowerPotColumns = 3,
         .mAward = FoundItem{CoinType::Of<Coins::WateringCan>(), "[FOUND_WATERING_CAN]", "[WATERING_CAN]", "[WATERING_CAN_DESCRIPTION]", &IMAGE_WATERINGCAN, 160, &SOUND_TAP2},
