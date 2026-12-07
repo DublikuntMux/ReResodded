@@ -34,6 +34,7 @@ enum class
       LITTLE_TROUBLE = 1ULL << 10U,
       STORMY_NIGHT = 1ULL << 11U,
       BUNGEE_BLITZ = 1ULL << 12U,
+      ZOMBIE_MUTINY = 1ULL << 42U,
       MINI_BOSS = 1ULL << 13U,
       FINAL_BOSS = 1ULL << 14U,
       // A garden to tend: garden tools and a store button instead of the shovel and the game menu

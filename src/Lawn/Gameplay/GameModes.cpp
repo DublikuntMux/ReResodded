@@ -71,6 +71,18 @@ constexpr auto BUNGEE_BLITZ_ZOMBIES = std::to_array<ZombieType>({
     ZombieType::Of<Zombies::Ladder>(),
 });
 
+constexpr auto ZOMBIE_MUTINY_ZOMBIES = std::to_array<ZombieType>({
+    ZombieType::Of<Zombies::Normal>(),
+    ZombieType::Of<Zombies::Conehead>(),
+    ZombieType::Of<Zombies::PoleVaulter>(),
+    ZombieType::Of<Zombies::Buckethead>(),
+    ZombieType::Of<Zombies::Newspaper>(),
+    ZombieType::Of<Zombies::ScreenDoor>(),
+    ZombieType::Of<Zombies::Football>(),
+    ZombieType::Of<Zombies::JackInTheBox>(),
+    ZombieType::Of<Zombies::Ladder>(),
+});
+
 constexpr auto SUNNY_DAY_ZOMBIES = std::to_array<ZombieType>({
     ZombieType::Of<Zombies::Normal>(),
     ZombieType::Of<Zombies::Buckethead>(),
@@ -309,6 +321,22 @@ constexpr auto BUNGEE_BLITZ_CONVEYOR = std::to_array<ConveyorSeed>({
     {SeedType::Of<Plants::Chomper>(), 25},
     {SeedType::Of<Plants::Pumpkin>(), 15},
     {SeedType::Of<Plants::CherryBomb>(), 10},
+});
+
+constexpr auto ZOMBIE_MUTINY_CONVEYOR = std::to_array<ConveyorSeed>({
+    {SeedType::Of<Plants::HypnoShroom>(), 35},
+    {SeedType::Of<Plants::FlowerPot>(), 28},
+    {SeedType::Of<Plants::Garlic>(), 15},
+    {SeedType::Of<Plants::Pumpkin>(), 12},
+    {SeedType::Of<Plants::MagnetShroom>(), 10},
+    {SeedType::Of<Plants::IceShroom>(), 8},
+    {SeedType::Of<Plants::DoomShroom>(), 4},
+});
+
+constexpr auto ZOMBIE_MUTINY_FIRST_SEEDS = std::to_array<SeedType>({
+    SeedType::Of<Plants::HypnoShroom>(),
+    SeedType::Of<Plants::HypnoShroom>(),
+    SeedType::Of<Plants::Garlic>(),
 });
 
 constexpr auto PORTAL_COMBAT_CONVEYOR = std::to_array<ConveyorSeed>({
@@ -601,6 +629,21 @@ constexpr GameModeDefinition BUNGEE_BLITZ = {
     .mZombies = BUNGEE_BLITZ_ZOMBIES,
     .mConveyorSeeds = BUNGEE_BLITZ_CONVEYOR,
     .mConveyorCountDown = 200,
+};
+
+constexpr GameModeDefinition ZOMBIE_MUTINY = {
+    .mTraits = GameModeTraits::ZOMBIE_MUTINY,
+    .mBackground = BackgroundType::BACKGROUND_6_BOSS,
+    .mMusic = MusicTune::MUSIC_TUNE_MINIGAME_LOONBOON,
+    .mNumWaves = 30,
+    .mZombiePointsMultiplier = 2,
+    .mZombieCountDown = 200,
+    .mZombieCountDownStart = 200,
+    .mZombies = ZOMBIE_MUTINY_ZOMBIES,
+    .mConveyorSeeds = ZOMBIE_MUTINY_CONVEYOR,
+    .mFirstConveyorSeeds = ZOMBIE_MUTINY_FIRST_SEEDS,
+    .mConveyorCountDown = 180,
+    .mConveyorDelayMultiplier = 0.85f,
 };
 
 constexpr GameModeDefinition FINAL_BOSS = {
@@ -1019,6 +1062,10 @@ constexpr auto GAME_MODE_ROWS = std::to_array<GameModeRow>({
             .mIntroMusic = MusicTune::MUSIC_TUNE_POOL_WATERYGRAVES,
         },
     },
+    {
+        .mGameMode = GameMode::GAMEMODE_CHALLENGE_ZOMBIE_MUTINY,
+        .mDefinition = ZOMBIE_MUTINY,
+    },
 });
 
 constexpr EnumArray<GameModeDefinition, GameMode::NUM_GAME_MODES> GAME_MODE_DEFINITIONS = [] {
@@ -1074,6 +1121,7 @@ constexpr auto ADVENTURE_LEVEL_DEFINITIONS = [] {
   });
   aTable[45] = BUNGEE_BLITZ;
   aTable[50] = MiniBoss(LEVEL_50_CONVEYOR);
+  aTable[55] = ZOMBIE_MUTINY;
   aTable[60] = FINAL_BOSS;
   return aTable;
 }();

@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -10,7 +11,9 @@
 #include <format>
 #include <limits>
 #include <string>
+#include <string_view>
 #include <utility>
+#include <vector>
 
 #include <glad/glad.h>
 
@@ -1041,6 +1044,71 @@ bool DrawTotalHouseCounter(const char *theLabel, std::array<int, N> &theCounts, 
 int &ProfileRecord(PlayerInfo &theProfile, GameMode theMode) {
   return theProfile.mChallengeRecords[static_cast<int>(theMode) - static_cast<int>(GameMode::GAMEMODE_SURVIVAL_NORMAL_STAGE_1)];
 }
+
+int ChallengeCompletionTarget(GameMode theMode) {
+  if (LawnApp::IsSurvivalNormal(theMode)) {
+    return SURVIVAL_NORMAL_FLAGS;
+  }
+  if (LawnApp::IsSurvivalHard(theMode)) {
+    return SURVIVAL_HARD_FLAGS;
+  }
+  return 1;
+}
+
+void CompleteAllChallengeTrophies(PlayerInfo &theProfile) {
+  theProfile.mFinishedAdventure = std::max(1, theProfile.mFinishedAdventure);
+  theProfile.mHasUnlockedMinigames = true;
+  theProfile.mHasUnlockedPuzzleMode = true;
+  theProfile.mHasUnlockedSurvivalMode = true;
+  theProfile.mHasNewMiniGame = false;
+  theProfile.mHasNewScaryPotter = false;
+  theProfile.mHasNewIZombie = false;
+  theProfile.mHasNewSurvival = false;
+  for (const ChallengeDefinition &aChallenge : gChallengeDefs) {
+    if (aChallenge.mPage != ChallengePage::CHALLENGE_PAGE_SURVIVAL &&
+        aChallenge.mPage != ChallengePage::CHALLENGE_PAGE_CHALLENGE &&
+        aChallenge.mPage != ChallengePage::CHALLENGE_PAGE_PUZZLE) {
+      continue;
+    }
+
+    const GameMode aMode = aChallenge.mChallengeMode;
+    if (!HasFlag(GetGameModeDefinition(aMode).mTraits, GameModeTraits::ENDLESS)) {
+      int &aRecord = ProfileRecord(theProfile, aMode);
+      aRecord = std::max(aRecord, ChallengeCompletionTarget(aMode));
+    }
+  }
+}
+
+void EnsurePageUnlockedForCompletion(PlayerInfo &theProfile, ChallengePage thePage) {
+  theProfile.mFinishedAdventure = std::max(1, theProfile.mFinishedAdventure);
+  switch (thePage) {
+  case ChallengePage::CHALLENGE_PAGE_CHALLENGE:
+    theProfile.mHasUnlockedMinigames = true;
+    theProfile.mHasNewMiniGame = false;
+    break;
+  case ChallengePage::CHALLENGE_PAGE_PUZZLE:
+    theProfile.mHasUnlockedPuzzleMode = true;
+    theProfile.mHasNewScaryPotter = false;
+    theProfile.mHasNewIZombie = false;
+    break;
+  case ChallengePage::CHALLENGE_PAGE_SURVIVAL:
+    theProfile.mHasUnlockedSurvivalMode = true;
+    theProfile.mHasNewSurvival = false;
+    break;
+  default:
+    break;
+  }
+}
+
+bool ContainsCaseInsensitive(std::string_view theText, std::string_view theNeedle) {
+  if (theNeedle.empty()) {
+    return true;
+  }
+  auto const anIt = std::ranges::search(theText, theNeedle, [](char a, char b) {
+    return std::tolower(static_cast<unsigned char>(a)) == std::tolower(static_cast<unsigned char>(b));
+  });
+  return !anIt.empty();
+}
 } // namespace
 
 bool DebuggerWindow::DrawProfileInfo(PlayerInfo &theProfile, bool &theProgressChanged) const {
@@ -1102,26 +1170,7 @@ bool DebuggerWindow::DrawProfileInfo(PlayerInfo &theProfile, bool &theProgressCh
   }
   ImGui::SameLine();
   if (ImGui::Button("Award Gold Trophy")) {
-    theProfile.mFinishedAdventure = std::max(1, theProfile.mFinishedAdventure);
-    for (const ChallengeDefinition &aChallenge : gChallengeDefs) {
-      if (aChallenge.mPage != ChallengePage::CHALLENGE_PAGE_SURVIVAL &&
-          aChallenge.mPage != ChallengePage::CHALLENGE_PAGE_CHALLENGE &&
-          aChallenge.mPage != ChallengePage::CHALLENGE_PAGE_PUZZLE) {
-        continue;
-      }
-
-      const GameMode aMode = aChallenge.mChallengeMode;
-      if (!HasFlag(GetGameModeDefinition(aMode).mTraits, GameModeTraits::ENDLESS)) {
-        int aFlags = 1;
-        if (LawnApp::IsSurvivalNormal(aMode)) {
-          aFlags = SURVIVAL_NORMAL_FLAGS;
-        } else if (LawnApp::IsSurvivalHard(aMode)) {
-          aFlags = SURVIVAL_HARD_FLAGS;
-        }
-        int &aRecord = ProfileRecord(theProfile, aMode);
-        aRecord = std::max(aRecord, aFlags);
-      }
-    }
+    CompleteAllChallengeTrophies(theProfile);
     theProgressChanged = true;
   }
   ImGui::EndDisabled();
@@ -1149,9 +1198,7 @@ bool DebuggerWindow::DrawProfileInfo(PlayerInfo &theProfile, bool &theProgressCh
   ImGui::SeparatorText("Actions");
   ImGui::BeginDisabled(anAdventureBoardActive);
   if (ImGui::Button("Full Unlock")) {
-    theProfile.mFinishedAdventure = std::max(1, theProfile.mFinishedAdventure);
-    theProfile.mHasUnlockedMinigames = theProfile.mHasUnlockedPuzzleMode = theProfile.mHasUnlockedSurvivalMode = true;
-    theProfile.mHasNewMiniGame = theProfile.mHasNewScaryPotter = theProfile.mHasNewIZombie = theProfile.mHasNewSurvival = true;
+    CompleteAllChallengeTrophies(theProfile);
     theProfile.AddCoins(100000);
     theProfile.mEarnedAchievements.fill(true);
     theProfile.mShownAchievements.fill(true);
@@ -1207,6 +1254,227 @@ bool DebuggerWindow::DrawProfilePurchases(PlayerInfo &theProfile) {
   return aChanged;
 }
 
+namespace {
+std::vector<int> GetSortedPageEntries(ChallengePage thePage) {
+  std::vector<int> aEntries;
+  for (int i = 0; i < NUM_CHALLENGE_MODES; i++) {
+    if (gChallengeDefs[i].mPage == thePage) {
+      aEntries.push_back(i);
+    }
+  }
+  std::ranges::sort(aEntries, [](int a, int b) {
+    if (gChallengeDefs[a].mRow != gChallengeDefs[b].mRow) {
+      return gChallengeDefs[a].mRow < gChallengeDefs[b].mRow;
+    }
+    return gChallengeDefs[a].mCol < gChallengeDefs[b].mCol;
+  });
+  return aEntries;
+}
+
+bool DrawRecordPageUnlockCheckbox(PlayerInfo &theProfile, ChallengePage thePage) {
+  bool *aFlag = nullptr;
+  switch (thePage) {
+  case ChallengePage::CHALLENGE_PAGE_CHALLENGE:
+    aFlag = &theProfile.mHasUnlockedMinigames;
+    break;
+  case ChallengePage::CHALLENGE_PAGE_PUZZLE:
+    aFlag = &theProfile.mHasUnlockedPuzzleMode;
+    break;
+  case ChallengePage::CHALLENGE_PAGE_SURVIVAL:
+    aFlag = &theProfile.mHasUnlockedSurvivalMode;
+    break;
+  default:
+    return false;
+  }
+  bool const aChanged = ImGui::Checkbox("Menu Unlocked", aFlag);
+  ImGui::SameLine();
+  return aChanged;
+}
+
+bool CompleteAllEntries(PlayerInfo &theProfile, ChallengePage thePage, const std::vector<int> &theEntries) {
+  bool aChanged = false;
+  if (thePage != ChallengePage::CHALLENGE_PAGE_LIMBO) {
+    int const aPrevAdventure = theProfile.mFinishedAdventure;
+    EnsurePageUnlockedForCompletion(theProfile, thePage);
+    aChanged |= theProfile.mFinishedAdventure != aPrevAdventure;
+  }
+  for (int const aIdx : theEntries) {
+    GameMode const aMode = gChallengeDefs[aIdx].mChallengeMode;
+    if (HasFlag(GetGameModeDefinition(aMode).mTraits, GameModeTraits::ENDLESS)) {
+      continue;
+    }
+    int const aTarget = ChallengeCompletionTarget(aMode);
+    if (theProfile.mChallengeRecords[aIdx] < aTarget) {
+      theProfile.mChallengeRecords[aIdx] = aTarget;
+      aChanged = true;
+    }
+  }
+  return aChanged;
+}
+
+bool CompleteNextEntry(const LawnApp &theApp, PlayerInfo &theProfile, ChallengePage thePage,
+                       const std::vector<int> &theEntries) {
+  for (int const aIdx : theEntries) {
+    GameMode const aMode = gChallengeDefs[aIdx].mChallengeMode;
+    if (!HasFlag(GetGameModeDefinition(aMode).mTraits, GameModeTraits::ENDLESS) && !theApp.HasBeatenChallenge(aMode)) {
+      theProfile.mChallengeRecords[aIdx] = ChallengeCompletionTarget(aMode);
+      if (thePage != ChallengePage::CHALLENGE_PAGE_LIMBO) {
+        EnsurePageUnlockedForCompletion(theProfile, thePage);
+      }
+      return true;
+    }
+  }
+  return false;
+}
+
+bool ResetAllEntries(PlayerInfo &theProfile, const std::vector<int> &theEntries) {
+  bool aChanged = false;
+  for (int const aIdx : theEntries) {
+    if (theProfile.mChallengeRecords[aIdx] != 0) {
+      theProfile.mChallengeRecords[aIdx] = 0;
+      aChanged = true;
+    }
+  }
+  return aChanged;
+}
+
+bool DrawRecordRow(LawnApp &theApp, PlayerInfo &theProfile, int theIdx, bool theCanFastLoad) {
+  ChallengeDefinition const &aDef = gChallengeDefs[theIdx];
+  GameMode const aMode = aDef.mChallengeMode;
+  bool const aIsEndless = HasFlag(GetGameModeDefinition(aMode).mTraits, GameModeTraits::ENDLESS);
+  int const aTarget = ChallengeCompletionTarget(aMode);
+  bool aChanged = false;
+
+  ImGui::PushID(theIdx);
+  ImGui::TableNextRow();
+
+  ImGui::TableSetColumnIndex(0);
+  if (aIsEndless) {
+    ImGui::TextDisabled("∞");
+  } else {
+    bool aBeaten = theApp.HasBeatenChallenge(aMode);
+    if (ImGui::Checkbox("##done", &aBeaten)) {
+      theProfile.mChallengeRecords[theIdx] = aBeaten ? aTarget : 0;
+      if (aBeaten && aDef.mPage != ChallengePage::CHALLENGE_PAGE_LIMBO) {
+        EnsurePageUnlockedForCompletion(theProfile, aDef.mPage);
+      }
+      aChanged = true;
+    }
+  }
+
+  ImGui::TableSetColumnIndex(1);
+  ImGui::TextUnformatted(TodStringTranslate(aDef.mChallengeName).c_str());
+
+  ImGui::TableSetColumnIndex(2);
+  ImGui::SetNextItemWidth(-1.0f);
+  aChanged |= InputProfileInt("##rec", theProfile.mChallengeRecords[theIdx]);
+
+  ImGui::TableSetColumnIndex(3);
+  ImGui::BeginDisabled(!theCanFastLoad);
+  if (ImGui::SmallButton("Play")) {
+    theApp.FastLoad(aMode);
+  }
+  ImGui::EndDisabled();
+
+  ImGui::PopID();
+  return aChanged;
+}
+
+bool DrawRecordPageTable(LawnApp &theApp, PlayerInfo &theProfile, const std::vector<int> &theEntries,
+                         std::string_view theFilter) {
+  if (!ImGui::BeginTable("ChallengeRecordsTable", 4, SCROLL_TABLE_FLAGS)) {
+    return false;
+  }
+
+  ImGui::TableSetupScrollFreeze(0, 1);
+  ImGui::TableSetupColumn("Done", ImGuiTableColumnFlags_WidthFixed, 48.0f);
+  ImGui::TableSetupColumn("Challenge", ImGuiTableColumnFlags_WidthStretch);
+  ImGui::TableSetupColumn("Record", ImGuiTableColumnFlags_WidthFixed, 105.0f);
+  ImGui::TableSetupColumn("Launch", ImGuiTableColumnFlags_WidthFixed, 54.0f);
+  ImGui::TableHeadersRow();
+
+  bool const aCanFastLoad = theApp.mPlayerInfo != nullptr && theApp.mGameScene != GameScenes::SCENE_LOADING;
+  bool aChanged = false;
+  for (int const aIdx : theEntries) {
+    std::string const aName = TodStringTranslate(gChallengeDefs[aIdx].mChallengeName);
+    if (ContainsCaseInsensitive(aName, theFilter)) {
+      aChanged |= DrawRecordRow(theApp, theProfile, aIdx, aCanFastLoad);
+    }
+  }
+  ImGui::EndTable();
+  return aChanged;
+}
+
+bool DrawRecordPageTab(LawnApp &theApp, PlayerInfo &theProfile, const char *theTabName, ChallengePage thePage,
+                       std::string_view theFilter) {
+  int const aTrophiesGot = theApp.GetNumTrophies(thePage);
+  int const aTrophiesTotal = thePage == ChallengePage::CHALLENGE_PAGE_LIMBO ? 0 : LawnApp::GetTotalTrophies(thePage);
+  std::string const aTabLabel =
+      aTrophiesTotal > 0 ? std::format("{} ({}/{})###rec_page_{}", theTabName, aTrophiesGot, aTrophiesTotal, static_cast<int>(thePage))
+                         : std::format("{}###rec_page_{}", theTabName, static_cast<int>(thePage));
+
+  if (!ImGui::BeginTabItem(aTabLabel.c_str())) {
+    return false;
+  }
+
+  std::vector<int> const aEntries = GetSortedPageEntries(thePage);
+  if (aTrophiesTotal > 0) {
+    float const aRatio = static_cast<float>(aTrophiesGot) / static_cast<float>(aTrophiesTotal);
+    std::string const aOverlay = std::format("Trophies: {} / {}", aTrophiesGot, aTrophiesTotal);
+    ImGui::ProgressBar(aRatio, ImVec2(-1.0f, 0.0f), aOverlay.c_str());
+  }
+
+  bool aChanged = DrawRecordPageUnlockCheckbox(theProfile, thePage);
+  if (ImGui::Button("Complete All")) {
+    aChanged |= CompleteAllEntries(theProfile, thePage, aEntries);
+  }
+  ImGui::SameLine();
+  if (ImGui::Button("Complete Next")) {
+    aChanged |= CompleteNextEntry(theApp, theProfile, thePage, aEntries);
+  }
+  ImGui::SameLine();
+  if (ImGui::Button("Reset All")) {
+    aChanged |= ResetAllEntries(theProfile, aEntries);
+  }
+  if (theApp.mChallengeScreen != nullptr) {
+    ImGui::SameLine();
+    if (ImGui::Checkbox("Show All Cards", &theApp.mChallengeScreen->mCheatEnableChallenges)) {
+      theApp.mChallengeScreen->RefreshFromProfile();
+    }
+  }
+
+  aChanged |= DrawRecordPageTable(theApp, theProfile, aEntries, theFilter);
+  ImGui::EndTabItem();
+  return aChanged;
+}
+} // namespace
+
+bool DebuggerWindow::DrawProfileRecords(PlayerInfo &theProfile) {
+  static constexpr auto RECORD_PAGES = std::to_array<std::pair<const char *, ChallengePage>>({
+      {"Minigames", ChallengePage::CHALLENGE_PAGE_CHALLENGE},
+      {"Puzzle", ChallengePage::CHALLENGE_PAGE_PUZZLE},
+      {"Survival", ChallengePage::CHALLENGE_PAGE_SURVIVAL},
+      {"Limbo", ChallengePage::CHALLENGE_PAGE_LIMBO},
+  });
+
+  ImGui::SetNextItemWidth(220);
+  ImGui::InputTextWithHint("##challenge_filter", "Filter by name...", mChallengeFilter.data(), mChallengeFilter.size());
+  ImGui::SameLine();
+  if (ImGui::SmallButton("Clear##challenge_filter_clear")) {
+    mChallengeFilter[0] = '\0';
+  }
+
+  bool aChanged = false;
+  if (ImGui::BeginTabBar("RecordPageTabs")) {
+    std::string_view const aFilter(mChallengeFilter.data());
+    for (const auto &[aTabName, aPage] : RECORD_PAGES) {
+      aChanged |= DrawRecordPageTab(*mApp, theProfile, aTabName, aPage, aFilter);
+    }
+    ImGui::EndTabBar();
+  }
+  return aChanged;
+}
+
 void DebuggerWindow::DrawSaveFileTab() {
   if (!mApp->mPlayerInfo) {
     ImGui::TextDisabled("No profile loaded");
@@ -1228,11 +1496,7 @@ void DebuggerWindow::DrawSaveFileTab() {
       ImGui::EndTabItem();
     }
     if (ImGui::BeginTabItem("Records")) {
-      for (int i = 0; i < NUM_CHALLENGE_MODES; i++) {
-        ImGui::PushID(i);
-        aProgressChanged |= InputProfileInt(TodStringTranslate(gChallengeDefs[i].mChallengeName).c_str(), pi->mChallengeRecords[i]);
-        ImGui::PopID();
-      }
+      aProgressChanged |= DrawProfileRecords(*pi);
       ImGui::EndTabItem();
     }
     if (ImGui::BeginTabItem("Purchases")) {
@@ -1250,6 +1514,9 @@ void DebuggerWindow::DrawSaveFileTab() {
       } else if (mApp->mGameSelector->mStatsHouseWidget) {
         mApp->mGameSelector->mStatsHouseWidget->SyncStats();
       }
+    }
+    if (aProgressChanged && mApp->mChallengeScreen) {
+      mApp->mChallengeScreen->RefreshFromProfile();
     }
   }
 }

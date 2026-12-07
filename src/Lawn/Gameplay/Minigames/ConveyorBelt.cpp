@@ -91,6 +91,22 @@ int ConveyorBelt::GetSeedWeight(SeedType theSeedType, int theBaseWeight, bool th
     }
   }
 
+  if (mApp->HasTrait(GameModeTraits::ZOMBIE_MUTINY)) {
+    if (theSeedType == SeedType::Of<Plants::HypnoShroom>() && aCountInBank == 0 &&
+        mBoard->CountPlantByType(SeedType::Of<Plants::HypnoShroom>()) < 2) {
+      aWeight *= 3;
+    } else if (theSeedType == SeedType::Of<Plants::FlowerPot>() &&
+               mBoard->mGrid.CountEmptyPotsOrLilies(SeedType::Of<Plants::FlowerPot>()) <= 2) {
+      aWeight *= 2;
+    } else if (theSeedType == SeedType::Of<Plants::MagnetShroom>() && aTotalCount >= 4) {
+      aWeight = 1;
+    } else if (theSeedType == SeedType::Of<Plants::Garlic>() && aTotalCount >= 6) {
+      aWeight = 2;
+    } else if (theSeedType == SeedType::Of<Plants::DoomShroom>() && aCountInBank >= 1) {
+      return 0;
+    }
+  }
+
   if (theAvoidRepeats) {
     if (aCountInBank >= 4) {
       aWeight = 1;

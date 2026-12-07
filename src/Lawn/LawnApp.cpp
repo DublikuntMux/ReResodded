@@ -1016,7 +1016,7 @@ bool LawnApp::UpdatePlayerProfileForFinishingLevel() const {
 
     if (aUnlockedNewChallenge && HasFinishedAdventure()) {
       int const aNumTrophies = GetNumTrophies(ChallengePage::CHALLENGE_PAGE_CHALLENGE);
-      if (aNumTrophies <= 17) {
+      if (aNumTrophies <= GetTotalTrophies(ChallengePage::CHALLENGE_PAGE_CHALLENGE) - 3) {
         mPlayerInfo->mHasNewMiniGame = true;
       }
     }
@@ -1050,7 +1050,8 @@ void LawnApp::CheckForGameEnd() {
   } else {
     KillBoard();
 
-    if (GetNumTrophies(ChallengePage::CHALLENGE_PAGE_CHALLENGE) == 20) {
+    if (GetNumTrophies(ChallengePage::CHALLENGE_PAGE_CHALLENGE) ==
+        GetTotalTrophies(ChallengePage::CHALLENGE_PAGE_CHALLENGE)) {
       mAchievements->GiveAchievement(AchievementID::ACHIEVEMENT_BEYOND_THE_GRAVE, true);
     }
 
@@ -2123,9 +2124,25 @@ int LawnApp::GetNumTrophies(ChallengePage thePage) const {
   return aNumTrophies;
 }
 
+int LawnApp::GetTotalTrophies(ChallengePage thePage) {
+  int aTotalTrophies = 0;
+
+  for (int i = 0; i < NUM_CHALLENGE_MODES; i++) {
+    const ChallengeDefinition &aDef = GetChallengeDefinition(i);
+    if (aDef.mPage == thePage && !HasFlag(GetGameModeDefinition(aDef.mChallengeMode).mTraits, GameModeTraits::ENDLESS)) {
+      aTotalTrophies++;
+    }
+  }
+
+  return aTotalTrophies;
+}
+
 int LawnApp::TrophiesNeedForGoldSunflower() const {
-  return 48 - GetNumTrophies(ChallengePage::CHALLENGE_PAGE_SURVIVAL) - GetNumTrophies(ChallengePage::CHALLENGE_PAGE_CHALLENGE) -
-         GetNumTrophies(ChallengePage::CHALLENGE_PAGE_PUZZLE);
+  int const aTotalTrophies = GetTotalTrophies(ChallengePage::CHALLENGE_PAGE_SURVIVAL) +
+                             GetTotalTrophies(ChallengePage::CHALLENGE_PAGE_CHALLENGE) +
+                             GetTotalTrophies(ChallengePage::CHALLENGE_PAGE_PUZZLE);
+  return aTotalTrophies - GetNumTrophies(ChallengePage::CHALLENGE_PAGE_SURVIVAL) -
+         GetNumTrophies(ChallengePage::CHALLENGE_PAGE_CHALLENGE) - GetNumTrophies(ChallengePage::CHALLENGE_PAGE_PUZZLE);
 }
 
 bool LawnApp::EarnedGoldTrophy() const {

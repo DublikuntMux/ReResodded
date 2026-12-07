@@ -7,6 +7,8 @@
 #include <string>
 
 #include "Common/ConstEnums.hpp"
+#include "Common/GameConstants.hpp"
+#include "Common/LawnCommon.hpp"
 #include "Common/Resources.hpp"
 #include "Gameplay/GameModes.hpp"
 #include "Gameplay/ToolTipWidget.hpp"
@@ -15,6 +17,8 @@
 #include "SexyAppFramework/Color.hpp"
 #include "SexyAppFramework/Common.hpp"
 #include "SexyAppFramework/EnumUtils.hpp"
+#include "SexyAppFramework/KeyCodes.hpp"
+#include "SexyAppFramework/Point.hpp"
 #include "SexyAppFramework/Rect.hpp"
 #include "SexyAppFramework/WidgetManager.hpp"
 #include "System/Music.hpp"
@@ -25,6 +29,36 @@
 #include "Widget/GameButton.hpp"
 
 using namespace Sexy;
+
+namespace {
+constexpr int GRID_TOP = 84;
+constexpr int GRID_BOTTOM = 564;
+constexpr int GRID_VIEWPORT_HEIGHT = GRID_BOTTOM - GRID_TOP;
+constexpr int BUTTON_WIDTH = 104;
+constexpr int BUTTON_HEIGHT = 115;
+constexpr int CARD_FRAME_TOP_OFFSET = 2;
+constexpr int CARD_FRAME_HEIGHT = 120;
+constexpr int STANDARD_TOP_PAD = 6;
+constexpr int STANDARD_BOTTOM_PAD = 8;
+constexpr int STANDARD_ROW_STRIDE = 118;
+constexpr int SURVIVAL_TOP_OFFSET = 125;
+constexpr int SURVIVAL_ROW_STRIDE = 145;
+constexpr int DEFAULT_COL_START_X = 38;
+constexpr int DEFAULT_COL_STRIDE = 155;
+constexpr int SCROLLABLE_COL_START_X = 32;
+constexpr int SCROLLABLE_COL_STRIDE = 148;
+constexpr int SCROLLBAR_X = 772;
+constexpr int SCROLLBAR_WIDTH = 12;
+constexpr int SCROLLBAR_PAD_Y = 6;
+constexpr float SCROLL_STEP = 60.0f;
+
+constexpr Rect GRID_VIEWPORT(0, GRID_TOP, BOARD_WIDTH, GRID_VIEWPORT_HEIGHT);
+
+bool IsStandardGridPage(ChallengePage thePage) {
+  return thePage == ChallengePage::CHALLENGE_PAGE_CHALLENGE || thePage == ChallengePage::CHALLENGE_PAGE_LIMBO ||
+         thePage == ChallengePage::CHALLENGE_PAGE_PUZZLE;
+}
+} // namespace
 
 std::array<ChallengeDefinition, NUM_CHALLENGE_MODES> gChallengeDefs = {
     {
@@ -65,16 +99,16 @@ std::array<ChallengeDefinition, NUM_CHALLENGE_MODES> gChallengeDefs = {
         {GameMode::GAMEMODE_CHALLENGE_FINAL_BOSS, 19, ChallengePage::CHALLENGE_PAGE_CHALLENGE, 3, 4, "[FINAL_BOSS]"},
         {GameMode::GAMEMODE_CHALLENGE_ART_CHALLENGE_WALLNUT, 0, ChallengePage::CHALLENGE_PAGE_LIMBO, 0, 0, "[ART_CHALLENGE_WALL_NUT]"},
         {GameMode::GAMEMODE_CHALLENGE_SUNNY_DAY, 1, ChallengePage::CHALLENGE_PAGE_LIMBO, 0, 1, "[SUNNY_DAY]"},
-        {GameMode::GAMEMODE_CHALLENGE_RESODDED, 2, ChallengePage::CHALLENGE_PAGE_LIMBO, 0, 2, "[UNSODDED]"},
+        {GameMode::GAMEMODE_CHALLENGE_RESODDED, 23, ChallengePage::CHALLENGE_PAGE_CHALLENGE, 4, 1, "[UNSODDED]"},
         {GameMode::GAMEMODE_CHALLENGE_BIG_TIME, 3, ChallengePage::CHALLENGE_PAGE_LIMBO, 0, 3, "[BIG_TIME]"},
         {GameMode::GAMEMODE_CHALLENGE_ART_CHALLENGE_SUNFLOWER, 4, ChallengePage::CHALLENGE_PAGE_LIMBO, 0, 4, "[ART_CHALLENGE_SUNFLOWER]"},
         {GameMode::GAMEMODE_CHALLENGE_AIR_RAID, 5, ChallengePage::CHALLENGE_PAGE_LIMBO, 1, 0, "[AIR_RAID]"},
         {GameMode::GAMEMODE_CHALLENGE_ICE, 6, ChallengePage::CHALLENGE_PAGE_LIMBO, 1, 1, "[ICE_LEVEL]"},
         {GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN, 7, ChallengePage::CHALLENGE_PAGE_LIMBO, 1, 2, "[ZEN_GARDEN]"},
-        {GameMode::GAMEMODE_CHALLENGE_HIGH_GRAVITY, 8, ChallengePage::CHALLENGE_PAGE_LIMBO, 1, 3, "[HIGH_GRAVITY]"},
-        {GameMode::GAMEMODE_CHALLENGE_GRAVE_DANGER, 11, ChallengePage::CHALLENGE_PAGE_LIMBO, 1, 4, "[GRAVE_DANGER]"},
+        {GameMode::GAMEMODE_CHALLENGE_HIGH_GRAVITY, 25, ChallengePage::CHALLENGE_PAGE_CHALLENGE, 4, 3, "[HIGH_GRAVITY]"},
+        {GameMode::GAMEMODE_CHALLENGE_GRAVE_DANGER, 24, ChallengePage::CHALLENGE_PAGE_CHALLENGE, 4, 2, "[GRAVE_DANGER]"},
         {GameMode::GAMEMODE_CHALLENGE_SHOVEL, 10, ChallengePage::CHALLENGE_PAGE_LIMBO, 2, 0, "[CAN_YOU_DIG_IT]"},
-        {GameMode::GAMEMODE_CHALLENGE_STORMY_NIGHT, 13, ChallengePage::CHALLENGE_PAGE_LIMBO, 2, 1, "[DARK_STORMY_NIGHT]"},
+        {GameMode::GAMEMODE_CHALLENGE_STORMY_NIGHT, 26, ChallengePage::CHALLENGE_PAGE_CHALLENGE, 4, 4, "[DARK_STORMY_NIGHT]"},
         {GameMode::GAMEMODE_CHALLENGE_BUNGEE_BLITZ, 9, ChallengePage::CHALLENGE_PAGE_LIMBO, 2, 2, "[BUNGEE_BLITZ]"},
         {GameMode::GAMEMODE_CHALLENGE_SQUIRREL, 10, ChallengePage::CHALLENGE_PAGE_LIMBO, 2, 3, "[SQUIRREL]"},
         {GameMode::GAMEMODE_TREE_OF_WISDOM, 10, ChallengePage::CHALLENGE_PAGE_LIMBO, 2, 4, "[TREE_OF_WISDOM]"},
@@ -99,6 +133,7 @@ std::array<ChallengeDefinition, NUM_CHALLENGE_MODES> gChallengeDefs = {
         {GameMode::GAMEMODE_PUZZLE_I_ZOMBIE_9, 11, ChallengePage::CHALLENGE_PAGE_PUZZLE, 3, 3, "[I_ZOMBIE_9]"},
         {GameMode::GAMEMODE_PUZZLE_I_ZOMBIE_ENDLESS, 11, ChallengePage::CHALLENGE_PAGE_PUZZLE, 3, 4, "[I_ZOMBIE_ENDLESS]"},
         {GameMode::GAMEMODE_INTRO, 10, ChallengePage::CHALLENGE_PAGE_LIMBO, 2, 3, "[INTRO]"},
+        {GameMode::GAMEMODE_CHALLENGE_ZOMBIE_MUTINY, 22, ChallengePage::CHALLENGE_PAGE_CHALLENGE, 4, 0, "[ZOMBIE_MUTINY]"},
     },
 };
 
@@ -114,6 +149,10 @@ ChallengeScreen::ChallengeScreen(LawnApp *theApp, ChallengePage thePage) : mApp(
   mBackButton->mColors[ButtonWidget::COLOR_LABEL] = Color(42, 42, 90);
   mBackButton->mColors[ButtonWidget::COLOR_LABEL_HILITE] = Color(42, 42, 90);
   mBackButton->Resize(18, 568, 111, 26);
+
+  mScrollbar = std::make_unique<LawnScrollbar>(mApp);
+  mScrollbar->mThumbColor = Color(115, 118, 146);
+  mScrollbar->mBaseColor = Color(176, 141, 95);
 
   for (int aPageIdx = static_cast<int>(ChallengePage::CHALLENGE_PAGE_SURVIVAL); aPageIdx < static_cast<int>(ChallengePage::MAX_CHALLANGE_PAGES); aPageIdx++) {
     mPageButton[aPageIdx] = std::make_unique<ButtonWidget>(ChallengeScreen::CHALLENGE_SCREEN_PAGE + aPageIdx, this);
@@ -137,18 +176,11 @@ ChallengeScreen::ChallengeScreen(LawnApp *theApp, ChallengePage thePage) : mApp(
   }
 
   for (int aChallengeMode = 0; aChallengeMode < NUM_CHALLENGE_MODES; aChallengeMode++) {
-    ChallengeDefinition const &aChlDef = GetChallengeDefinition(aChallengeMode);
     mChallengeButtons[aChallengeMode] = std::make_unique<ButtonWidget>(ChallengeScreen::CHALLENGE_SCREEN_MODE + aChallengeMode, this);
     ButtonWidget *aChallengeButton = mChallengeButtons[aChallengeMode].get();
     aChallengeButton->mDoFinger = true;
     aChallengeButton->mFrameNoDraw = true;
-    if (aChlDef.mPage == ChallengePage::CHALLENGE_PAGE_CHALLENGE || aChlDef.mPage == ChallengePage::CHALLENGE_PAGE_LIMBO ||
-        aChlDef.mPage == ChallengePage::CHALLENGE_PAGE_PUZZLE) {
-      aChallengeButton->Resize(38 + aChlDef.mCol * 155, 93 + aChlDef.mRow * 119, 104, 115);
-    } else {
-      aChallengeButton->Resize(38 + aChlDef.mCol * 155, 125 + aChlDef.mRow * 145, 104, 115);
-    }
-    if (MoreTrophiesNeeded(aChallengeMode) != 0) {
+    if (AccomplishmentsNeeded(aChallengeMode) != 0) {
       aChallengeButton->mDoFinger = false;
       aChallengeButton->mDisabled = true;
     }
@@ -175,6 +207,10 @@ ChallengeScreen::ChallengeScreen(LawnApp *theApp, ChallengePage thePage) : mApp(
       SetUnlockChallengeIndex(mPageIndex, true);
       mApp->mPlayerInfo->mHasNewIZombie = false;
     }
+  }
+
+  if (mUnlockChallengeIndex >= 0) {
+    ScrollToChallenge(mUnlockChallengeIndex);
   }
 }
 
@@ -270,10 +306,110 @@ bool ChallengeScreen::ShowPageButtons() const {
   return mApp->mTodCheatKeys && mPageIndex != ChallengePage::CHALLENGE_PAGE_SURVIVAL && mPageIndex != ChallengePage::CHALLENGE_PAGE_PUZZLE;
 }
 
-void ChallengeScreen::UpdateButtons() {
+bool ChallengeScreen::IsScrollablePage() const {
+  return mScrollbar && !mScrollbar->mDisabled;
+}
+
+int ChallengeScreen::GetScrollY() const {
+  return IsScrollablePage() ? static_cast<int>(mScrollbar->GetValue()) : 0;
+}
+
+int ChallengeScreen::GetContentHeight() const {
+  int aMaxRow = -1;
   for (int aChallengeMode = 0; aChallengeMode < NUM_CHALLENGE_MODES; aChallengeMode++) {
-    mChallengeButtons[aChallengeMode]->mVisible = GetChallengeDefinition(aChallengeMode).mPage == mPageIndex;
+    ChallengeDefinition const &aDef = GetChallengeDefinition(aChallengeMode);
+    if (aDef.mPage == mPageIndex) {
+      aMaxRow = std::max(aMaxRow, aDef.mRow);
+    }
   }
+  if (aMaxRow < 0) {
+    return 0;
+  }
+
+  if (IsStandardGridPage(mPageIndex)) {
+    return STANDARD_TOP_PAD + aMaxRow * STANDARD_ROW_STRIDE + CARD_FRAME_HEIGHT - CARD_FRAME_TOP_OFFSET + STANDARD_BOTTOM_PAD;
+  }
+  return (SURVIVAL_TOP_OFFSET - GRID_TOP) + aMaxRow * SURVIVAL_ROW_STRIDE + CARD_FRAME_HEIGHT - CARD_FRAME_TOP_OFFSET +
+         STANDARD_BOTTOM_PAD;
+}
+
+Point ChallengeScreen::GetButtonPos(int theChallengeIndex) const {
+  ChallengeDefinition const &aChlDef = GetChallengeDefinition(theChallengeIndex);
+  int const aColStart = IsScrollablePage() ? SCROLLABLE_COL_START_X : DEFAULT_COL_START_X;
+  int const aColStride = IsScrollablePage() ? SCROLLABLE_COL_STRIDE : DEFAULT_COL_STRIDE;
+  int const aPosX = aColStart + aChlDef.mCol * aColStride;
+  int const aBaseY = IsStandardGridPage(aChlDef.mPage)
+                         ? (GRID_TOP + STANDARD_TOP_PAD + aChlDef.mRow * STANDARD_ROW_STRIDE)
+                         : (SURVIVAL_TOP_OFFSET + aChlDef.mRow * SURVIVAL_ROW_STRIDE);
+  return {aPosX, aBaseY - GetScrollY()};
+}
+
+void ChallengeScreen::UpdateScrollbarRange() {
+  int const aContentHeight = GetContentHeight();
+  float const aMaxScroll = static_cast<float>(std::max(0, aContentHeight - GRID_VIEWPORT_HEIGHT));
+  mScrollbar->SetMaxValue(aMaxScroll);
+  mScrollbar->SetValue(0.0f);
+  mScrollbar->mDisabled = aMaxScroll <= 0.0f;
+  mScrollbar->mVisible = !mScrollbar->mDisabled;
+  mScrollbar->mSliderHeightPercent =
+      aContentHeight > 0
+          ? std::clamp(static_cast<float>(GRID_VIEWPORT_HEIGHT) / static_cast<float>(aContentHeight), 0.15f, 1.0f)
+          : 1.0f;
+  mScrollbar->Resize(SCROLLBAR_X, GRID_TOP + SCROLLBAR_PAD_Y, SCROLLBAR_WIDTH,
+                     GRID_VIEWPORT_HEIGHT - SCROLLBAR_PAD_Y * 2);
+  mScrollbar->mAllowedMouseZone = GRID_VIEWPORT;
+  mLastScrollY = GetScrollY();
+}
+
+void ChallengeScreen::UpdateButtonPositions() {
+  for (int aChallengeMode = 0; aChallengeMode < NUM_CHALLENGE_MODES; aChallengeMode++) {
+    ChallengeDefinition const &aDef = GetChallengeDefinition(aChallengeMode);
+    ButtonWidget *aButton = mChallengeButtons[aChallengeMode].get();
+    if (aDef.mPage != mPageIndex) {
+      aButton->mVisible = false;
+      continue;
+    }
+
+    Point const aPos = GetButtonPos(aChallengeMode);
+    Rect const aButtonRect(aPos.mX, aPos.mY, BUTTON_WIDTH, BUTTON_HEIGHT);
+    Rect const aClipped = aButtonRect.Intersection(GRID_VIEWPORT);
+    if (aClipped.mWidth <= 0 || aClipped.mHeight <= 0) {
+      aButton->mVisible = false;
+    } else {
+      aButton->mVisible = true;
+      aButton->Resize(aClipped.mX, aClipped.mY, aClipped.mWidth, aClipped.mHeight);
+    }
+  }
+  mLastScrollY = GetScrollY();
+}
+
+void ChallengeScreen::ScrollToChallenge(int theChallengeIndex) {
+  if (!IsScrollablePage() || theChallengeIndex < 0 || theChallengeIndex >= NUM_CHALLENGE_MODES) {
+    return;
+  }
+
+  ChallengeDefinition const &aDef = GetChallengeDefinition(theChallengeIndex);
+  if (aDef.mPage != mPageIndex) {
+    return;
+  }
+
+  int const aTopY = IsStandardGridPage(aDef.mPage)
+                        ? (STANDARD_TOP_PAD + aDef.mRow * STANDARD_ROW_STRIDE - CARD_FRAME_TOP_OFFSET)
+                        : (SURVIVAL_TOP_OFFSET - GRID_TOP + aDef.mRow * SURVIVAL_ROW_STRIDE - CARD_FRAME_TOP_OFFSET);
+  int const aBottomY = aTopY + CARD_FRAME_HEIGHT + STANDARD_BOTTOM_PAD;
+  float aScrollY = mScrollbar->GetValue();
+  if (static_cast<float>(aTopY) < aScrollY) {
+    aScrollY = static_cast<float>(aTopY);
+  } else if (static_cast<float>(aBottomY) > aScrollY + static_cast<float>(GRID_VIEWPORT_HEIGHT)) {
+    aScrollY = static_cast<float>(aBottomY - GRID_VIEWPORT_HEIGHT);
+  }
+  mScrollbar->SetValue(aScrollY);
+  UpdateButtonPositions();
+}
+
+void ChallengeScreen::UpdateButtons() {
+  UpdateScrollbarRange();
+  UpdateButtonPositions();
   for (int aPage = 0; aPage < static_cast<int>(ChallengePage::MAX_CHALLANGE_PAGES); aPage++) {
     ButtonWidget *aPageButton = mPageButton[aPage].get();
     if (aPage == static_cast<int>(mPageIndex)) {
@@ -284,6 +420,23 @@ void ChallengeScreen::UpdateButtons() {
       aPageButton->mDisabled = false;
     }
   }
+}
+
+void ChallengeScreen::RefreshFromProfile() {
+  for (int aChallengeMode = 0; aChallengeMode < NUM_CHALLENGE_MODES; aChallengeMode++) {
+    ButtonWidget *aChallengeButton = mChallengeButtons[aChallengeMode].get();
+    bool const aLocked = AccomplishmentsNeeded(aChallengeMode) != 0;
+    aChallengeButton->mDoFinger = !aLocked;
+    aChallengeButton->mDisabled = aLocked;
+  }
+  if (mUnlockChallengeIndex >= 0 &&
+      (mCheatEnableChallenges || mApp->HasBeatenChallenge(GetChallengeDefinition(mUnlockChallengeIndex).mChallengeMode))) {
+    mUnlockState = UnlockingState::UNLOCK_OFF;
+    mUnlockStateCounter = 0;
+    mUnlockChallengeIndex = -1;
+  }
+  UpdateButtonPositions();
+  MarkDirty();
 }
 
 int ChallengeScreen::AccomplishmentsNeeded(int theChallengeIndex) {
@@ -297,13 +450,18 @@ int ChallengeScreen::AccomplishmentsNeeded(int theChallengeIndex) {
 }
 
 void ChallengeScreen::DrawButton(Graphics *g, int theChallengeIndex) {
-  ButtonWidget const *aChallengeButton = mChallengeButtons[theChallengeIndex].get();
-  if (!aChallengeButton->mVisible) {
+  if (GetChallengeDefinition(theChallengeIndex).mPage != mPageIndex) {
     return;
   }
 
-  int aPosX = aChallengeButton->mX;
-  int aPosY = aChallengeButton->mY;
+  Point const aPos = GetButtonPos(theChallengeIndex);
+  int aPosX = aPos.mX;
+  int aPosY = aPos.mY;
+  if (aPosY + CARD_FRAME_HEIGHT - CARD_FRAME_TOP_OFFSET <= GRID_TOP || aPosY - CARD_FRAME_TOP_OFFSET >= GRID_BOTTOM) {
+    return;
+  }
+
+  ButtonWidget const *aChallengeButton = mChallengeButtons[theChallengeIndex].get();
   if (aChallengeButton->mIsDown) {
     aPosX++;
     aPosY++;
@@ -430,14 +588,14 @@ void ChallengeScreen::Draw(Graphics *g) {
   switch (mPageIndex) {
   case ChallengePage::CHALLENGE_PAGE_SURVIVAL:
     aTitle = "[PICK_AREA]";
-    aTrophiesTotal = 10;
+    aTrophiesTotal = LawnApp::GetTotalTrophies(ChallengePage::CHALLENGE_PAGE_SURVIVAL);
     break;
   case ChallengePage::CHALLENGE_PAGE_PUZZLE:
     aTitle = "[SCARY_POTTER]";
-    aTrophiesTotal = 18;
+    aTrophiesTotal = LawnApp::GetTotalTrophies(ChallengePage::CHALLENGE_PAGE_PUZZLE);
     break;
   case ChallengePage::CHALLENGE_PAGE_CHALLENGE:
-    aTrophiesTotal = 20;
+    aTrophiesTotal = LawnApp::GetTotalTrophies(ChallengePage::CHALLENGE_PAGE_CHALLENGE);
     break;
   default:
     break;
@@ -451,8 +609,10 @@ void ChallengeScreen::Draw(Graphics *g) {
   }
   TodDrawImageScaledF(g, Sexy::IMAGE_TROPHY, 718, 26, 0.5f, 0.5f);
 
+  Graphics aGridG(*g);
+  aGridG.ClipRect(GRID_VIEWPORT);
   for (int aChallengeMode = 0; aChallengeMode < NUM_CHALLENGE_MODES; aChallengeMode++) {
-    DrawButton(g, aChallengeMode);
+    DrawButton(&aGridG, aChallengeMode);
   }
 
   mToolTip->Draw(g);
@@ -460,6 +620,12 @@ void ChallengeScreen::Draw(Graphics *g) {
 
 void ChallengeScreen::Update() {
   Widget::Update();
+  if (GetScrollY() != mLastScrollY) {
+    UpdateButtonPositions();
+    if (mApp->mWidgetManager && !mScrollbar->IsThumbDown()) {
+      mApp->mWidgetManager->RehupMouse();
+    }
+  }
   UpdateToolTip();
 
   if (mUnlockStateCounter > 0) {
@@ -494,6 +660,7 @@ void ChallengeScreen::AddedToManager(WidgetManager *theWidgetManager) {
   for (auto const &aButton : mChallengeButtons) {
     AddWidget(aButton.get());
   }
+  AddWidget(mScrollbar.get());
 }
 
 void ChallengeScreen::RemovedFromManager(WidgetManager *theWidgetManager) {
@@ -505,6 +672,58 @@ void ChallengeScreen::RemovedFromManager(WidgetManager *theWidgetManager) {
   for (auto const &aButton : mChallengeButtons) {
     RemoveWidget(aButton.get());
   }
+  RemoveWidget(mScrollbar.get());
+}
+
+void ChallengeScreen::MouseWheel(int theDelta) {
+  Widget::MouseWheel(theDelta);
+  if (!IsScrollablePage()) {
+    return;
+  }
+  mScrollbar->SetValue(mScrollbar->GetValue() - static_cast<float>(theDelta) * SCROLL_STEP);
+  UpdateButtonPositions();
+  if (mApp->mWidgetManager) {
+    mApp->mWidgetManager->RehupMouse();
+  }
+  MarkDirty();
+}
+
+void ChallengeScreen::KeyDown(KeyCode theKey) {
+  Widget::KeyDown(theKey);
+  if (!IsScrollablePage()) {
+    return;
+  }
+
+  float aDelta = 0.0f;
+  switch (theKey) {
+  case KeyCode::KEYCODE_UP:
+    aDelta = -SCROLL_STEP;
+    break;
+  case KeyCode::KEYCODE_DOWN:
+    aDelta = SCROLL_STEP;
+    break;
+  case KeyCode::KEYCODE_PAGEUP:
+    aDelta = -static_cast<float>(GRID_VIEWPORT_HEIGHT) * 0.8f;
+    break;
+  case KeyCode::KEYCODE_PAGEDOWN:
+    aDelta = static_cast<float>(GRID_VIEWPORT_HEIGHT) * 0.8f;
+    break;
+  case KeyCode::KEYCODE_HOME:
+    aDelta = -mScrollbar->GetValue();
+    break;
+  case KeyCode::KEYCODE_END:
+    aDelta = mScrollbar->mMaxValue - mScrollbar->GetValue();
+    break;
+  default:
+    return;
+  }
+
+  mScrollbar->SetValue(mScrollbar->GetValue() + aDelta);
+  UpdateButtonPositions();
+  if (mApp->mWidgetManager) {
+    mApp->mWidgetManager->RehupMouse();
+  }
+  MarkDirty();
 }
 
 void ChallengeScreen::ButtonPress(int /*theId*/) {
@@ -531,7 +750,8 @@ void ChallengeScreen::ButtonDepress(int theId) {
 }
 
 void ChallengeScreen::UpdateToolTip() {
-  if (!mApp->mWidgetManager->mMouseIn || !mApp->mActive) {
+  if (!mApp->mWidgetManager->mMouseIn || !mApp->mActive ||
+      !GRID_VIEWPORT.Contains(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY)) {
     mToolTip->mVisible = false;
     return;
   }
@@ -542,8 +762,9 @@ void ChallengeScreen::UpdateToolTip() {
     if (aChallengeButton->mVisible && aChallengeButton->mDisabled &&
         aChallengeButton->Contains(mApp->mWidgetManager->mLastMouseX, mApp->mWidgetManager->mLastMouseY) &&
         AccomplishmentsNeeded(aChallengeMode) <= 1) {
-      mToolTip->mX = aChallengeButton->mWidth / 2 + aChallengeButton->mX;
-      mToolTip->mY = aChallengeButton->mY;
+      Point const aPos = GetButtonPos(aChallengeMode);
+      mToolTip->mX = BUTTON_WIDTH / 2 + aPos.mX;
+      mToolTip->mY = std::clamp(aPos.mY, GRID_TOP + 24, GRID_BOTTOM - 24);
       if (MoreTrophiesNeeded(aChallengeMode) > 0) {
         std::string aLabel;
         if (mPageIndex == ChallengePage::CHALLENGE_PAGE_PUZZLE) {

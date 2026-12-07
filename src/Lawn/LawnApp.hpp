@@ -653,6 +653,11 @@ public:
   /// @return The amount of Trophies
   int GetNumTrophies(ChallengePage thePage) const;
 
+  /// @brief Get the total number of Trophies available on a page
+  /// @param thePage The page to check
+  /// @return The total number of Trophies
+  static int GetTotalTrophies(ChallengePage thePage);
+
   /// @brief Have we earned the Gold Sunflower Trophy
   /// @return True if we met the requirements to earn it, false otherwise
   bool EarnedGoldTrophy() const;

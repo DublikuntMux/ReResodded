@@ -69,7 +69,8 @@ void BoardStats::Sync(SaveContext &theContext) {
 }
 
 void BoardStats::GiveLevelAchievements() {
-  if (mPlantsPlaced <= 0 || mBoard.mApp->HasTrait(GameModeTraits::BUNGEE_BLITZ | GameModeTraits::NO_SEED_BANK)) {
+  if (mPlantsPlaced <= 0 ||
+      mBoard.mApp->HasTrait(GameModeTraits::BUNGEE_BLITZ | GameModeTraits::ZOMBIE_MUTINY | GameModeTraits::NO_SEED_BANK)) {
     return;
   }
 

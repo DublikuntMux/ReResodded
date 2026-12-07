@@ -2570,6 +2570,9 @@ Pogo Party
 [FINAL_BOSS]
 Dr. Zomboss's Revenge
 
+[ZOMBIE_MUTINY]
+Zombie Mutiny
+
 [LAST_STAND]
 Last Stand
 

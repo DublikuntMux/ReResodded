@@ -2,6 +2,8 @@
 
 #if LAWN_DEBUG_TOOLS
 
+#include <array>
+
 #include "Common/ConstEnums.hpp"
 #include "Objects/CoinType.hpp"
 #include "Objects/Plant.hpp"
@@ -48,6 +50,9 @@ private:
   // App panel
   int mFastLoadModeIdx = 0;
 
+  // Save → Records
+  std::array<char, 64> mChallengeFilter{};
+
   // ── Helpers ────────────────────────────────────────────────────────────
   void DrawBoardTab();
   void DrawBoardCheats();
@@ -60,6 +65,7 @@ private:
   void DrawSaveFileTab();
   bool DrawProfileInfo(PlayerInfo &theProfile, bool &theProgressChanged) const;
   bool DrawProfileAchievements(PlayerInfo &theProfile) const;
+  bool DrawProfileRecords(PlayerInfo &theProfile);
   static bool DrawProfilePurchases(PlayerInfo &theProfile);
   void DrawDebugTab();
   void DrawAppTab();

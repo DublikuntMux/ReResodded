@@ -498,7 +498,7 @@ constexpr auto ADVENTURE_LEVELS = std::to_array<AdventureLevel>({
     {
         .mBackground = BackgroundType::BACKGROUND_6_BOSS,
         .mNumWaves = 20,
-        .mZombies = ZOMBIES<Normal>,
+        .mZombies = ZOMBIES<Normal, Conehead, Buckethead, Newspaper, ScreenDoor, Football, JackInTheBox, Ladder>,
         .mAmbush = {.mCount = 3, .mPoints = 5},
         .mFlowerPotColumns = 3,
     },

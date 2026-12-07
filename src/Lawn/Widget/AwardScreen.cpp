@@ -392,7 +392,10 @@ const char *AwardScreen::GetTrophyMessage() const {
   if (mApp->IsPuzzleMode()) {
     return "[UNLOCKED_I_ZOMBIE_LEVEL]";
   }
-  return mApp->GetNumTrophies(ChallengePage::CHALLENGE_PAGE_CHALLENGE) <= 17 ? "[CHALLENGE_UNLOCKED]" : "[GET_MORE_TROPHIES]";
+  return mApp->GetNumTrophies(ChallengePage::CHALLENGE_PAGE_CHALLENGE) <=
+                 LawnApp::GetTotalTrophies(ChallengePage::CHALLENGE_PAGE_CHALLENGE) - 3
+             ? "[CHALLENGE_UNLOCKED]"
+             : "[GET_MORE_TROPHIES]";
 }
 
 void AwardScreen::DrawAdventureAward(Graphics *g) const {
