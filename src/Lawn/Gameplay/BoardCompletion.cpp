@@ -134,7 +134,7 @@ void BoardCompletion::FadeOutLevel() {
   if (!aIsScaryPotterRepick && !IsSurvivalStageWithRepick() && !IsLastStandStageWithRepick() &&
       !LawnApp::IsEndlessIZombie(mBoard.mApp->mGameMode)) {
     mBoard.mApp->mMusic->StopAllMusic();
-    if ((mBoard.mApp->IsAdventureMode() && mBoard.mLevel == 50) || mBoard.mApp->TrophiesNeedForGoldSunflower() == 1) {
+    if ((mBoard.mApp->IsAdventureMode() && mBoard.mLevel == FINAL_LEVEL) || mBoard.mApp->TrophiesNeedForGoldSunflower() == 1) {
       mBoard.mApp->PlayFoley(FoleyType::FOLEY_FINAL_FANFARE);
     } else {
       mBoard.mApp->PlayFoley(FoleyType::FOLEY_WINMUSIC);

@@ -4,6 +4,7 @@
 #include <variant>
 
 #include "Common/ConstEnums.hpp"
+#include "Common/GameConstants.hpp"
 #include "Common/ObjectType.hpp"
 #include "Common/Resources.hpp"
 #include "Gameplay/AdventureLevels.hpp"
@@ -70,7 +71,7 @@ void Award::PayOut() {
     return;
   }
 
-  if (mApp->IsAdventureMode() && mBoard->mLevel == 50) {
+  if (mApp->IsAdventureMode() && mBoard->mLevel == FINAL_LEVEL) {
     FanOutCoins(CoinType::Of<Diamond>(), 3);
   } else if (const auto *anItem = std::get_if<FoundItem>(&GetAdventureLevel(mBoard->mLevel).mAward);
              mApp->IsFirstTimeAdventureMode() && anItem && anItem->mSound) {
@@ -129,7 +130,7 @@ void Trophy::PayOut() {
 
   if (mApp->IsScaryPotterLevel()) {
     PayOutGold();
-  } else if (mApp->IsAdventureMode() && mBoard->mLevel == 50) {
+  } else if (mApp->IsAdventureMode() && mBoard->mLevel == FINAL_LEVEL) {
     FanOutCoins(CoinType::Of<Diamond>(), 3);
   } else if (const auto *anItem = std::get_if<FoundItem>(&GetAdventureLevel(mBoard->mLevel).mAward);
              mApp->IsFirstTimeAdventureMode() && anItem && anItem->mSound) {
@@ -228,7 +229,7 @@ void AwardMoneyBag::PayOut() {
     PayOutGold();
     return;
   }
-  if (mApp->IsAdventureMode() && mBoard->mLevel == 50) {
+  if (mApp->IsAdventureMode() && mBoard->mLevel == FINAL_LEVEL) {
     FanOutCoins(CoinType::Of<Diamond>(), 3);
   } else if (const auto *anItem = std::get_if<FoundItem>(&GetAdventureLevel(mBoard->mLevel).mAward);
              mApp->IsFirstTimeAdventureMode() && anItem && anItem->mSound) {
@@ -294,7 +295,7 @@ void AwardGoldSunflower::PayOut() {
     return;
   }
 
-  if (mApp->IsAdventureMode() && mBoard->mLevel == 50) {
+  if (mApp->IsAdventureMode() && mBoard->mLevel == FINAL_LEVEL) {
     FanOutCoins(CoinType::Of<Diamond>(), 3);
   } else {
     FanOutCoins(CoinType::Of<Diamond>(), 5);

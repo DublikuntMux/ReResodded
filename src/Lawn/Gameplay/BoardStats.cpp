@@ -19,8 +19,8 @@ void BoardStats::TrackPlantForAchievements(SeedType theSeedType) {
     mDontPeaUsedPeashooter = true;
   }
 
-  if ((mBoard.mScenery.StageHasRoof() && !mBoard.mScenery.StageIsNight()) && (theSeedType == SeedType::Of<Plants::CabbagePult>() || theSeedType == SeedType::Of<Plants::KernelPult>() ||
-                                                                              theSeedType == SeedType::Of<Plants::MelonPult>() || theSeedType == SeedType::Of<Plants::WinterMelon>())) {
+  if (mBoard.mScenery.StageHasRoof() && (theSeedType == SeedType::Of<Plants::CabbagePult>() || theSeedType == SeedType::Of<Plants::KernelPult>() ||
+                                         theSeedType == SeedType::Of<Plants::MelonPult>() || theSeedType == SeedType::Of<Plants::WinterMelon>())) {
     mGroundedUsedCatapult = true;
   }
 
@@ -34,7 +34,7 @@ void BoardStats::TrackPlantForAchievements(SeedType theSeedType) {
     mGoodMorningUsedNonFungus = true;
   }
 
-  if ((mBoard.mScenery.StageIsNight() && !mBoard.mScenery.StageHasPool() && !mBoard.mScenery.StageHasRoof()) && aIsMushroom) {
+  if (mBoard.mScenery.StageIsNight() && aIsMushroom) {
     mNoFungusUsedFungus = true;
   }
 }

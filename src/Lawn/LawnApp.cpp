@@ -1068,7 +1068,8 @@ void LawnApp::FinishAdventureLevel() {
 
   if (aLevel == FINAL_LEVEL) {
     ShowAwardScreen(mPlayerInfo->mFinishedAdventure == 1 ? AwardType::AWARD_FORLEVEL : AwardType::AWARD_CREDITS_ZOMBIENOTE);
-  } else if ((IsFirstTimeAdventureMode() && aLevel < FINAL_LEVEL) || GetAdventureLevel(aLevel).EndsWithNote()) {
+  } else if ((IsFirstTimeAdventureMode() && aLevel < FINAL_LEVEL && GetAdventureLevel(aLevel).HasAwardScreen()) ||
+             GetAdventureLevel(aLevel).EndsWithNote()) {
     ShowAwardScreen(AwardType::AWARD_FORLEVEL);
   } else if (mAchievements->HasUnshownAchievements()) {
     ShowAwardScreen(AwardType::AWARD_ACHIEVEMENTONLY);
@@ -1454,8 +1455,10 @@ bool LawnApp::IsNight() const {
     return false;
   }
 
-  return (mPlayerInfo->mLevel >= 11 && mPlayerInfo->mLevel <= 20) ||
-         (mPlayerInfo->mLevel >= 31 && mPlayerInfo->mLevel <= 40) || mPlayerInfo->mLevel == 50;
+  const BackgroundType aBackground = GetAdventureLevel(mPlayerInfo->mLevel).mBackground;
+  return aBackground == BackgroundType::BACKGROUND_2_NIGHT ||
+         aBackground == BackgroundType::BACKGROUND_4_FOG ||
+         aBackground == BackgroundType::BACKGROUND_6_BOSS;
 }
 
 int LawnApp::GetCurrentChallengeIndex() const {

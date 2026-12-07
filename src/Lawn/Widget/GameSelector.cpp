@@ -475,8 +475,8 @@ void GameSelector::DrawLevelNumber(Graphics *g) const {
   float aTransSubX = aTransAreaX;
   float const aTransSubY = aTransAreaY;
 
-  int const aStage = ClampInt((mLevel - 1) / 10 + 1, 1, 6);
-  int const aSub = mLevel - (aStage - 1) * 10;
+  int const aStage = ClampInt((mLevel - 1) / LEVELS_PER_AREA + 1, 1, ADVENTURE_AREAS + 1);
+  int const aSub = mLevel - (aStage - 1) * LEVELS_PER_AREA;
   if (aStage == 1) {
     aTransAreaY += 1.0f;
   } else if (aStage == 4) {
@@ -1310,6 +1310,18 @@ void GameSelector::AddPreviewProfiles() const {
     aProfile->mPurchases[StoreItem::STORE_ITEM_PACKET_UPGRADE] = 2;
     aProfile->mPurchases[StoreItem::STORE_ITEM_POOL_CLEANER] = 1;
     aProfile->mCoins = 500;
+    aProfile->SaveDetails();
+  }
+
+  aProfile = mApp->mProfileMgr->AddProfile("6 Night Roof");
+  if (aProfile) {
+    aProfile->mLevel = 51;
+    aProfile->mHasUnlockedMinigames = true;
+    aProfile->mHasUnlockedPuzzleMode = true;
+    aProfile->mPurchases[StoreItem::STORE_ITEM_PACKET_UPGRADE] = 2;
+    aProfile->mPurchases[StoreItem::STORE_ITEM_POOL_CLEANER] = 1;
+    aProfile->mPurchases[StoreItem::STORE_ITEM_ROOF_CLEANER] = 1;
+    aProfile->mCoins = 600;
     aProfile->SaveDetails();
   }
 

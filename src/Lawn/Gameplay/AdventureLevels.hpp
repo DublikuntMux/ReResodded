@@ -46,10 +46,13 @@ struct ZombieNote {
   int mNoteY;
 };
 
+struct MoneyBag {
+};
+
 struct SilverSunflower {
 };
 
-using LevelAward = std::variant<SeedType, FoundItem, ZombieNote, SilverSunflower>;
+using LevelAward = std::variant<MoneyBag, SeedType, FoundItem, ZombieNote, SilverSunflower>;
 
 // What there is on a level of the adventure. How it is played, where that differs from other levels, is in its GameModeDefinition.
 struct AdventureLevel {
@@ -67,10 +70,11 @@ struct AdventureLevel {
   int mLeftFogColumn = 5;
   int mFlowerPotColumns = 0;
   // What the player gets for it the first time
-  LevelAward mAward = SeedType();
+  LevelAward mAward = MoneyBag{};
 
   SeedType GetAwardSeed() const;
   CoinType GetAwardCoin() const;
+  bool HasAwardScreen() const;
   bool EndsWithNote() const;
   bool HasZombie(ZombieType theZombieType) const;
 };

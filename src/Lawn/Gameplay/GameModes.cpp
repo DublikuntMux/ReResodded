@@ -255,6 +255,16 @@ constexpr auto LEVEL_40_CONVEYOR = std::to_array<ConveyorSeed>({
     {SeedType::Of<Plants::Pumpkin>(), 10},
 });
 
+constexpr auto LEVEL_50_CONVEYOR = std::to_array<ConveyorSeed>({
+    {SeedType::Of<Plants::FlowerPot>(), 30},
+    {SeedType::Of<Plants::CabbagePult>(), 15},
+    {SeedType::Of<Plants::KernelPult>(), 15},
+    {SeedType::Of<Plants::MelonPult>(), 15},
+    {SeedType::Of<Plants::UmbrellaLeaf>(), 10},
+    {SeedType::Of<Plants::Garlic>(), 5},
+    {SeedType::Of<Plants::Jalapeno>(), 10},
+});
+
 constexpr auto FINAL_BOSS_CONVEYOR = std::to_array<ConveyorSeed>({
     {SeedType::Of<Plants::FlowerPot>(), 55},
     {SeedType::Of<Plants::MelonPult>(), 10},
@@ -1063,7 +1073,8 @@ constexpr auto ADVENTURE_LEVEL_DEFINITIONS = [] {
     theDefinition.mConveyorSeeds = LEVEL_40_CONVEYOR;
   });
   aTable[45] = BUNGEE_BLITZ;
-  aTable[50] = FINAL_BOSS;
+  aTable[50] = MiniBoss(LEVEL_50_CONVEYOR);
+  aTable[60] = FINAL_BOSS;
   return aTable;
 }();
 } // namespace

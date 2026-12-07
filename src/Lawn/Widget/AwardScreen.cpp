@@ -408,7 +408,7 @@ void AwardScreen::DrawAdventureAward(Graphics *g) const {
   } else if (const auto *anItem = std::get_if<FoundItem>(&anAward)) {
     DrawBottom(g, anItem->mTitle, anItem->mName, anItem->mDescription);
     g->DrawImage(*anItem->mImage, BOARD_WIDTH / 2 - (*anItem->mImage)->mWidth / 2, anItem->mImageY);
-  } else {
+  } else if (std::holds_alternative<SeedType>(anAward)) {
     DrawAwardSeed(g);
   }
 }

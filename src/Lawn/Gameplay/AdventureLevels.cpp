@@ -454,9 +454,84 @@ constexpr auto ADVENTURE_LEVELS = std::to_array<AdventureLevel>({
         .mNumWaves = 30,
         .mZombies = ZOMBIES<Normal, Conehead, Buckethead, JackInTheBox, Bungee, Ladder, Catapult, Gargantuar>,
         .mFlowerPotColumns = 3,
-        .mAward = ZombieNote{"DelayLoad_Background1", "DelayLoad_ZombieFinalNote", &IMAGE_BACKGROUND1, &IMAGE_ZOMBIE_FINAL_NOTE, 114, 138},
     },
     // Level 5-10
+    {
+        .mBackground = BackgroundType::BACKGROUND_5_ROOF,
+        .mNumWaves = 30,
+        .mZombies = ZOMBIES<Normal, Conehead, Buckethead, JackInTheBox, Bungee, Ladder, Catapult, Gargantuar>,
+        .mFlowerPotColumns = 3,
+    },
+    // Level 6-1
+    {
+        .mBackground = BackgroundType::BACKGROUND_6_BOSS,
+        .mNumWaves = 10,
+        .mZombies = ZOMBIES<Normal>,
+        .mAmbush = {.mCount = 2, .mPoints = 3},
+        .mFlowerPotColumns = 3,
+    },
+    // Level 6-2
+    {
+        .mBackground = BackgroundType::BACKGROUND_6_BOSS,
+        .mNumWaves = 20,
+        .mZombies = ZOMBIES<Normal>,
+        .mAmbush = {.mCount = 2, .mPoints = 3},
+        .mFlowerPotColumns = 3,
+    },
+    // Level 6-3
+    {
+        .mBackground = BackgroundType::BACKGROUND_6_BOSS,
+        .mNumWaves = 20,
+        .mZombies = ZOMBIES<Normal>,
+        .mAmbush = {.mCount = 3, .mPoints = 5},
+        .mFlowerPotColumns = 3,
+    },
+    // Level 6-4
+    {
+        .mBackground = BackgroundType::BACKGROUND_6_BOSS,
+        .mNumWaves = 30,
+        .mZombies = ZOMBIES<Normal>,
+        .mAmbush = {.mCount = 3, .mPoints = 5},
+        .mFlowerPotColumns = 3,
+    },
+    // Level 6-5
+    {
+        .mBackground = BackgroundType::BACKGROUND_6_BOSS,
+        .mNumWaves = 20,
+        .mZombies = ZOMBIES<Normal>,
+        .mAmbush = {.mCount = 3, .mPoints = 5},
+        .mFlowerPotColumns = 3,
+    },
+    // Level 6-6
+    {
+        .mBackground = BackgroundType::BACKGROUND_6_BOSS,
+        .mNumWaves = 20,
+        .mZombies = ZOMBIES<Normal>,
+        .mFlowerPotColumns = 3,
+    },
+    // Level 6-7
+    {
+        .mBackground = BackgroundType::BACKGROUND_6_BOSS,
+        .mNumWaves = 30,
+        .mZombies = ZOMBIES<Normal>,
+        .mFlowerPotColumns = 3,
+    },
+    // Level 6-8
+    {
+        .mBackground = BackgroundType::BACKGROUND_6_BOSS,
+        .mNumWaves = 20,
+        .mZombies = ZOMBIES<Normal>,
+        .mFlowerPotColumns = 3,
+    },
+    // Level 6-9
+    {
+        .mBackground = BackgroundType::BACKGROUND_6_BOSS,
+        .mNumWaves = 30,
+        .mZombies = ZOMBIES<Normal>,
+        .mFlowerPotColumns = 3,
+        .mAward = ZombieNote{"DelayLoad_Background1", "DelayLoad_ZombieFinalNote", &IMAGE_BACKGROUND1, &IMAGE_ZOMBIE_FINAL_NOTE, 114, 138},
+    },
+    // Level 6-10
     {
         .mBackground = BackgroundType::BACKGROUND_6_BOSS,
         .mNumWaves = 30,
@@ -488,13 +563,20 @@ CoinType AdventureLevel::GetAwardCoin() const {
   if (const auto *aFoundItem = std::get_if<FoundItem>(&mAward)) {
     return aFoundItem->mCoin;
   }
-  if (std::holds_alternative<SeedType>(mAward)) {
-    return CoinType::Of<Coins::FinalSeedPacket>();
+  if (const auto *aSeed = std::get_if<SeedType>(&mAward)) {
+    return *aSeed ? CoinType::Of<Coins::FinalSeedPacket>() : CoinType::Of<Coins::AwardMoneyBag>();
   }
   if (std::holds_alternative<ZombieNote>(mAward)) {
     return CoinType::Of<Coins::Note>();
   }
-  return CoinType::Of<Coins::AwardSilverSunflower>();
+  if (std::holds_alternative<SilverSunflower>(mAward)) {
+    return CoinType::Of<Coins::AwardSilverSunflower>();
+  }
+  return CoinType::Of<Coins::AwardMoneyBag>();
+}
+
+bool AdventureLevel::HasAwardScreen() const {
+  return !std::holds_alternative<MoneyBag>(mAward);
 }
 
 bool AdventureLevel::EndsWithNote() const {

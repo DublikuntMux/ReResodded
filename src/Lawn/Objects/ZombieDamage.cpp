@@ -230,7 +230,7 @@ bool Zombie::TrySpawnLevelAward() {
   CoinType aCoinType;
   if (mApp->IsScaryPotterLevel() && !mBoard->mCompletion.IsFinalScaryPotterStage()) {
     mBoard->mChallenge->PuzzlePhaseComplete(mBoard->mGrid.PixelToGridXKeepOnBoard(static_cast<int>(mPosX + 75), static_cast<int>(mPosY)), mRow);
-  } else if (mApp->IsAdventureMode() && mBoard->mLevel <= 50) {
+  } else if (mApp->IsAdventureMode() && mBoard->mLevel <= NUM_LEVELS) {
     aCoinType = GetAdventureAward();
   } else if (mBoard->mCompletion.IsSurvivalStageWithRepick()) {
     mBoard->mCompletion.FadeOutLevel();
